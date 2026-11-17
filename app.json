@@ -2,13 +2,14 @@
   "expo": {
     "name": "DigiShop",
     "slug": "shopkeeper",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "shopkeeperapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "buildNumber": "6"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "versionCode": 6,
       "permissions": [
         "android.permission.CAMERA"
       ],
