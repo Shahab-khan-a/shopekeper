@@ -33,7 +33,7 @@ export interface AlertConfig {
 }
 import { MergeService } from '@/services/mergeService';
 import { googleDriveService } from '@/services/googleDriveService';
-import { saveProductToCloud, saveSaleToCloud, saveCustomerToCloud } from '@/services/firestoreService';
+import { saveProductToCloud, saveSaleToCloud, saveCustomerToCloud, deleteProductFromCloud } from '@/services/firestoreService';
 import { INITIAL_SETTINGS } from '@/constants/sampleData';
 import { SAMPLE_PRODUCTS, SAMPLE_KHATA, generateDemoSales } from '@/services/demoDataService';
 import { STAPLE_ITEMS } from '@/constants/staples';
@@ -116,6 +116,9 @@ interface ShopContextType {
   resetToSampleData: () => Promise<void>;
   loadDemoData: () => Promise<void>;
   loadStapleProducts: (count?: number) => Promise<void>;
+  pruneToFirstFourProducts: () => Promise<number>;
+  removePreloadedProducts: () => Promise<number>;
+  clearAllProducts: () => Promise<number>;
   clearStoreData: () => Promise<void>;
   exportDataJSON: () => string;
   importDataJSON: (jsonString: string) => Promise<boolean>;
@@ -175,6 +178,16 @@ interface ShopContextType {
   setSaleViewMode: (mode: 'grid' | 'list') => void;
   productsViewMode: 'grid' | 'list';
   setProductsViewMode: (mode: 'grid' | 'list') => void;
+
+  // Interactive Home Pointer & Live Tap Guide
+  showHomeTapGuide: boolean;
+  dismissHomeTapGuide: () => void;
+  replayHomeTapGuide: () => void;
+
+  // Counter 3-Step Guided Spotlight Tour
+  showCounterTour: boolean;
+  startCounterTour: () => void;
+  dismissCounterTour: () => void;
 }
 
 export const SALE_VIEW_MODE_KEY = '@shopkeeper_sale_view_mode';
@@ -224,6 +237,34 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isEditShopOpen, setIsEditShopOpen] = useState(false);
   const [alertConfig, setAlertConfig] = useState<AlertConfig | null>(null);
+
+  // Interactive Home Pointer & Live Tap Guide state
+  const [showHomeTapGuide, setShowHomeTapGuide] = useState(false);
+
+  const dismissHomeTapGuide = useCallback(async () => {
+    setShowHomeTapGuide(false);
+    await AsyncStorage.setItem('@shopkeeper_home_tap_guide_seen', '1').catch(() => {});
+  }, []);
+
+  // Counter 3-Step Guided Spotlight Tour state
+  const [showCounterTour, setShowCounterTour] = useState(false);
+
+  const startCounterTour = useCallback(() => {
+    setShowCounterTour(true);
+  }, []);
+
+  const dismissCounterTour = useCallback(async () => {
+    setShowCounterTour(false);
+    await AsyncStorage.setItem('@shopkeeper_counter_tour_seen', '1').catch(() => {});
+  }, []);
+
+  const replayHomeTapGuide = useCallback(async () => {
+    await AsyncStorage.removeItem('@shopkeeper_home_tap_guide_seen').catch(() => {});
+    await AsyncStorage.removeItem('@shopkeeper_counter_tour_seen').catch(() => {});
+    setActiveTab('dashboard');
+    setShowHomeTapGuide(true);
+    setShowCounterTour(false);
+  }, []);
 
   const showAlert = useCallback((config: AlertConfig) => {
     setAlertConfig(config);
@@ -393,6 +434,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPendingSyncCount(pCount);
         // Restore guest mode if user previously chose to continue as guest
         setIsGuestMode(savedGuest);
+
+        // Check if first-launch home tap guide should be enabled
+        const guideSeen = await AsyncStorage.getItem('@shopkeeper_home_tap_guide_seen');
+        if (!guideSeen) {
+          setShowHomeTapGuide(true);
+        }
 
         const initialOnline = NetworkService.isCurrentlyOnline();
         if (!initialOnline) {
@@ -1200,6 +1247,107 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user?.uid, refreshProducts, refreshPendingCount]
   );
 
+  /**
+   * Only keep first four products in store, prune any surplus/preloaded items
+   */
+  const pruneToFirstFourProducts = useCallback(async (): Promise<number> => {
+    if (products.length <= 4) return 0;
+    const toRemove = products.slice(4);
+    setIsProductsLoading(true);
+    try {
+      for (const p of toRemove) {
+        await ProductRepository.softDelete(p.id, 'pending');
+        await SyncQueueRepository.enqueue('product', p.id, 'delete', { id: p.id });
+        if (user?.uid) {
+          deleteProductFromCloud(user.uid, p.id).catch(() => {});
+        }
+      }
+      await refreshProducts();
+      await refreshPendingCount();
+      return toRemove.length;
+    } catch (err) {
+      console.error('[ShopContext] Error pruning products to 4:', err);
+      return 0;
+    } finally {
+      setIsProductsLoading(false);
+    }
+  }, [products, user?.uid, refreshProducts, refreshPendingCount]);
+
+  /**
+   * Remove all preloaded Kiryana staple / starter products from catalog
+   */
+  const removePreloadedProducts = useCallback(
+    async (): Promise<number> => {
+      const stapleIds = products
+        .filter(
+          (p) =>
+            p.id.startsWith('prod_staple_') ||
+            p.id.startsWith('staple_') ||
+            SAMPLE_PRODUCTS.some((sp) => sp.id === p.id || sp.name.toLowerCase() === p.name.toLowerCase()) ||
+            STAPLE_ITEMS.some(
+              (s) =>
+                s.name.toLowerCase() === p.name.toLowerCase() ||
+                (s.nameUrdu && p.nameUrdu && s.nameUrdu === p.nameUrdu)
+            )
+        )
+        .map((p) => p.id);
+
+      if (stapleIds.length === 0) return 0;
+
+      setIsProductsLoading(true);
+      try {
+        for (const id of stapleIds) {
+          await ProductRepository.softDelete(id, 'pending');
+          await SyncQueueRepository.enqueue('product', id, 'delete', { id });
+          if (user?.uid) {
+            deleteProductFromCloud(user.uid, id).catch(() => {});
+          }
+        }
+        await AsyncStorage.removeItem('@shopkeeper_sidebar_starter_seeded_v1').catch(() => {});
+        await refreshProducts();
+        await refreshPendingCount();
+        return stapleIds.length;
+      } catch (err) {
+        console.error('[ShopContext] Error removing preloaded products:', err);
+        return 0;
+      } finally {
+        setIsProductsLoading(false);
+      }
+    },
+    [products, user?.uid, refreshProducts, refreshPendingCount]
+  );
+
+  /**
+   * Clear all products from catalog (resets inventory to completely clean slate)
+   */
+  const clearAllProducts = useCallback(
+    async (): Promise<number> => {
+      const allIds = products.map((p) => p.id);
+      if (allIds.length === 0) return 0;
+
+      setIsProductsLoading(true);
+      try {
+        for (const id of allIds) {
+          await ProductRepository.softDelete(id, 'pending');
+          await SyncQueueRepository.enqueue('product', id, 'delete', { id });
+          if (user?.uid) {
+            deleteProductFromCloud(user.uid, id).catch(() => {});
+          }
+        }
+        await AsyncStorage.removeItem('@shopkeeper_sidebar_starter_seeded_v1').catch(() => {});
+        await refreshProducts();
+        await refreshPendingCount();
+        return allIds.length;
+      } catch (err) {
+        console.error('[ShopContext] Error clearing all products:', err);
+        return 0;
+      } finally {
+        setIsProductsLoading(false);
+      }
+    },
+    [products, user?.uid, refreshProducts, refreshPendingCount]
+  );
+
   const exportDataJSON = useCallback(() => {
     return JSON.stringify(
       {
@@ -1425,6 +1573,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resetToSampleData: loadDemoData,
       loadDemoData,
       loadStapleProducts,
+      pruneToFirstFourProducts,
+      removePreloadedProducts,
+      clearAllProducts,
       clearStoreData,
       exportDataJSON,
       importDataJSON,
@@ -1472,6 +1623,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSaleViewMode,
       productsViewMode,
       setProductsViewMode,
+      showHomeTapGuide,
+      dismissHomeTapGuide,
+      replayHomeTapGuide,
+      showCounterTour,
+      startCounterTour,
+      dismissCounterTour,
     }),
     [
       activeTab,
@@ -1544,6 +1701,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSaleViewMode,
       productsViewMode,
       setProductsViewMode,
+      showHomeTapGuide,
+      dismissHomeTapGuide,
+      replayHomeTapGuide,
+      showCounterTour,
+      startCounterTour,
+      dismissCounterTour,
     ]
   );
 

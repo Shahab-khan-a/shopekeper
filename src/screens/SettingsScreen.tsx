@@ -317,9 +317,11 @@ export const SettingsScreen: React.FC = () => {
     deleteAccount,
     syncNow,
     showAlert,
+    replayHomeTapGuide,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
+  const isUrdu = language === 'ur';
 
   const [activeSegment, setActiveSegment] = useState<Segment>('profile');
   const [segContainerWidth, setSegContainerWidth] = useState(0);
@@ -1507,9 +1509,21 @@ export const SettingsScreen: React.FC = () => {
               </RowItem>
 
               {/* Dark Mode */}
-              <RowItem icon="moon-outline" iconColor="#6366F1" iconBg="#E0E7FF" label={t('darkModeLabel')} theme={theme} last>
+              <RowItem icon="moon-outline" iconColor="#6366F1" iconBg="#E0E7FF" label={t('darkModeLabel')} theme={theme}>
                 <DarkToggle value={settings.darkMode} onChange={(val) => updateSettings({ darkMode: val })} theme={theme} />
               </RowItem>
+
+              {/* Interactive App Guide Tour */}
+              <RowItem
+                icon="hand-left-outline"
+                iconColor="#059669"
+                iconBg="#ECFDF5"
+                label={isUrdu ? 'ایپ گائیڈ اشارہ دیکھیں' : 'Replay Tap Guide'}
+                sublabel={isUrdu ? 'پہلا بل بنانے کی رہنمائی' : 'Shows how to tap and start your first bill'}
+                onPress={replayHomeTapGuide}
+                theme={theme}
+                last
+              />
             </Section>
 
             {/* WhatsApp Udhaar Reminders */}

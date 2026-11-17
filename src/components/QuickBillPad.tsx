@@ -1,55 +1,90 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { CounterSpotlightTour } from '@/components/CounterSpotlightTour';
+import { ProductImage } from '@/components/ProductImage';
+import { SearchBar } from '@/components/ui/SearchBar';
+import { Colors, Spacing } from '@/constants/theme';
+import { useShop } from '@/context/ShopContext';
+import { CartItem, Product } from '@/types';
+import { formatCompactPrice } from '@/utils/formatters';
+import { productIconFor } from '@/utils/productIcon';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   Easing,
+  FlatList,
+  GestureResponderEvent,
+  Image,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
+  useWindowDimensions,
+  Vibration,
+  View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { CartItem } from '@/types';
-import { Colors, Spacing } from '@/constants/theme';
-import { useShop } from '@/context/ShopContext';
-import { formatCompactPrice } from '@/utils/formatters';
-import {
-  fetchDatamuseSuggestions,
-  getRecentCachedWords,
-  hydrateWordCache,
-  rememberWords,
-  searchLocalWords,
-  toTitleCase,
-} from '@/utils/datamuseSuggest';
-import { CounterAlphaKeyboard } from '@/components/CounterAlphaKeyboard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-interface QuickBillPadProps {
+export interface QuickBillPadProps {
   cart: CartItem[];
   cartTotal: number;
+  products?: Product[];
   entry: string;
   onChangeEntry: (next: string) => void;
   onAddAmount: (amount: number, label?: { en: string; ur: string }) => void;
+  onAddProduct?: (product: Product) => void;
+  onUpdateQuantity?: (productId: string, delta: number) => void;
   onRemoveCartItem: (productId: string) => void;
-  onInstantCash: (pendingAmount: number) => void;
-  onStartUdhaar: (pendingAmount: number) => void;
+  onInstantCash: (pendingAmount: number, label?: { en: string; ur: string }) => void;
+  onStartUdhaar: (pendingAmount: number, label?: { en: string; ur: string }) => void;
   onOpenScanner: () => void;
+  onOpenFullCatalog?: () => void;
+  onOpenCart?: () => void;
   onClearAll: () => void;
   isProcessing?: boolean;
 }
 
 /**
- * Pure, intuitive receipt-first counter pad.
- * Top shows confirmed added items + TOTAL; middle holds a clean white item name search bar
- * (with online Datamuse suggestions and seamless offline fallback) + live typed price;
- * bottom holds a clean keypad + Udhaar / Cash actions.
+ * Clean Minimalist Retail Selling Counter (Visual-First UX)
+ * 
+ * 1. FIRST CARD (CURRENT BILL):
+ *    - Solid clean light surface (NO background image decoration).
+ *    - Large 34px grand total, items count badge, standalone [ 🗑️ Clear ] button.
+ * 2. ACTION BAR (SELLING ONLY):
+ *    - Full-width search input with 44x44px Barcode Scanner. Zero administrative clutter.
+ * 3. 4-ITEM SHELF (ZERO PRELOAD CARD CLUTTER):
+ *    - Shows exactly the first 4 staple items on the shelf.
+ *    - Right next to the 4th item sits the [ ➕ New Item ] grid card.
+ * 4. EMPTY BILL MODAL:
+ *    - Custom in-app modal with grocery cart artwork when user presses Cash/Udhaar without selecting items.
+ * 5. SIDE SLIDE-OUT MINI RECEIPT BILL (REVERSIBLE BLUE ARROW TAB):
+ *    - Opens smoothly from the right side.
+ *    - Attached blue edge tab flips from [ ← ] to [ → ] when open; pressing closes the bill.
+ *    - Pure mini thermal paper slip (NO edit buttons/steppers).
+ * 6. WORLD-CLASS CHECKOUT DOCK (BOTTOM):
+ *    - Safe-area aware (Math.max(insets.bottom, 12) + 6).
+ *    - Left: 📖 UDHAAR (Executive Royal Indigo #4338CA).
+ *    - Right: 💵 CASH PAY (Lush Retail Emerald #059669) with large amount display.
  */
+interface FlyingItemParticle {
+  id: string;
+  prod: Product;
+  startX: number;
+  startY: number;
+  anim: Animated.Value;
+}
+
 export const QuickBillPad: React.FC<QuickBillPadProps> = ({
   cart,
   cartTotal,
+  products = [],
   entry,
   onChangeEntry,
   onAddAmount,
+  onAddProduct,
+  onUpdateQuantity,
   onRemoveCartItem,
   onInstantCash,
   onStartUdhaar,
@@ -57,1276 +92,1992 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
   onClearAll,
   isProcessing = false,
 }) => {
-  const { settings, language } = useShop();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const bottomBarPadding = Math.max(insets.bottom, 12) + 6;
+  const {
+    settings,
+    language,
+    loadStapleProducts,
+    pruneToFirstFourProducts,
+    setIsAddProductOpen,
+    showCounterTour,
+    dismissCounterTour,
+  } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
+
   const softBorder = settings.darkMode
-    ? 'rgba(255,255,255,0.1)'
-    : 'rgba(148, 163, 184, 0.28)';
-  const dashedLineColor = settings.darkMode
-    ? 'rgba(148, 163, 184, 0.28)'
-    : 'rgba(100, 116, 139, 0.28)';
+    ? 'rgba(255,255,255,0.08)'
+    : 'rgba(148, 163, 184, 0.22)';
 
-  const receiptScrollRef = useRef<ScrollView>(null);
+  // Container coordinate mapping for flight animations & spotlight tour
+  const containerRef = useRef<View>(null);
+  const containerScreenYRef = useRef(110);
+  const topCardRef = useRef<View>(null);
+  const firstProductRef = useRef<View>(null);
+  const dockRef = useRef<View>(null);
+  const udhaarBtnRef = useRef<View>(null);
 
-  const [itemQuery, setItemQuery] = useState('');
-  const [activePad, setActivePad] = useState<'price' | 'alpha'>('price');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [quickChips, setQuickChips] = useState<string[]>(() =>
-    getRecentCachedWords(7)
+  const [topCardLayout, setTopCardLayout] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const [itemLayout, setItemLayout] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const [dockLayout, setDockLayout] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const [udhaarLayout, setUdhaarLayout] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const gridColWidth = Math.floor((windowWidth - 24 - 16) / 3);
+
+  const defaultTopCardLayout = useMemo(
+    () => ({
+      x: 8,
+      y: 4,
+      width: windowWidth - 16,
+      height: 114,
+    }),
+    [windowWidth]
   );
-  const [isSuggesting, setIsSuggesting] = useState(false);
 
-  // Smooth fade + gentle slide when flipping between Price (123) and Item Name (QWERTY) pads
-  const padTransition = useRef(new Animated.Value(0)).current;
-  const cursorOpacity = useRef(new Animated.Value(1)).current;
+  const defaultItemLayout = useMemo(() => {
+    const x = isUrdu ? windowWidth - 12 - gridColWidth : 12;
+    return { x, y: 182, width: gridColWidth, height: 95 };
+  }, [gridColWidth, isUrdu, windowWidth]);
 
-  useEffect(() => {
-    Animated.timing(padTransition, {
-      toValue: activePad === 'alpha' ? 1 : 0,
-      duration: 180,
-      easing: Easing.out(Easing.cubic),
+  const defaultSidebarTabLayout = useMemo(
+    () => ({
+      x: windowWidth - 38,
+      y: 26,
+      width: 38,
+      height: 52,
+    }),
+    [windowWidth]
+  );
+
+  const defaultDockLayout = useMemo(
+    () => ({
+      x: 12,
+      y: Math.max(300, windowHeight - bottomBarPadding - 60),
+      width: windowWidth - 24,
+      height: 60,
+    }),
+    [bottomBarPadding, windowHeight, windowWidth]
+  );
+
+  const defaultUdhaarLayout = useMemo(() => {
+    const dockW = windowWidth - 24;
+    // Accurate ratio matching QuickBillPad actionDock layout (Cash flex 1.25, Udhaar flex 1)
+    const btnW = Math.round((dockW - 10) * 0.444);
+    return {
+      x: 12,
+      y: Math.max(300, windowHeight - bottomBarPadding - 60),
+      width: btnW,
+      height: 60,
+    };
+  }, [bottomBarPadding, windowHeight, windowWidth]);
+
+  const activeTopCardLayout = topCardLayout || defaultTopCardLayout;
+  const activeItemLayout = itemLayout || defaultItemLayout;
+  const activeSidebarTabLayout = defaultSidebarTabLayout;
+  const activeDockLayout = dockLayout || defaultDockLayout;
+  const activeUdhaarLayout = udhaarLayout || defaultUdhaarLayout;
+
+  const handleContainerLayout = () => {
+    containerRef.current?.measureInWindow?.((_x, y) => {
+      if (y > 0) {
+        containerScreenYRef.current = y;
+      }
+    });
+  };
+
+  const measureTopCard = () => {
+    if (topCardRef.current && containerRef.current) {
+      topCardRef.current.measureLayout(
+        containerRef.current,
+        (x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            setTopCardLayout({ x, y, width, height });
+          }
+        },
+        () => { }
+      );
+    }
+  };
+
+  const measureFirstProduct = () => {
+    if (firstProductRef.current && containerRef.current) {
+      firstProductRef.current.measureLayout(
+        containerRef.current,
+        (x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            setItemLayout({ x, y, width, height });
+          }
+        },
+        () => { }
+      );
+    }
+  };
+
+  const measureDock = () => {
+    if (dockRef.current && containerRef.current) {
+      dockRef.current.measureLayout(
+        containerRef.current,
+        (x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            setDockLayout({ x: x + 12, y: y + 10, width: width - 24, height: 60 });
+          }
+        },
+        () => { }
+      );
+    }
+  };
+
+  const measureUdhaarBtn = () => {
+    if (udhaarBtnRef.current && containerRef.current) {
+      udhaarBtnRef.current.measureLayout(
+        containerRef.current,
+        (x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            setUdhaarLayout({ x, y, width, height: Math.max(height, 60) });
+          }
+        },
+        () => { }
+      );
+    }
+  };
+
+  // Flying item particles state & top card bump animation
+  const [flyingItems, setFlyingItems] = useState<FlyingItemParticle[]>([]);
+  const heroCardBumpAnim = useRef(new Animated.Value(1)).current;
+
+  // Tactile bounce on top Current Bill card upon item arrival
+  const triggerHeroCardBump = () => {
+    try {
+      if (Platform.OS === 'android') {
+        Vibration.vibrate(22);
+      }
+    } catch (_) { }
+
+    heroCardBumpAnim.setValue(1.04);
+    Animated.spring(heroCardBumpAnim, {
+      toValue: 1,
+      friction: 5,
+      tension: 140,
       useNativeDriver: true,
     }).start();
-  }, [activePad, padTransition]);
+  };
 
-  useEffect(() => {
-    if (activePad !== 'alpha') {
-      cursorOpacity.setValue(0);
-      return;
-    }
-    cursorOpacity.setValue(1);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(cursorOpacity, {
-          toValue: 0,
-          duration: 480,
-          useNativeDriver: true,
-        }),
-        Animated.timing(cursorOpacity, {
-          toValue: 1,
-          duration: 480,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [activePad, cursorOpacity]);
+  // Launch fluid flight animation from tapped item location to top card
+  const launchFlyAnimation = (prod: Product, startX: number, startY: number) => {
+    const flyId = 'fly-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+    const anim = new Animated.Value(0);
 
-  // Hydrate persistent word dictionary on mount so local search is 0ms
-  useEffect(() => {
-    hydrateWordCache().then(() => {
-      setQuickChips(getRecentCachedWords(7));
-    });
-  }, []);
-
-  // Local-first lookup (including quick starter chips when empty) + online Datamuse enrichment
-  useEffect(() => {
-    if (activePad !== 'alpha') return;
-
-    const trimmed = itemQuery.trim();
-    if (trimmed.length === 0) {
-      setSuggestions(getRecentCachedWords(7));
-      setIsSuggesting(false);
-      return;
-    }
-
-    const lowerTrimmed = trimmed.toLowerCase();
-    const localMatches = searchLocalWords(trimmed, 7).filter(
-      (w) => w.toLowerCase() !== lowerTrimmed
-    );
-    setSuggestions(localMatches);
-
-    if (trimmed.length < 2) {
-      setIsSuggesting(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const debounceId = setTimeout(async () => {
-      setIsSuggesting(true);
-      const apiWords = await fetchDatamuseSuggestions(trimmed, controller.signal, 6);
-      if (controller.signal.aborted) return;
-
-      if (apiWords.length > 0) {
-        const seen = new Set<string>([lowerTrimmed]);
-        const merged: string[] = [];
-
-        for (const word of [...localMatches, ...apiWords]) {
-          const key = word.toLowerCase();
-          if (seen.has(key)) continue;
-          seen.add(key);
-          merged.push(word);
-          if (merged.length >= 7) break;
-        }
-        setSuggestions(merged);
-      }
-      setIsSuggesting(false);
-    }, 160);
-
-    return () => {
-      clearTimeout(debounceId);
-      controller.abort();
+    const particle: FlyingItemParticle = {
+      id: flyId,
+      prod,
+      startX,
+      startY,
+      anim,
     };
-  }, [itemQuery, activePad]);
 
-  const handleAlphaChar = (char: string) => {
-    setItemQuery((prev) => {
-      if (prev.length >= 34) return prev;
-      if (char === ' ') {
-        if (!prev || prev.endsWith(' ')) return prev;
-        return prev + ' ';
-      }
-      if (char === '/') {
-        if (!prev || prev.endsWith('/') || prev.endsWith(' ')) return prev;
-        return prev + '/';
-      }
-      const prevChar = prev.slice(-1);
-      const shouldCap = prev.length === 0 || prevChar === ' ' || prevChar === '/';
-      const nextChar = shouldCap ? char.toUpperCase() : char.toLowerCase();
-      return prev + nextChar;
+    setFlyingItems((prev) => [...prev, particle]);
+
+    // High-craft 380ms ease-out flight curve
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: 380,
+      easing: Easing.bezier(0.23, 1, 0.32, 1),
+      useNativeDriver: true,
+    }).start(() => {
+      // Remove particle from overlay
+      setFlyingItems((prev) => prev.filter((p) => p.id !== flyId));
+      // Settle into top card with satisfying physical bounce
+      triggerHeroCardBump();
     });
   };
 
-  const handleAlphaBackspace = () => {
-    setItemQuery((prev) => prev.slice(0, -1));
+  // Search state
+  const [catalogSearch, setCatalogSearch] = useState('');
+
+  // Side Drawer & Empty Notice state
+  const DRAWER_WIDTH = Math.min(Math.round(windowWidth * 0.80), 320);
+  const TAB_WIDTH = 38;
+  const TOTAL_DRAWER_WRAP_WIDTH = DRAWER_WIDTH + TAB_WIDTH;
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const slideProgress = useRef(new Animated.Value(0)).current;
+  const [isEmptyBillModalOpen, setIsEmptyBillModalOpen] = useState(false);
+
+  const openDrawer = () => {
+    setIsDrawerOpen(true);
+    Animated.spring(slideProgress, {
+      toValue: 1,
+      useNativeDriver: true,
+      tension: 65,
+      friction: 11,
+    }).start();
   };
 
-  const handleAlphaClear = () => {
-    setItemQuery('');
+  const closeDrawer = () => {
+    setIsDrawerOpen(false);
+    Animated.timing(slideProgress, {
+      toValue: 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start();
   };
 
-  const handleSelectSuggestion = (word: string) => {
-    setItemQuery(word);
-  };
-
-  const handleAddWithWord = (rawLabel: string) => {
-    const clean = toTitleCase(rawLabel);
-    if (entryNum <= 0) {
-      setActivePad('price');
-      return;
-    }
-    if (clean) {
-      rememberWords([clean]);
-      setQuickChips(getRecentCachedWords(7));
-      onAddAmount(entryNum, { en: clean, ur: clean });
+  const toggleDrawer = () => {
+    if (isDrawerOpen) {
+      closeDrawer();
     } else {
-      onAddAmount(entryNum);
+      openDrawer();
     }
-    onChangeEntry('');
-    setItemQuery('');
-    setActivePad('price');
   };
 
-  const entryNum = Math.round(parseFloat(entry) || 0);
-  // Total only counts items explicitly added to the bill (never unconfirmed typing)
-  const confirmedTotal = cartTotal;
-  const hasConfirmedBill = cart.length > 0 && confirmedTotal > 0;
-  const totalCartUnits = cart.reduce(
+  const translateX = slideProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [DRAWER_WIDTH, 0],
+  });
+
+  const backdropOpacity = slideProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.45],
+  });
+
+  const hasItemsInBill = cart.length > 0;
+  const totalUnits = cart.reduce(
     (sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1),
     0
   );
 
-  // Auto-scroll receipt down smoothly as confirmed items are added
+  // Auto-seed first 4 staple items on initial launch if empty, or prune to 4 if surplus exists
   useEffect(() => {
-    const timer = setTimeout(() => {
-      receiptScrollRef.current?.scrollToEnd({ animated: true });
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [cart.length]);
-
-  const appendDigit = (digit: string) => {
-    if (entry.length >= 7) return;
-    if (digit === '00') {
-      if (!entry || entry === '0') return;
-      if (entry.length >= 6) return;
-      onChangeEntry(entry + '00');
-      return;
+    if (products.length === 0) {
+      loadStapleProducts(4);
+    } else if (products.length > 4) {
+      pruneToFirstFourProducts();
     }
-    if (!entry || entry === '0') {
-      if (digit === '0') {
-        onChangeEntry('0');
-        return;
+  }, [products.length, loadStapleProducts, pruneToFirstFourProducts]);
+
+  // Synchronize dynamic measurements whenever tour is active or cart updates
+  useEffect(() => {
+    if (showCounterTour) {
+      const timer = setTimeout(() => {
+        measureDock();
+        measureUdhaarBtn();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [showCounterTour, totalUnits]);
+
+  // Filtered products list (Search only, strictly keeping first four items)
+  const filteredProducts = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    const baseList = products.slice(0, 4);
+    if (!q) return baseList;
+    return products
+      .filter((p) => {
+        return (
+          p.name.toLowerCase().includes(q) ||
+          (p.nameUrdu && p.nameUrdu.toLowerCase().includes(q)) ||
+          (p.barcode && p.barcode.toLowerCase().includes(q))
+        );
+      })
+      .slice(0, 4);
+  }, [products, catalogSearch]);
+
+  // Grid items: First 4 Products + Always append "Add New Item" card right next to the last item
+  const shelfGridItems = useMemo(() => {
+    const list: Array<
+      | { type: 'product'; product: Product }
+      | { type: 'add_button' }
+    > = filteredProducts.map((p) => ({
+      type: 'product',
+      product: p,
+    }));
+    list.push({ type: 'add_button' });
+    return list;
+  }, [filteredProducts]);
+
+  const firstProductForTour = useMemo(() => {
+    const found = shelfGridItems.find((it) => it.type === 'product');
+    return found?.type === 'product' ? found.product : products[0] || null;
+  }, [shelfGridItems, products]);
+
+  // Tap product in grid -> 1-tap add to bill with flying copy animation
+  const handleTapProduct = (prod: Product, e?: GestureResponderEvent) => {
+    // If touch event is provided, compute origin coordinates within QuickBillPad container
+    if (e && e.nativeEvent) {
+      const pageX = e.nativeEvent.pageX ?? windowWidth / 2;
+      const pageY = e.nativeEvent.pageY ?? 320;
+      // Start centered on tapped point (token is 52x52, offset by 26)
+      const startX = Math.max(12, Math.min(windowWidth - 64, pageX - 26));
+      const startY = Math.max(70, pageY - containerScreenYRef.current - 26);
+      launchFlyAnimation(prod, startX, startY);
+    } else {
+      launchFlyAnimation(prod, windowWidth / 2 - 26, 280);
+    }
+
+    if (onAddProduct) {
+      onAddProduct(prod);
+    } else {
+      onAddAmount(prod.price, {
+        en: prod.name,
+        ur: prod.nameUrdu || prod.name,
+      });
+    }
+  };
+
+  // 1-tap decrement or remove product from bill with subtle haptic feedback
+  const handleDecrementProduct = (prodId: string, currentQty: number) => {
+    try {
+      if (Platform.OS === 'android') {
+        Vibration.vibrate(28);
       }
-      onChangeEntry(digit);
+    } catch (_) { }
+
+    if (currentQty <= 1) {
+      if (onRemoveCartItem) {
+        onRemoveCartItem(prodId);
+      } else if (onUpdateQuantity) {
+        onUpdateQuantity(prodId, -1);
+      }
+    } else {
+      if (onUpdateQuantity) {
+        onUpdateQuantity(prodId, -1);
+      }
+    }
+  };
+
+  // Bottom dock checkout triggers
+  const handleCheckoutUdhaarPress = () => {
+    if (isProcessing) return;
+    if (cartTotal <= 0) {
+      setIsEmptyBillModalOpen(true);
       return;
     }
-    onChangeEntry(entry + digit);
+    onStartUdhaar(0);
   };
 
-  const handleBackspace = () => {
-    if (!entry) return;
-    onChangeEntry(entry.slice(0, -1));
-  };
-
-  const handleClearPress = () => {
-    if (entry) {
-      onChangeEntry('');
+  const handleCheckoutCashPress = () => {
+    if (isProcessing) return;
+    if (cartTotal <= 0) {
+      setIsEmptyBillModalOpen(true);
       return;
     }
-    if (cart.length > 0) {
-      onClearAll();
-    }
+    onInstantCash(0);
   };
 
-  const handleClearBillAll = () => {
-    onChangeEntry('');
-    setItemQuery('');
-    setSuggestions([]);
-    if (cart.length > 0) {
-      onClearAll();
-    }
+  const getItemDisplayName = (item: CartItem) => {
+    if (isUrdu && item.product.nameUrdu) return item.product.nameUrdu;
+    return item.product.name.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim();
   };
 
-  const handleAddTap = () => {
-    if (entryNum <= 0) return;
-    handleAddWithWord(itemQuery);
-  };
-
-  const getCleanItemName = (it: CartItem) => {
-    if (it.product.id.startsWith('custom-') && it.product.name === 'Counter Item') {
-      return isUrdu ? 'آئٹم' : 'Item';
-    }
-    const raw =
-      isUrdu && it.product.nameUrdu ? it.product.nameUrdu : it.product.name;
-    return raw.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim();
-  };
-
-  const formatQtyBadge = (it: CartItem) => {
-    if (it.product.unit && it.product.unit !== 'piece' && !Number.isInteger(it.quantity)) {
-      return `×${it.quantity}${it.product.unit}`;
-    }
-    return `×${it.quantity}`;
-  };
-
-  const renderKeypadButton = (key: string) => {
-    if (key === 'BACK') {
-      return (
-        <Pressable
-          key="BACK"
-          onPress={handleBackspace}
-          accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'حذف کریں' : 'Backspace'}
-          style={({ pressed }) => [
-            styles.keypadBtn,
-            {
-              backgroundColor: settings.darkMode ? '#1A2436' : '#E2E8F0',
-              borderColor: softBorder,
-            },
-            pressed && styles.keyPressed,
-          ]}>
-          <Ionicons name="backspace-outline" size={22} color={theme.text} />
-        </Pressable>
-      );
-    }
-
-    if (key === 'CLR') {
-      const canClear = entry.length > 0 || cart.length > 0;
-      const clearLabel = entry
-        ? 'C'
-        : cart.length > 0
-          ? isUrdu
-            ? 'خالی'
-            : 'CLR'
-          : 'C';
-      return (
-        <Pressable
-          key="CLR"
-          onPress={handleClearPress}
-          disabled={!canClear}
-          accessibilityRole="button"
-          accessibilityLabel={entry ? 'Clear amount' : 'Clear bill'}
-          style={({ pressed }) => [
-            styles.keypadBtn,
-            {
-              backgroundColor: canClear
-                ? settings.darkMode
-                  ? 'rgba(239, 68, 68, 0.18)'
-                  : '#FEE2E2'
-                : theme.surfaceSubtle,
-              borderColor: canClear
-                ? settings.darkMode
-                  ? 'rgba(248, 113, 113, 0.35)'
-                  : '#FECACA'
-                : softBorder,
-            },
-            pressed && canClear && styles.keyPressed,
-          ]}>
-          <Text
-            style={[
-              styles.clrKeyText,
-              { color: canClear ? theme.danger : theme.textMuted },
-            ]}>
-            {clearLabel}
-          </Text>
-        </Pressable>
-      );
-    }
-
-    if (key === 'SCAN') {
-      return (
-        <Pressable
-          key="SCAN"
-          onPress={onOpenScanner}
-          accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'بارکوڈ اسکین' : 'Scan barcode'}
-          style={({ pressed }) => [
-            styles.keypadBtn,
-            {
-              backgroundColor: settings.darkMode
-                ? 'rgba(16, 185, 129, 0.16)'
-                : '#ECFDF5',
-              borderColor: settings.darkMode
-                ? 'rgba(52, 211, 153, 0.32)'
-                : 'rgba(5, 150, 105, 0.25)',
-            },
-            pressed && styles.keyPressed,
-          ]}>
-          <Ionicons name="barcode-outline" size={20} color={theme.primary} />
-          <Text style={[styles.scanKeySub, { color: theme.primary }]}>
-            {isUrdu ? 'اسکین' : 'Scan'}
-          </Text>
-        </Pressable>
-      );
-    }
-
-    return (
-      <Pressable
-        key={key}
-        onPress={() => appendDigit(key)}
-        accessibilityRole="button"
-        accessibilityLabel={key}
-        style={({ pressed }) => [
-          styles.keypadBtn,
-          {
-            backgroundColor: theme.card,
-            borderColor: softBorder,
-          },
-          pressed && styles.keyPressed,
-        ]}>
-        <Text style={[styles.digitKeyText, { color: theme.text }]}>{key}</Text>
-      </Pressable>
-    );
-  };
+  // Safe bottom padding ensuring buttons sit well above system navigation gestures
+  const listBottomPadding = 86 + bottomBarPadding;
 
   return (
-    <View style={styles.root}>
-      <View style={styles.mainContent}>
-        {/* 1. Paper-Style Live Bill Receipt (Confirmed Added Items Only) */}
-        <View
+    <View
+      ref={containerRef}
+      onLayout={handleContainerLayout}
+      style={[styles.container, { backgroundColor: theme.background }]}>
+      {/* ================= 1. FIRST CARD: CURRENT BILL (WITH VIBRANT BACKGROUND ARTWORK) ================= */}
+      <View style={styles.heroCardContainer}>
+        <Animated.View
+          ref={topCardRef}
+          onLayout={measureTopCard}
           style={[
-            styles.receiptCard,
+            styles.heroBillCard,
             {
-              backgroundColor: settings.darkMode ? '#111C2D' : '#FFFFFF',
-              borderColor: hasConfirmedBill
-                ? settings.darkMode
-                  ? 'rgba(52, 211, 153, 0.32)'
-                  : 'rgba(5, 150, 105, 0.25)'
-                : softBorder,
+              borderColor: settings.darkMode
+                ? 'rgba(52, 211, 153, 0.28)'
+                : 'rgba(5, 150, 105, 0.35)',
+              transform: [{ scale: heroCardBumpAnim }],
             },
           ]}>
-          {/* Receipt Header */}
-          <View style={styles.receiptHeader}>
-            <View style={styles.receiptTitleGroup}>
-              <Ionicons
-                name="receipt-outline"
-                size={15}
-                color={hasConfirmedBill ? theme.primary : theme.textMuted}
-              />
-              <Text style={[styles.receiptTitle, { color: theme.textSecondary }]}>
-                {isUrdu ? 'بل رسید' : 'BILL RECEIPT'}
-              </Text>
-              {cart.length > 0 && (
+          {/* Background Artwork Image - 100% full-bleed covering entire card */}
+          <ExpoImage
+            source={require('../../assets/images/current-bill-bg.jpg')}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+          />
+
+          {/* Deep Emerald Glaze for High Contrast & Ultra-Clear Typography */}
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: settings.darkMode
+                  ? 'rgba(2, 20, 24, 0.52)'
+                  : 'rgba(2, 44, 34, 0.38)',
+              },
+            ]}
+          />
+
+          {/* Inner Content with padding & clearance for right edge drawer tab */}
+          <View style={styles.heroCardInnerContent}>
+            {/* Top Status & Clear Row */}
+            <View style={styles.heroHeaderSubRow}>
+              <View style={styles.heroStatusIndicator}>
                 <View
                   style={[
-                    styles.receiptCountBadge,
-                    {
-                      backgroundColor: settings.darkMode
-                        ? 'rgba(16, 185, 129, 0.16)'
-                        : '#ECFDF5',
-                    },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.receiptCountText,
-                      { color: settings.darkMode ? '#6EE7B7' : '#047857' },
-                    ]}>
-                    {totalCartUnits}{' '}
-                    {isUrdu
-                      ? 'آئٹم'
-                      : totalCartUnits === 1
-                        ? 'item'
-                        : 'items'}
-                  </Text>
-                </View>
-              )}
-            </View>
+                    styles.heroStatusDot,
+                    { backgroundColor: hasItemsInBill ? '#34D399' : '#94A3B8' },
+                  ]}
+                />
+                <Text style={styles.heroStatusLabel}>
+                  {isUrdu ? 'موجودہ بل' : 'CURRENT BILL'}
+                </Text>
+                {hasItemsInBill && (
+                  <View style={styles.heroItemMiniBadge}>
+                    <Text style={styles.heroItemMiniBadgeText}>
+                      {totalUnits} {isUrdu ? 'اشیاء' : totalUnits === 1 ? 'item' : 'items'}
+                    </Text>
+                  </View>
+                )}
+              </View>
 
-            {(cart.length > 0 || entryNum > 0) && (
+              {/* Standalone Clear Button (Crisp Frosted Glass, High-Legibility) */}
               <Pressable
-                onPress={handleClearBillAll}
-                hitSlop={8}
+                onPress={onClearAll}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                pressRetentionOffset={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
                 accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'بل صاف کریں' : 'Clear receipt'}
+                accessibilityLabel={isUrdu ? 'بل صاف کریں' : 'Clear bill'}
                 style={({ pressed }) => [
-                  styles.clearReceiptBtn,
-                  {
-                    backgroundColor: settings.darkMode
-                      ? 'rgba(239, 68, 68, 0.14)'
-                      : '#FEF2F2',
-                  },
-                  pressed && { opacity: 0.75 },
+                  styles.clearBtn,
+                  hasItemsInBill ? styles.clearBtnActive : styles.clearBtnIdle,
+                  pressed && { opacity: 0.75, transform: [{ scale: 0.96 }] },
                 ]}>
-                <Ionicons name="trash-outline" size={12} color={theme.danger} />
-                <Text style={[styles.clearReceiptText, { color: theme.danger }]}>
-                  {isUrdu ? 'خالی' : 'Clear'}
+                <Ionicons
+                  name="trash-outline"
+                  size={14.5}
+                  color={hasItemsInBill ? '#FECACA' : '#FFFFFF'}
+                />
+                <Text
+                  style={[
+                    styles.clearBtnText,
+                    { color: hasItemsInBill ? '#FFFFFF' : 'rgba(255, 255, 255, 0.9)' },
+                  ]}>
+                  {isUrdu ? 'صاف کریں' : 'Clear'}
                 </Text>
               </Pressable>
-            )}
+            </View>
+
+            {/* Main Display Row: Amount Touch Area */}
+            <View style={styles.heroMainRow}>
+              <Pressable
+                onPress={openDrawer}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                style={({ pressed }) => [
+                  styles.heroAmountCol,
+                  pressed && { opacity: 0.8 },
+                ]}>
+                <View style={styles.heroPriceRow}>
+                  <Text style={styles.heroCurrencySymbol}>
+                    {settings.currencySymbol}
+                  </Text>
+                  <Text style={styles.heroTotalAmount}>
+                    {cartTotal.toLocaleString()}
+                  </Text>
+                </View>
+                <Text style={styles.heroItemsCountSub}>
+                  {hasItemsInBill
+                    ? isUrdu
+                      ? `${totalUnits} اشیاء بل میں شامل ہیں · رسید دیکھیں ➔`
+                      : `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} in bill · View receipt ➔`
+                    : isUrdu
+                      ? 'اشیاء پر ٹیپ کر کے بل بنائیں'
+                      : 'Tap products below to bill'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </Animated.View>
+      </View>
+
+      {/* ================= 2. SELLING TOOLBAR (SEARCH & SCANNER ONLY) ================= */}
+      <View style={styles.toolbarSection}>
+        <View style={styles.searchRow}>
+          <View style={styles.searchFlex}>
+            <SearchBar
+              value={catalogSearch}
+              onChangeText={setCatalogSearch}
+              placeholder={
+                isUrdu ? 'آئٹم یا بارکوڈ تلاش کریں...' : 'Search items or scan barcode...'
+              }
+              height={44}
+            />
           </View>
 
-          <View style={[styles.dashedRule, { borderBottomColor: dashedLineColor }]} />
+          {/* 📷 Barcode Scanner Button */}
+          <Pressable
+            onPress={onOpenScanner}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            pressRetentionOffset={{ top: 15, bottom: 15, left: 15, right: 15 }}
+            android_ripple={{ color: 'rgba(2, 132, 199, 0.25)', borderless: false }}
+            accessibilityRole="button"
+            accessibilityLabel={isUrdu ? 'بارکوڈ اسکین کریں' : 'Scan barcode'}
+            style={({ pressed }) => [
+              styles.scanSquareBtn,
+              {
+                backgroundColor: settings.darkMode
+                  ? 'rgba(56, 189, 248, 0.15)'
+                  : '#EFF6FF',
+                borderColor: settings.darkMode
+                  ? 'rgba(56, 189, 248, 0.4)'
+                  : 'rgba(2, 132, 199, 0.3)',
+              },
+              pressed && { opacity: 0.75, transform: [{ scale: 0.96 }] },
+            ]}>
+            <Ionicons
+              name="barcode-outline"
+              size={23}
+              color={settings.darkMode ? '#38BDF8' : '#0284C7'}
+            />
+          </Pressable>
+        </View>
+      </View>
 
-          {/* Column Labels when confirmed lines exist */}
-          {cart.length > 0 && (
-            <View style={styles.colsHeader}>
-              <Text style={[styles.colHeadItem, { color: theme.textMuted }]}>
-                {isUrdu ? 'تفصیل' : 'ITEM'}
+      {/* ================= 3. PRODUCTS SHELF (3-COLUMN SELLING GRID: 4 ITEMS + NEW ITEM) ================= */}
+      <FlatList
+        key="clean-store-grid"
+        data={shelfGridItems}
+        keyExtractor={(item) =>
+          item.type === 'product' ? item.product.id : '__shelf_add_new_item__'
+        }
+        numColumns={3}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={[
+          styles.gridContent,
+          { paddingBottom: listBottomPadding },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.noSearchBox}>
+            <Ionicons name="search-outline" size={32} color={theme.textMuted} />
+            <Text style={[styles.noSearchText, { color: theme.textMuted }]}>
+              {isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No matching items'}
+            </Text>
+          </View>
+        }
+        renderItem={({ item, index }) => {
+          if (item.type === 'add_button') {
+            return (
+              <Pressable
+                onPress={() => setIsAddProductOpen(true)}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                android_ripple={{
+                  color: 'rgba(2, 132, 199, 0.2)',
+                  borderless: false,
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add new item'}
+                style={({ pressed }) => [
+                  styles.addProductGridCard,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? 'rgba(2, 132, 199, 0.12)'
+                      : '#F0F9FF',
+                    borderColor: settings.darkMode
+                      ? 'rgba(56, 189, 248, 0.45)'
+                      : 'rgba(2, 132, 199, 0.35)',
+                  },
+                  pressed && { opacity: 0.8, transform: [{ scale: 0.96 }] },
+                ]}>
+                <View
+                  style={[
+                    styles.addProductGridIconBox,
+                    {
+                      backgroundColor: settings.darkMode
+                        ? 'rgba(56, 189, 248, 0.2)'
+                        : '#E0F2FE',
+                    },
+                  ]}>
+                  <Ionicons
+                    name="add"
+                    size={26}
+                    color={settings.darkMode ? '#38BDF8' : '#0284C7'}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.addProductGridTitle,
+                    { color: settings.darkMode ? '#38BDF8' : '#0284C7' },
+                  ]}
+                  numberOfLines={1}>
+                  {isUrdu ? 'نیا آئٹم' : 'New Item'}
+                </Text>
+                <Text
+                  style={[styles.addProductGridSub, { color: theme.textMuted }]}
+                  numberOfLines={1}>
+                  {isUrdu ? 'شامل کریں' : '+ Add Item'}
+                </Text>
+              </Pressable>
+            );
+          }
+
+          const prod = item.product;
+          const inCart = cart.find((c) => c.product.id === prod.id);
+          const qty = inCart ? inCart.quantity : 0;
+          const isFirstItem = index === 0;
+
+          return (
+            <Pressable
+              ref={isFirstItem ? firstProductRef : undefined}
+              onLayout={isFirstItem ? measureFirstProduct : undefined}
+              onPress={(e) => handleTapProduct(prod, e)}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              android_ripple={{
+                color: 'rgba(5, 150, 105, 0.18)',
+                borderless: false,
+              }}
+              style={({ pressed }) => [
+                styles.productCard,
+                {
+                  backgroundColor:
+                    qty > 0
+                      ? settings.darkMode
+                        ? '#064E3B'
+                        : '#ECFDF5'
+                      : theme.card,
+                  borderColor: qty > 0 ? '#059669' : softBorder,
+                },
+                pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+              ]}>
+              {/* Top-Right: Quantity Badge if in cart */}
+              {qty > 0 && (
+                <View style={styles.cardQtyBadge}>
+                  <Text style={styles.cardQtyBadgeText}>x{qty}</Text>
+                </View>
+              )}
+
+              {/* Top-Left: Red Minus / Trash Action Badge (Instant 1-Tap Decrease/Delete) */}
+              {qty > 0 && (
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleDecrementProduct(prod.id, qty);
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  pressRetentionOffset={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  android_ripple={{
+                    color: 'rgba(255, 255, 255, 0.35)',
+                    borderless: true,
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    qty === 1
+                      ? isUrdu
+                        ? 'بل سے ہٹائیں'
+                        : 'Remove from bill'
+                      : isUrdu
+                        ? 'ایک کم کریں'
+                        : 'Decrease quantity'
+                  }
+                  style={({ pressed }) => [
+                    styles.cardMinusBadge,
+                    pressed && { opacity: 0.8, transform: [{ scale: 0.9 }] },
+                  ]}>
+                  <Ionicons
+                    name={qty === 1 ? 'trash' : 'remove'}
+                    size={qty === 1 ? 12 : 14}
+                    color="#FFFFFF"
+                  />
+                </Pressable>
+              )}
+
+              {/* Product Thumbnail Box */}
+              <View
+                style={[
+                  styles.cardThumbBox,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? '#1E293B'
+                      : '#F1F5F9',
+                  },
+                ]}>
+                {isFirstItem && !prod.image ? (
+                  <ExpoImage
+                    source={require('../../assets/images/item-quick-milk.png')}
+                    style={styles.cardThumbImage}
+                    contentFit="contain"
+                  />
+                ) : (
+                  <ProductImage
+                    uri={prod.image}
+                    iconName={productIconFor(prod.name, prod.category)}
+                    style={styles.cardThumbImage}
+                  />
+                )}
+              </View>
+
+              {/* Product Name */}
+              <Text
+                style={[
+                  styles.cardProductName,
+                  {
+                    color:
+                      qty > 0 && !settings.darkMode
+                        ? '#065F46'
+                        : theme.text,
+                  },
+                ]}
+                numberOfLines={2}>
+                {isUrdu && prod.nameUrdu
+                  ? prod.nameUrdu
+                  : prod.name.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim()}
               </Text>
-              <Text style={[styles.colHeadQty, { color: theme.textMuted }]}>
-                {isUrdu ? 'تعداد' : 'QTY'}
+
+              {/* Product Price */}
+              <Text style={[styles.cardProductPrice, { color: theme.primary }]}>
+                {settings.currencySymbol}
+                {formatCompactPrice(prod.price)}
               </Text>
-              <Text style={[styles.colHeadAmt, { color: theme.textMuted }]}>
-                {isUrdu ? 'رقم' : 'AMOUNT'}
+            </Pressable>
+          );
+        }}
+      />
+
+      {/* ================= 4. CHECKOUT DOCK (BOTTOM) ================= */}
+      <View
+        ref={dockRef}
+        onLayout={measureDock}
+        style={[
+          styles.actionDock,
+          {
+            backgroundColor: theme.card,
+            borderTopColor: softBorder,
+            paddingBottom: bottomBarPadding,
+          },
+        ]}>
+        {/* 📖 1. UDHAAR BUTTON (LEFT) - EXECUTIVE ROYAL INDIGO */}
+        <Pressable
+          ref={udhaarBtnRef}
+          onLayout={measureUdhaarBtn}
+          onPress={handleCheckoutUdhaarPress}
+          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+          pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
+          accessibilityRole="button"
+          accessibilityLabel={isUrdu ? 'ادھار کھاتہ' : 'Udhaar credit checkout'}
+          style={({ pressed }) => [
+            styles.paymentCard,
+            styles.paymentUdhaarCard,
+            pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+          ]}>
+          {/* Subtle background art */}
+          <ExpoImage
+            source={require('../../assets/images/khata-card-bg.jpg')}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+          <View
+            style={[
+              styles.paymentBtnGlaze,
+              { backgroundColor: 'rgba(67, 56, 202, 0.68)' },
+            ]}
+          />
+          {/* Crisp High-Contrast Icon Badge */}
+          <View style={styles.paymentIconBadge}>
+            <MaterialCommunityIcons
+              name="book-open-page-variant"
+              size={21}
+              color="#4338CA"
+            />
+          </View>
+          <View style={styles.paymentTextCol}>
+            <Text style={styles.paymentUdhaarTopLabel}>
+              {isUrdu ? 'ادھار کھاتہ' : 'UDHAAR'}
+            </Text>
+            <Text style={styles.paymentUdhaarSubLabel} numberOfLines={1}>
+              {isUrdu ? 'کھاتہ درج کریں' : 'Credit Khata'}
+            </Text>
+          </View>
+        </Pressable>
+
+        {/* 💵 2. CASH BUTTON (RIGHT) - RICH RETAIL EMERALD */}
+        <Pressable
+          onPress={handleCheckoutCashPress}
+          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+          pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
+          accessibilityRole="button"
+          accessibilityLabel={isUrdu ? 'نقد وصول' : 'Cash checkout'}
+          style={({ pressed }) => [
+            styles.paymentCard,
+            styles.paymentCashCard,
+            hasItemsInBill && styles.paymentCashCardDominant,
+            pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+          ]}>
+          {/* Subtle background art */}
+          <ExpoImage
+            source={require('../../assets/images/new-bill-card-bg.jpg')}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+          <View
+            style={[
+              styles.paymentBtnGlaze,
+              { backgroundColor: 'rgba(5, 150, 105, 0.65)' },
+            ]}
+          />
+          {/* Crisp High-Contrast Icon Badge */}
+          <View style={styles.paymentIconBadge}>
+            <MaterialCommunityIcons
+              name="cash-multiple"
+              size={23}
+              color="#059669"
+            />
+          </View>
+          <View style={styles.paymentTextCol}>
+            <Text style={styles.paymentCashTopLabel}>
+              {isUrdu ? 'نقد وصول' : 'CASH PAY'}
+            </Text>
+            <Text style={styles.paymentCashAmountLabel} numberOfLines={1}>
+              {settings.currencySymbol} {cartTotal.toLocaleString()}
+            </Text>
+          </View>
+          {hasItemsInBill && (
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color="#A7F3D0"
+              style={{ marginLeft: 2, zIndex: 2 }}
+            />
+          )}
+        </Pressable>
+      </View>
+
+      {/* ================= 5. EMPTY BILL NOTICE MODAL (APP MODAL WITH NICE IMAGE) ================= */}
+      <Modal
+        visible={isEmptyBillModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsEmptyBillModalOpen(false)}>
+        <Pressable
+          style={styles.emptyNoticeBackdrop}
+          onPress={() => setIsEmptyBillModalOpen(false)}>
+          <Pressable
+            style={[
+              styles.emptyNoticeCard,
+              {
+                backgroundColor: theme.card,
+                borderColor: softBorder,
+              },
+            ]}
+            onPress={(e) => e.stopPropagation()}>
+            {/* Close Cross */}
+            <Pressable
+              onPress={() => setIsEmptyBillModalOpen(false)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.emptyNoticeCloseBtn}>
+              <Ionicons name="close" size={20} color={theme.textMuted} />
+            </Pressable>
+
+            {/* Nice Illustrated Image */}
+            <View
+              style={[
+                styles.emptyNoticeImageBox,
+                {
+                  backgroundColor: settings.darkMode
+                    ? 'rgba(16, 185, 129, 0.16)'
+                    : '#ECFDF5',
+                },
+              ]}>
+              <Image
+                source={require('../../assets/images/items-bump-art.png')}
+                style={styles.emptyNoticeArtImage}
+                resizeMode="contain"
+              />
+            </View>
+
+            {/* Clear Title */}
+            <Text style={[styles.emptyNoticeTitle, { color: theme.text }]}>
+              {isUrdu ? 'بل میں کوئی چیز شامل نہیں' : 'No Items in Bill'}
+            </Text>
+
+            {/* Small Descriptive Text */}
+            <Text style={[styles.emptyNoticeSub, { color: theme.textMuted }]}>
+              {isUrdu
+                ? 'ادائیگی یا کھاتہ کے لیے پہلے نیچے دی گئی اشیاء پر ٹیپ کر کے بل میں شامل کریں۔'
+                : 'Please tap items on the shelf below to add them to your bill before checking out.'}
+            </Text>
+
+            {/* Action Button: Got It / Select Items */}
+            <Pressable
+              onPress={() => setIsEmptyBillModalOpen(false)}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
+              style={({ pressed }) => [
+                styles.emptyNoticeActionBtn,
+                pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+              ]}>
+              <Ionicons name="cart-outline" size={19} color="#FFFFFF" />
+              <Text style={styles.emptyNoticeActionBtnText}>
+                {isUrdu ? 'اشیاء منتخب کریں' : 'Select Items Now'}
               </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* ================= 6. SIDE SLIDE-OUT MINI RECEIPT DRAWER ================= */}
+      {/* Dim Backdrop (Tapping closes the drawer) */}
+      <Animated.View
+        pointerEvents={isDrawerOpen ? 'auto' : 'none'}
+        style={[
+          styles.drawerBackdrop,
+          { opacity: backdropOpacity },
+        ]}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={closeDrawer}
+          accessibilityRole="button"
+          accessibilityLabel={isUrdu ? 'بل بند کریں' : 'Close bill'}
+        />
+      </Animated.View>
+
+      {/* Animated Side Drawer with Attached Reversible Edge Tab */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[
+          styles.sideDrawerWrap,
+          {
+            width: TOTAL_DRAWER_WRAP_WIDTH,
+            transform: [{ translateX }],
+            zIndex: showCounterTour && isDrawerOpen ? 10005 : 95,
+            elevation: showCounterTour && isDrawerOpen ? 10005 : 12,
+          },
+        ]}>
+        {/* Right/Left Reversible Blue Edge Tab */}
+        <Pressable
+          onPress={toggleDrawer}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          pressRetentionOffset={{ top: 15, bottom: 15, left: 15, right: 15 }}
+          android_ripple={{ color: 'rgba(255, 255, 255, 0.35)', borderless: false }}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isDrawerOpen
+              ? isUrdu
+                ? 'بل بند کریں'
+                : 'Close bill'
+              : isUrdu
+                ? 'بل کی رسید دیکھیں'
+                : 'View bill receipt'
+          }
+          style={({ pressed }) => [
+            styles.edgeViewBillTab,
+            pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+          ]}>
+          <Ionicons
+            name={isDrawerOpen ? 'arrow-forward' : 'arrow-back'}
+            size={23}
+            color="#FFFFFF"
+          />
+          {hasItemsInBill && !isDrawerOpen && (
+            <View style={styles.edgeTabBadge}>
+              <Text style={styles.edgeTabBadgeText}>{totalUnits}</Text>
             </View>
           )}
+        </Pressable>
 
-          {/* Scrollable Confirmed Receipt Lines */}
+        {/* Mini Receipt Paper Card (No Edit Buttons!) */}
+        <View
+          style={[
+            styles.miniReceiptCard,
+            {
+              backgroundColor: settings.darkMode ? '#0F172A' : '#FFFFFF',
+              borderColor: softBorder,
+              paddingTop: Math.max(insets.top, 10) + 8,
+              paddingBottom: Math.max(insets.bottom, 12) + 12,
+            },
+          ]}>
+          {/* Store Name & Meta Header */}
+          <View style={styles.miniReceiptHeader}>
+            <Text style={[styles.miniReceiptStoreName, { color: theme.text }]} numberOfLines={1}>
+              {isUrdu && settings.shopNameUrdu
+                ? settings.shopNameUrdu
+                : settings.shopName || (isUrdu ? 'میری دکان' : 'DigiShop Store')}
+            </Text>
+            {!!settings.address && (
+              <Text style={[styles.miniReceiptStoreSub, { color: theme.textMuted }]} numberOfLines={1}>
+                {settings.address}
+              </Text>
+            )}
+            <View style={styles.miniReceiptMetaRow}>
+              <Text style={[styles.miniReceiptMetaDate, { color: theme.textMuted }]}>
+                {new Date().toLocaleDateString('en-GB', {
+                  day: '2-digit',
+                  month: 'short',
+                })} · {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </Text>
+              <View
+                style={[
+                  styles.miniReceiptBadge,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? 'rgba(2, 132, 199, 0.2)'
+                      : '#E0F2FE',
+                  },
+                ]}>
+                <Text style={styles.miniReceiptBadgeText}>
+                  {isUrdu ? 'سیلز رسید' : 'RECEIPT'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Dashed Separator */}
+          <View style={styles.miniReceiptDashedLine} />
+
+          {/* Table Header: ITEM | QTY | TOTAL */}
+          <View style={styles.miniReceiptTableHeader}>
+            <Text style={[styles.miniReceiptTableCol, { flex: 2, textAlign: isUrdu ? 'right' : 'left' }]}>
+              {isUrdu ? 'آئٹم' : 'ITEM'}
+            </Text>
+            <Text style={[styles.miniReceiptTableCol, { flex: 1, textAlign: 'center' }]}>
+              {isUrdu ? 'تعداد' : 'QTY'}
+            </Text>
+            <Text style={[styles.miniReceiptTableCol, { flex: 1.3, textAlign: isUrdu ? 'left' : 'right' }]}>
+              {isUrdu ? 'رقم' : 'TOTAL'}
+            </Text>
+          </View>
+
+          {/* Scrollable Line Items (Pure Receipt Style, Zero Edit Buttons) */}
           <ScrollView
-            ref={receiptScrollRef}
-            style={styles.receiptLinesScroll}
-            contentContainerStyle={
-              cart.length === 0
-                ? styles.receiptEmptyContainer
-                : styles.receiptLinesContent
-            }
+            style={styles.miniReceiptScroll}
+            contentContainerStyle={styles.miniReceiptScrollContent}
             showsVerticalScrollIndicator={false}>
-            {cart.length === 0 ? (
-              <View style={styles.receiptEmptyInner}>
-                <Text style={[styles.receiptEmptyTitle, { color: theme.textMuted }]}>
-                  {entryNum > 0
-                    ? isUrdu
-                      ? `بل میں شامل کرنے کے لیے نیچے "شامل +${entryNum}" دبائیں`
-                      : `Tap "Add ${settings.currencySymbol}${entryNum}" below to add to bill`
-                    : isUrdu
-                      ? 'نیچے قیمت لکھ کر شامل کریں یا دائیں طرف سے اشیاء لیں'
-                      : 'Type price & tap Add below, or pick items from right side'}
+            {!hasItemsInBill ? (
+              <View style={styles.miniReceiptEmptyState}>
+                <Ionicons
+                  name="receipt-outline"
+                  size={36}
+                  color="#94A3B8"
+                  style={{ marginBottom: 6 }}
+                />
+                <Text style={[styles.miniReceiptEmptyText, { color: theme.text }]}>
+                  {isUrdu ? 'بل میں کوئی چیز شامل نہیں' : 'Bill is empty'}
+                </Text>
+                <Text style={[styles.miniReceiptEmptySub, { color: theme.textMuted }]}>
+                  {isUrdu ? 'کاؤنٹر سے اشیاء منتخب کریں' : 'Tap products on shelf to bill'}
                 </Text>
               </View>
             ) : (
-              cart.map((it, idx) => (
+              cart.map((item, idx) => (
                 <View
-                  key={it.product.id}
+                  key={item.product.id}
                   style={[
-                    styles.receiptLineRow,
-                    {
-                      borderBottomColor: settings.darkMode
-                        ? 'rgba(255,255,255,0.05)'
-                        : 'rgba(148, 163, 184, 0.14)',
-                    },
+                    styles.miniReceiptItemRow,
+                    idx < cart.length - 1 && styles.miniReceiptItemRowBorder,
                   ]}>
-                  <Text style={[styles.lineNum, { color: theme.textMuted }]}>
-                    {idx + 1}.
-                  </Text>
-                  <Text
-                    style={[styles.lineName, { color: theme.text }]}
-                    numberOfLines={1}>
-                    {getCleanItemName(it)}
-                  </Text>
-                  <Text style={[styles.lineQty, { color: theme.textSecondary }]}>
-                    {formatQtyBadge(it)}
-                  </Text>
-                  <Text style={[styles.linePrice, { color: theme.text }]}>
-                    {settings.currencySymbol}
-                    {formatCompactPrice(it.total)}
-                  </Text>
-                  <Pressable
-                    onPress={() => onRemoveCartItem(it.product.id)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${getCleanItemName(it)}`}
-                    style={({ pressed }) => [
-                      styles.lineRemoveBtn,
-                      pressed && { opacity: 0.65 },
-                    ]}>
-                    <Ionicons
-                      name="close-circle"
-                      size={16}
-                      color={settings.darkMode ? '#64748B' : '#94A3B8'}
-                    />
-                  </Pressable>
+                  {/* Name & Unit Price */}
+                  <View style={{ flex: 2, paddingRight: 4 }}>
+                    <Text style={[styles.miniReceiptItemName, { color: theme.text }]} numberOfLines={2}>
+                      {getItemDisplayName(item)}
+                    </Text>
+                    <Text style={styles.miniReceiptItemUnit}>
+                      @{settings.currencySymbol}{item.unitPrice}
+                    </Text>
+                  </View>
+
+                  {/* Quantity (Plain Text xN, Zero Edit Buttons) */}
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={[styles.miniReceiptItemQty, { color: theme.text }]}>
+                      x{item.quantity}
+                    </Text>
+                  </View>
+
+                  {/* Line Total */}
+                  <View style={{ flex: 1.3, alignItems: isUrdu ? 'flex-start' : 'flex-end' }}>
+                    <Text style={[styles.miniReceiptItemTotal, { color: theme.text }]}>
+                      {settings.currencySymbol}{item.total.toLocaleString()}
+                    </Text>
+                  </View>
                 </View>
               ))
             )}
           </ScrollView>
 
-          <View style={[styles.dashedRule, { borderBottomColor: dashedLineColor }]} />
+          {/* Dashed Separator */}
+          <View style={styles.miniReceiptDashedLine} />
 
-          {/* Receipt Total Strip (Added Items Only) */}
-          <View style={styles.receiptTotalRow}>
-            <Text style={[styles.receiptTotalLabel, { color: theme.textSecondary }]}>
-              {isUrdu ? 'کل بل' : 'TOTAL'}
-            </Text>
-            <View style={styles.receiptTotalAmountWrap}>
-              <Text
-                style={[
-                  styles.receiptCurrency,
-                  { color: hasConfirmedBill ? theme.primary : theme.textMuted },
-                ]}>
-                {settings.currencySymbol}
+          {/* Totals Summary */}
+          <View style={styles.miniReceiptSummary}>
+            <View style={styles.miniReceiptSummaryRow}>
+              <Text style={[styles.miniReceiptSummaryLabel, { color: theme.textMuted }]}>
+                {isUrdu ? 'کل اشیاء:' : 'Total Items:'}
               </Text>
-              <Text
-                style={[
-                  styles.receiptTotalValue,
-                  { color: hasConfirmedBill ? theme.text : theme.textMuted },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.65}>
-                {confirmedTotal.toLocaleString()}
+              <Text style={[styles.miniReceiptSummaryVal, { color: theme.text }]}>
+                {totalUnits} {isUrdu ? 'اشیاء' : 'items'}
+              </Text>
+            </View>
+
+            <View style={styles.miniReceiptSummaryRow}>
+              <Text style={[styles.miniReceiptGrandTotalLabel, { color: theme.text }]}>
+                {isUrdu ? 'کل رقم:' : 'GRAND TOTAL:'}
+              </Text>
+              <Text style={[styles.miniReceiptGrandTotalVal, { color: theme.primary }]}>
+                {settings.currencySymbol}{cartTotal.toLocaleString()}
               </Text>
             </View>
           </View>
-        </View>
 
-        {/* 2. Clean White Item Name Bar (Custom QWERTY Trigger) + Price Switch Pill */}
-        <View style={styles.entryRow}>
-          <Pressable
-            onPress={() => setActivePad('alpha')}
-            accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'آئٹم کا نام لکھیں' : 'Type item name'}
-            style={({ pressed }) => [
-              styles.whiteSearchBox,
-              {
-                borderColor:
-                  activePad === 'alpha'
-                    ? '#0284C7'
-                    : settings.darkMode
-                      ? 'rgba(255,255,255,0.22)'
-                      : '#CBD5E1',
-              },
-              pressed && { opacity: 0.92 },
-            ]}>
-            <Ionicons
-              name={activePad === 'alpha' ? 'text' : 'search-outline'}
-              size={18}
-              color={activePad === 'alpha' ? '#0284C7' : '#64748B'}
-            />
-            <View style={styles.whiteInputDisplayWrap}>
-              {itemQuery.length > 0 ? (
-                <Text style={styles.whiteSearchValueText} numberOfLines={1}>
-                  {itemQuery}
-                </Text>
-              ) : (
-                <Text style={styles.whiteSearchPlaceholder} numberOfLines={1}>
-                  {activePad === 'alpha'
-                    ? isUrdu
-                      ? 'کی بورڈ سے نام لکھیں...'
-                      : 'Start typing item name...'
-                    : isUrdu
-                      ? 'آئٹم کا نام لکھیں (اختیاری)...'
-                      : 'Tap to type item name...'}
-                </Text>
-              )}
-              {activePad === 'alpha' && (
-                <Animated.View
-                  style={[styles.fakeCursor, { opacity: cursorOpacity }]}
-                />
-              )}
-            </View>
-            {itemQuery.length > 0 && (
-              <Pressable
-                onPress={() => setItemQuery('')}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'نام صاف کریں' : 'Clear item name'}>
-                <Ionicons name="close-circle" size={18} color="#94A3B8" />
-              </Pressable>
-            )}
-          </Pressable>
+          {/* Dashed Separator */}
+          <View style={styles.miniReceiptDashedLine} />
 
-          <Pressable
-            onPress={() => setActivePad('price')}
-            accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'قیمت درج کریں' : 'Switch to price keypad'}
-            style={({ pressed }) => [
-              styles.entryPricePill,
-              {
-                backgroundColor:
-                  entryNum > 0
-                    ? settings.darkMode
-                      ? 'rgba(14, 165, 233, 0.16)'
-                      : '#E0F2FE'
-                    : settings.darkMode
-                      ? '#111C2D'
-                      : '#FFFFFF',
-                borderColor:
-                  activePad === 'price' && (entryNum > 0 || itemQuery.trim().length > 0)
-                    ? '#0284C7'
-                    : entryNum > 0
-                      ? settings.darkMode
-                        ? 'rgba(56, 189, 248, 0.45)'
-                        : '#7DD3FC'
-                      : softBorder,
-              },
-              pressed && { opacity: 0.85 },
-            ]}>
-            <Text
-              style={[
-                styles.entryCurrency,
-                {
-                  color:
-                    entryNum > 0
-                      ? settings.darkMode
-                        ? '#38BDF8'
-                        : '#0284C7'
-                      : theme.textMuted,
-                },
-              ]}>
-              {settings.currencySymbol}
+          {/* Mini Receipt Footer */}
+          <View style={styles.miniReceiptFooter}>
+            <Text style={styles.miniReceiptFooterText}>
+              {isUrdu ? 'خریداری کا شکریہ!' : 'Thank you for your visit!'}
             </Text>
-            <Text
-              style={[
-                styles.entryValue,
-                { color: entryNum > 0 ? theme.text : theme.textMuted },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}>
-              {entryNum > 0 ? entryNum.toLocaleString() : '0'}
-            </Text>
-            {activePad === 'alpha' && entryNum > 0 && (
-              <Pressable
-                onPress={handleBackspace}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'قیمت ہندسہ حذف کریں' : 'Delete last price digit'}
-                style={styles.pillBackBtn}>
-                <Ionicons
-                  name="backspace-outline"
-                  size={15}
-                  color={settings.darkMode ? '#7DD3FC' : '#0284C7'}
-                />
-              </Pressable>
-            )}
-          </Pressable>
+            <Ionicons name="barcode-outline" size={26} color="#94A3B8" />
+          </View>
         </View>
+      </Animated.View>
 
-        {/* 3. Animated Switch: Hybrid Soft QWERTY Pad <-> 123 Price Pad + Quick Chips */}
-        {activePad === 'alpha' ? (
-          <Animated.View
-            style={{
-              marginHorizontal: -8,
-              opacity: padTransition,
-              transform: [
-                {
-                  translateY: padTransition.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [10, 0],
-                  }),
-                },
-              ],
-            }}>
-            <CounterAlphaKeyboard
-              query={itemQuery}
-              entryNum={entryNum}
-              currencySymbol={settings.currencySymbol}
-              suggestions={suggestions}
-              isSuggesting={isSuggesting}
-              onPressChar={handleAlphaChar}
-              onPressPriceDigit={appendDigit}
-              onBackspace={handleAlphaBackspace}
-              onClearWord={handleAlphaClear}
-              onSelectSuggestion={handleSelectSuggestion}
-              onCommitItemWithWord={handleAddWithWord}
-              onSwitchToPricePad={() => setActivePad('price')}
-            />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            style={[
-              styles.pricePadSection,
-              {
-                opacity: padTransition.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [1, 0],
-                }),
-              },
-            ]}>
-            {/* 1-Tap Quick Item Name Chips (Zero Keyboard Switch Needed!) */}
-            {quickChips.length > 0 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.quickChipsScroll}
-                contentContainerStyle={styles.quickChipsContent}>
-                {quickChips.map((chip) => {
-                  const selected =
-                    itemQuery.trim().toLowerCase() === chip.toLowerCase();
-                  return (
-                    <Pressable
-                      key={chip}
-                      onPress={() =>
-                        setItemQuery(selected ? '' : chip)
-                      }
-                      style={({ pressed }) => [
-                        styles.quickNameChip,
-                        {
-                          backgroundColor: selected
-                            ? '#0284C7'
-                            : settings.darkMode
-                              ? '#162235'
-                              : '#FFFFFF',
-                          borderColor: selected
-                            ? '#0284C7'
-                            : softBorder,
-                        },
-                        pressed && { opacity: 0.78 },
-                      ]}>
-                      <Text
-                        style={[
-                          styles.quickNameChipText,
-                          {
-                            color: selected ? '#FFFFFF' : theme.textSecondary,
-                          },
-                        ]}>
-                        {chip}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
+      {/* ================= 9. FLYING ITEM ANIMATION OVERLAY ================= */}
+      {flyingItems.length > 0 && (
+        <View pointerEvents="none" style={styles.flightOverlay}>
+          {flyingItems.map((item) => {
+            // Target coordinates: center of the top Current Bill card
+            const targetX = Math.round(windowWidth / 2 - 26);
+            const targetY = 52;
 
-            <View style={styles.padMatrix}>
-              <View style={styles.padRow}>
-                {renderKeypadButton('1')}
-                {renderKeypadButton('2')}
-                {renderKeypadButton('3')}
-                {renderKeypadButton('BACK')}
-              </View>
-              <View style={styles.padRow}>
-                {renderKeypadButton('4')}
-                {renderKeypadButton('5')}
-                {renderKeypadButton('6')}
-                {renderKeypadButton('CLR')}
-              </View>
-              <View style={styles.padRow}>
-                {renderKeypadButton('7')}
-                {renderKeypadButton('8')}
-                {renderKeypadButton('9')}
-                {renderKeypadButton('SCAN')}
-              </View>
-              <View style={styles.padRow}>
-                {renderKeypadButton('00')}
-                {renderKeypadButton('0')}
-                <Pressable
-                  onPress={handleAddTap}
-                  disabled={entryNum <= 0}
-                  accessibilityRole="button"
-                  accessibilityLabel={isUrdu ? 'بل میں جمع کریں' : 'Add item amount to receipt'}
-                  style={({ pressed }) => [
-                    styles.addToBillKey,
-                    {
-                      backgroundColor:
-                        entryNum > 0
-                          ? '#0284C7'
-                          : settings.darkMode
-                            ? '#172334'
-                            : '#E2E8F0',
-                      borderColor: entryNum > 0 ? '#0284C7' : softBorder,
-                    },
-                    pressed && entryNum > 0 && styles.keyPressed,
-                  ]}>
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={20}
-                    color={entryNum > 0 ? '#FFFFFF' : theme.textMuted}
+            const translateX = item.anim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [item.startX, targetX],
+            });
+            const translateY = item.anim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [item.startY, targetY],
+            });
+            const scale = item.anim.interpolate({
+              inputRange: [0, 0.22, 1],
+              outputRange: [0.95, 1.18, 0.32],
+            });
+            const opacity = item.anim.interpolate({
+              inputRange: [0, 0.85, 1],
+              outputRange: [1, 0.95, 0],
+            });
+
+            return (
+              <Animated.View
+                key={item.id}
+                style={[
+                  styles.flyingItemToken,
+                  {
+                    transform: [{ translateX }, { translateY }, { scale }],
+                    opacity,
+                  },
+                ]}>
+                {item.prod.imageUri ? (
+                  <ExpoImage
+                    source={{ uri: item.prod.imageUri }}
+                    style={styles.flyingItemImage}
+                    contentFit="cover"
                   />
-                  <Text
-                    style={[
-                      styles.addToBillKeyText,
-                      { color: entryNum > 0 ? '#FFFFFF' : theme.textMuted },
-                    ]}
-                    numberOfLines={1}>
-                    {entryNum > 0
-                      ? isUrdu
-                        ? `شامل +${formatCompactPrice(entryNum)}`
-                        : `Add ${settings.currencySymbol}${formatCompactPrice(entryNum)}`
-                      : isUrdu
-                        ? '+ شامل'
-                        : 'Add Item'}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </Animated.View>
-        )}
-      </View>
+                ) : (
+                  <View style={styles.flyingItemPlaceholder}>
+                    <Text style={styles.flyingItemInitial}>
+                      {(item.prod.name || 'P').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                {/* Plus One Badge */}
+                <View style={styles.flyingPlusBadge}>
+                  <Text style={styles.flyingPlusBadgeText}>+1</Text>
+                </View>
+              </Animated.View>
+            );
+          })}
+        </View>
+      )}
 
-      {/* 4. Clean Pinned Bottom Actions: Udhaar | Cash (Confirmed Bill Only) */}
-      <View
-        style={[
-          styles.bottomBar,
-          { backgroundColor: theme.background, borderTopColor: softBorder },
-        ]}>
-        <Pressable
-          onPress={() => onStartUdhaar(0)}
-          disabled={!hasConfirmedBill || isProcessing}
-          accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'ادھار بل' : 'Udhaar credit bill'}
-          style={({ pressed }) => [
-            styles.udhaarActionBtn,
-            {
-              backgroundColor: hasConfirmedBill
-                ? settings.darkMode
-                  ? 'rgba(239, 68, 68, 0.18)'
-                  : '#FEE2E2'
-                : theme.surfaceSubtle,
-              borderColor: hasConfirmedBill ? theme.danger : softBorder,
-            },
-            pressed && hasConfirmedBill && { opacity: 0.86, transform: [{ scale: 0.98 }] },
-          ]}>
-          <Ionicons
-            name="book-outline"
-            size={19}
-            color={hasConfirmedBill ? theme.danger : theme.textMuted}
-          />
-          <Text
-            style={[
-              styles.udhaarActionText,
-              { color: hasConfirmedBill ? theme.danger : theme.textMuted },
-            ]}
-            numberOfLines={1}>
-            {isUrdu ? 'ادھار' : 'Udhaar'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => onInstantCash(0)}
-          disabled={!hasConfirmedBill || isProcessing}
-          accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'نقد بل مکمل کریں' : 'Complete cash sale'}
-          style={({ pressed }) => [
-            styles.cashActionBtn,
-            {
-              backgroundColor: hasConfirmedBill ? theme.primary : theme.border,
-            },
-            pressed && hasConfirmedBill && { opacity: 0.9, transform: [{ scale: 0.985 }] },
-          ]}>
-          {isProcessing ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <Ionicons
-              name="checkmark-circle"
-              size={21}
-              color={hasConfirmedBill ? '#FFFFFF' : theme.textMuted}
-            />
-          )}
-          <Text
-            style={[
-              styles.cashActionText,
-              { color: hasConfirmedBill ? '#FFFFFF' : theme.textMuted },
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}>
-            {hasConfirmedBill
-              ? `${isUrdu ? 'نقد' : 'Cash'} · ${settings.currencySymbol}${confirmedTotal.toLocaleString()}`
-              : entryNum > 0
-                ? isUrdu
-                  ? 'پہلے شامل دبائیں'
-                  : 'Tap "Add" above'
-                : isUrdu
-                  ? 'قیمت درج کریں'
-                  : 'Enter Price'}
-          </Text>
-        </Pressable>
-      </View>
+      {/* ================= 10. COUNTER GUIDED SPOTLIGHT TOUR ================= */}
+      {showCounterTour && (
+        <CounterSpotlightTour
+          itemLayout={activeItemLayout}
+          topCardLayout={activeTopCardLayout}
+          sidebarTabLayout={activeSidebarTabLayout}
+          dockLayout={activeDockLayout}
+          udhaarLayout={activeUdhaarLayout}
+          firstProduct={firstProductForTour}
+          cartTotal={cartTotal}
+          totalItemsCount={totalUnits}
+          currencySymbol={settings.currencySymbol}
+          isUrdu={isUrdu}
+          darkMode={settings.darkMode}
+          onTapItem={(product) => {
+            handleTapProduct(product);
+          }}
+          onOpenDrawer={openDrawer}
+          onCloseDrawer={closeDrawer}
+          isDrawerOpen={isDrawerOpen}
+          drawerWidth={DRAWER_WIDTH}
+          onDismiss={dismissCounterTour}
+        />
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    justifyContent: 'space-between',
-    maxWidth: 640,
-    width: '100%',
-    marginHorizontal: 'auto',
-  },
-  mainContent: {
-    flex: 1,
-    paddingHorizontal: Spacing.md,
-    paddingTop: 8,
-    paddingBottom: 6,
-    gap: 8,
+    paddingTop: 4,
   },
 
-  // 1. Live Bill Receipt Paper Card
-  receiptCard: {
-    flex: 1,
-    minHeight: 116,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingTop: 11,
-    paddingBottom: 10,
+  /* 1. FIRST CARD: CURRENT BILL (CLEAN SOLID LIGHT, NO DECORATIVE BG IMAGE) */
+  heroCardContainer: {
+    position: 'relative',
+    width: '100%',
+    justifyContent: 'center',
   },
-  receiptHeader: {
+  heroBillCard: {
+    marginHorizontal: Spacing.sm,
+    borderRadius: 18,
+    borderWidth: 1.2,
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#064E3B', // Rich emerald fallback while image loads
+    padding: 0, // Zero padding on outer card so background image covers 100% of width and height!
+    elevation: 4,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+  },
+  heroCardInnerContent: {
+    paddingLeft: 18,
+    paddingRight: 50, // Clearance for right-anchored edge tab
+    paddingTop: 14,
+    paddingBottom: 15,
+  },
+  heroCardBgImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  heroCardGlaze: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  heroHeaderSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingBottom: 8,
+    marginBottom: 8,
+    zIndex: 6,
   },
-  receiptTitleGroup: {
+  heroStatusIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
-  receiptTitle: {
-    fontSize: 11.5,
-    fontWeight: '800',
+  heroStatusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  heroStatusLabel: {
+    fontSize: 11,
+    fontWeight: '900',
     letterSpacing: 0.8,
+    color: '#ECFDF5',
   },
-  receiptCountBadge: {
+  heroItemMiniBadge: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: 6,
+    marginLeft: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderWidth: 0.5,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  receiptCountText: {
+  heroItemMiniBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    color: '#A7F3D0',
   },
-  clearReceiptBtn: {
+  clearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 9,
-  },
-  clearReceiptText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  dashedRule: {
-    borderBottomWidth: 1,
-    borderStyle: 'dashed',
-  },
-  colsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 6,
-    paddingBottom: 4,
-  },
-  colHeadItem: {
-    flex: 1,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  colHeadQty: {
-    width: 44,
-    textAlign: 'center',
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  colHeadAmt: {
-    width: 82,
-    textAlign: 'right',
-    paddingRight: 20,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  receiptLinesScroll: {
-    flex: 1,
-  },
-  receiptEmptyContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-  receiptEmptyInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  receiptEmptyTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 19,
-  },
-  receiptLinesContent: {
-    paddingVertical: 4,
-    gap: 4,
-  },
-  receiptLineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 5,
-    borderBottomWidth: 1,
-    gap: 6,
+    borderRadius: 8,
+    flexShrink: 0,
+    zIndex: 10,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1.5 },
+    shadowOpacity: 0.22,
+    shadowRadius: 3,
+    elevation: 2,
   },
-  lineNum: {
-    width: 18,
-    fontSize: 11.5,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+  clearBtnActive: {
+    backgroundColor: 'rgba(239, 68, 68, 0.28)', // Soft crimson glass when items are in bill
+    borderWidth: 1.2,
+    borderColor: 'rgba(252, 165, 165, 0.65)', // Bright coral border for crisp definition
   },
-  lineName: {
-    flex: 1,
-    fontSize: 13.5,
-    fontWeight: '700',
+  clearBtnIdle: {
+    backgroundColor: 'rgba(255, 255, 255, 0.16)', // Clean frosted crystal
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  lineQty: {
-    minWidth: 34,
-    textAlign: 'center',
+  clearBtnText: {
     fontSize: 12,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  linePrice: {
-    minWidth: 62,
-    textAlign: 'right',
-    fontSize: 13.5,
     fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.3,
   },
-  lineRemoveBtn: {
-    paddingLeft: 2,
-  },
-  receiptTotalRow: {
+  heroMainRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    zIndex: 2,
   },
-  receiptTotalLabel: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.9,
+  heroAmountCol: {
+    flex: 1,
   },
-  receiptTotalAmountWrap: {
+  heroPriceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 4,
+    gap: 5,
   },
-  receiptCurrency: {
-    fontSize: 15,
+  heroCurrencySymbol: {
+    fontSize: 18,
     fontWeight: '800',
+    color: '#6EE7B7',
   },
-  receiptTotalValue: {
-    fontSize: 27,
+  heroTotalAmount: {
+    fontSize: 34,
     fontWeight: '900',
-    letterSpacing: -0.8,
-    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.6,
+    color: '#FFFFFF',
   },
-
-  // 2. Clean White Item Search Bar + Live Typed Price Pill
-  entryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  whiteSearchBox: {
-    flex: 1,
-    height: 48,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    borderWidth: 1.5,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  whiteInputDisplayWrap: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  whiteSearchValueText: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  whiteSearchPlaceholder: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#94A3B8',
-  },
-  fakeCursor: {
-    width: 2,
-    height: 19,
-    borderRadius: 1,
-    backgroundColor: '#0284C7',
-    marginLeft: 2,
-  },
-  entryPricePill: {
-    minWidth: 94,
-    maxWidth: 148,
-    height: 48,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    borderWidth: 1.2,
-    paddingHorizontal: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-  },
-  pillBackBtn: {
-    marginLeft: 2,
-    padding: 2,
-  },
-  entryCurrency: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  entryValue: {
-    fontSize: 19,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-    fontVariant: ['tabular-nums'],
-  },
-
-  // 3. Clean 4x4 Keypad + 1-Tap Quick Chips
-  pricePadSection: {
-    gap: 6,
-  },
-  quickChipsScroll: {
-    height: 32,
-  },
-  quickChipsContent: {
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 1,
-  },
-  quickNameChip: {
-    height: 30,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickNameChipText: {
+  heroItemsCountSub: {
     fontSize: 12,
     fontWeight: '700',
-  },
-  padMatrix: {
-    height: 214,
-    gap: 7,
-  },
-  padRow: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 7,
-  },
-  keypadBtn: {
-    flex: 1,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 46,
-    gap: 1,
-  },
-  keyPressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.96 }],
-  },
-  digitKeyText: {
-    fontSize: 22,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  clrKeyText: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  scanKeySub: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  addToBillKey: {
-    flex: 2.04,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 48,
-    paddingHorizontal: 10,
-  },
-  addToBillKeyText: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+    color: '#A7F3D0',
   },
 
-  // 4. Bottom Action Bar
-  bottomBar: {
+  /* Blue Edge Tab with Reversible Arrow (media_1794734896890_47b8a1f7.png) */
+  edgeViewBillTab: {
+    width: 38,
+    height: 52,
+    marginTop: 26,
+    backgroundColor: '#0265FF',
+    borderTopLeftRadius: 10,
+    borderBottomLeftRadius: 10,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
+    shadowColor: '#0265FF',
+    shadowOffset: { width: -3, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 5,
+    zIndex: 100,
+  },
+  edgeTabBadge: {
+    position: 'absolute',
+    top: -5,
+    left: -5,
+    backgroundColor: '#EF4444',
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    elevation: 3,
+  },
+  edgeTabBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  /* 2. SELLING TOOLBAR (SEARCH + SCANNER ONLY) */
+  toolbarSection: {
+    marginHorizontal: Spacing.sm,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchFlex: {
+    flex: 1,
+  },
+  scanSquareBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  /* 3. PRODUCTS SHELF (GRID) */
+  gridContent: {
+    paddingHorizontal: Spacing.sm,
+    paddingTop: 2,
+  },
+  gridRow: {
+    justifyContent: 'flex-start',
+    gap: 8,
+    marginBottom: 8,
+  },
+  productCard: {
+    flex: 1 / 3,
+    maxWidth: '32%',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 8,
+    alignItems: 'center',
+    minHeight: 126,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  addProductGridCard: {
+    flex: 1 / 3,
+    maxWidth: '32%',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 126,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+  },
+  addProductGridIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  addProductGridTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  addProductGridSub: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  cardQtyBadge: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    backgroundColor: '#059669',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    zIndex: 2,
+  },
+  cardQtyBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  cardMinusBadge: {
+    position: 'absolute',
+    top: 5,
+    left: 5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    elevation: 4,
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 1.5 },
+    shadowOpacity: 0.35,
+    shadowRadius: 3,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+  },
+  cardThumbBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  cardThumbImage: {
+    width: 56,
+    height: 56,
+  },
+  cardProductName: {
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    minHeight: 28,
+    lineHeight: 14,
+  },
+  cardProductPrice: {
+    fontSize: 12,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+
+  noSearchBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 8,
+  },
+  noSearchText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  /* 4. CHECKOUT DOCK */
+  actionDock: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     gap: 10,
-    paddingHorizontal: Spacing.md,
-    paddingTop: 9,
-    paddingBottom: 11,
+    paddingHorizontal: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
+    elevation: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
   },
-  udhaarActionBtn: {
+  paymentCard: {
     flex: 1,
-    height: 52,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 9,
+    height: 60,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+    position: 'relative',
+    paddingHorizontal: 10,
+    elevation: 5,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
   },
-  udhaarActionText: {
-    fontSize: 15.5,
+  paymentBtnGlaze: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  paymentIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1.5 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    zIndex: 2,
+  },
+  paymentUdhaarCard: {
+    backgroundColor: '#4338CA', // Executive Royal Indigo
+    borderColor: 'rgba(165, 180, 252, 0.45)',
+    shadowColor: '#4338CA',
+  },
+  paymentCashCard: {
+    backgroundColor: '#059669', // Lush Retail Emerald Green
+    borderColor: 'rgba(52, 211, 153, 0.55)',
+    shadowColor: '#059669',
+  },
+  paymentCashCardDominant: {
+    flex: 1.25,
+  },
+  paymentTextCol: {
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  paymentUdhaarTopLabel: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#E0E7FF',
+    letterSpacing: 0.6,
+  },
+  paymentUdhaarSubLabel: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  paymentCashTopLabel: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#A7F3D0',
+    letterSpacing: 0.6,
+  },
+  paymentCashAmountLabel: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
+
+  /* 5. EMPTY BILL NOTICE MODAL (APP MODAL WITH NICE IMAGE) */
+  emptyNoticeBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  emptyNoticeCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 20,
+    alignItems: 'center',
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+  },
+  emptyNoticeCloseBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    padding: 4,
+    zIndex: 2,
+  },
+  emptyNoticeImageBox: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyNoticeArtImage: {
+    width: 64,
+    height: 64,
+  },
+  emptyNoticeTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    textAlign: 'center',
+    marginBottom: 6,
+    letterSpacing: -0.2,
+  },
+  emptyNoticeSub: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: 18,
+    paddingHorizontal: 6,
+  },
+  emptyNoticeActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    width: '100%',
+    height: 48,
+    backgroundColor: '#059669',
+    borderRadius: 14,
+    elevation: 3,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+  },
+  emptyNoticeActionBtnText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+
+  /* 6. SIDE SLIDE-OUT MINI RECEIPT DRAWER */
+  drawerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#000000',
+    zIndex: 90,
+  },
+  sideDrawerWrap: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    zIndex: 95,
+    flexDirection: 'row',
+  },
+  miniReceiptCard: {
+    flex: 1,
+    borderLeftWidth: 1,
+    paddingHorizontal: 14,
+    elevation: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: -4, height: 0 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+  },
+  miniReceiptHeader: {
+    alignItems: 'center',
+    paddingBottom: 6,
+  },
+  miniReceiptStoreName: {
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  miniReceiptStoreSub: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  miniReceiptMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 6,
+  },
+  miniReceiptMetaDate: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  miniReceiptBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+  },
+  miniReceiptBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#0284C7',
+    letterSpacing: 0.5,
+  },
+  miniReceiptDashedLine: {
+    borderBottomWidth: 1,
+    borderColor: '#CBD5E1',
+    borderStyle: 'dashed',
+    marginVertical: 8,
+  },
+  miniReceiptTableHeader: {
+    flexDirection: 'row',
+    paddingVertical: 4,
+  },
+  miniReceiptTableCol: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 0.4,
+  },
+  miniReceiptScroll: {
+    flex: 1,
+  },
+  miniReceiptScrollContent: {
+    paddingVertical: 4,
+  },
+  miniReceiptEmptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 36,
+  },
+  miniReceiptEmptyText: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  miniReceiptEmptySub: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  miniReceiptItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 7,
+  },
+  miniReceiptItemRowBorder: {
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(203, 213, 225, 0.4)',
+  },
+  miniReceiptItemName: {
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 15,
+  },
+  miniReceiptItemUnit: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 1,
+  },
+  miniReceiptItemQty: {
+    fontSize: 12,
     fontWeight: '800',
   },
-  cashActionBtn: {
-    flex: 2,
-    height: 52,
-    borderRadius: 16,
-    borderCurve: 'continuous',
+  miniReceiptItemTotal: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  miniReceiptSummary: {
+    paddingVertical: 2,
+    gap: 4,
+  },
+  miniReceiptSummaryRow: {
     flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  miniReceiptSummaryLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  miniReceiptSummaryVal: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  miniReceiptGrandTotalLabel: {
+    fontSize: 13,
+    fontWeight: '900',
+    letterSpacing: 0.3,
+  },
+  miniReceiptGrandTotalVal: {
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+  },
+  miniReceiptFooter: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
+    paddingTop: 2,
+    gap: 3,
   },
-  cashActionText: {
-    fontSize: 16.5,
+  miniReceiptFooterText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+
+  /* ================= 9. FLYING ITEM PARTICLE ANIMATION ================= */
+  flightOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 9999,
+  },
+  flyingItemToken: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 8,
+    overflow: 'visible',
+  },
+  flyingItemImage: {
+    width: 46,
+    height: 46,
+    borderRadius: 11,
+  },
+  flyingItemPlaceholder: {
+    width: 46,
+    height: 46,
+    borderRadius: 11,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flyingItemInitial: {
+    fontSize: 20,
     fontWeight: '900',
-    fontVariant: ['tabular-nums'],
+    color: '#059669',
+  },
+  flyingPlusBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: '#059669',
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    elevation: 4,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+  },
+  flyingPlusBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
   },
 });

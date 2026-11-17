@@ -348,13 +348,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               ]}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
-              onScrollBeginDrag={() => setIsPhotoMenuOpen(false)}
               showsVerticalScrollIndicator={false}>
               {/* 1. Core Essential: Compact Image Preview Button + Item Name (baseline-aligned) */}
               <View style={styles.namePhotoRow}>
                 <View style={styles.photoPickerAnchor}>
                   <Pressable
-                    onPress={() => setIsPhotoMenuOpen((v) => !v)}
+                    onPress={() => setIsPhotoMenuOpen(true)}
                     accessibilityRole="button"
                     accessibilityLabel={isUrdu ? 'آئٹم کی تصویر تبدیل کریں' : 'Set item photo'}
                     style={({ pressed }) => [
@@ -402,91 +401,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       <Ionicons name="pencil" size={12} color="#FFFFFF" />
                     </View>
                   </Pressable>
-
-                  {isPhotoMenuOpen && (
-                    <View
-                      style={[
-                        styles.photoMiniPopover,
-                        {
-                          backgroundColor: settings.darkMode ? '#0F172A' : '#FFFFFF',
-                          borderColor: softBorder,
-                        },
-                      ]}>
-                      <Pressable
-                        onPress={() => {
-                          setIsPhotoMenuOpen(false);
-                          takePhoto();
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={isUrdu ? 'کیمرہ' : 'Camera'}
-                        style={({ pressed }) => [
-                          styles.photoPopoverItem,
-                          pressed && { opacity: 0.72 },
-                        ]}>
-                        <Ionicons
-                          name="camera"
-                          size={17}
-                          color={settings.darkMode ? '#38BDF8' : '#0284C7'}
-                        />
-                        <Text
-                          style={[styles.photoPopoverText, { color: theme.text }]}
-                          numberOfLines={1}>
-                          {isUrdu ? 'کیمرہ' : 'Camera'}
-                        </Text>
-                      </Pressable>
-
-                      <View style={[styles.photoPopoverSep, { backgroundColor: softBorder }]} />
-
-                      <Pressable
-                        onPress={() => {
-                          setIsPhotoMenuOpen(false);
-                          pickImage();
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={isUrdu ? 'گیلری' : 'Gallery'}
-                        style={({ pressed }) => [
-                          styles.photoPopoverItem,
-                          pressed && { opacity: 0.72 },
-                        ]}>
-                        <Ionicons
-                          name="images"
-                          size={17}
-                          color={settings.darkMode ? '#A5B4FC' : '#4F46E5'}
-                        />
-                        <Text
-                          style={[styles.photoPopoverText, { color: theme.text }]}
-                          numberOfLines={1}>
-                          {isUrdu ? 'گیلری' : 'Gallery'}
-                        </Text>
-                      </Pressable>
-
-                      {image ? (
-                        <>
-                          <View
-                            style={[styles.photoPopoverSep, { backgroundColor: softBorder }]}
-                          />
-                          <Pressable
-                            onPress={() => {
-                              setImage('');
-                              setIsPhotoMenuOpen(false);
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel={isUrdu ? 'تصویر ہٹائیں' : 'Remove photo'}
-                            style={({ pressed }) => [
-                              styles.photoPopoverItem,
-                              pressed && { opacity: 0.72 },
-                            ]}>
-                            <Ionicons name="trash-outline" size={17} color={theme.danger} />
-                            <Text
-                              style={[styles.photoPopoverText, { color: theme.danger }]}
-                              numberOfLines={1}>
-                              {isUrdu ? 'ہٹائیں' : 'Remove'}
-                            </Text>
-                          </Pressable>
-                        </>
-                      ) : null}
-                    </View>
-                  )}
                 </View>
 
                 <View style={styles.nameFieldWrap}>
@@ -507,10 +421,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     value={name}
                     onChangeText={setName}
                     autoFocus={!productToEdit || !productToEdit.name}
-                    onFocus={() => {
-                      setIsPhotoMenuOpen(false);
-                      setFocusedField('name');
-                    }}
+                    onFocus={() => setFocusedField('name')}
                     onBlur={() => setFocusedField(null)}
                     returnKeyType="next"
                     onSubmitEditing={() => priceInputRef.current?.focus()}
@@ -542,10 +453,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     keyboardType="numeric"
                     value={price}
                     onChangeText={setPrice}
-                    onFocus={() => {
-                      setIsPhotoMenuOpen(false);
-                      setFocusedField('price');
-                    }}
+                    onFocus={() => setFocusedField('price')}
                     onBlur={() => setFocusedField(null)}
                     returnKeyType={showMoreDetails ? 'next' : 'done'}
                     onSubmitEditing={() => {
@@ -811,6 +719,186 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </KeyboardAvoidingView>
       </Modal>
 
+      {/* Mini Photo Menu Modal: Closes on phone Back button or action, NOT on screen press */}
+      <Modal
+        visible={isPhotoMenuOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setIsPhotoMenuOpen(false)}>
+        {/* Full-screen backdrop that absorbs touches WITHOUT closing */}
+        <View style={styles.photoMenuBackdrop}>
+          <View
+            style={[
+              styles.photoMenuCard,
+              {
+                backgroundColor: settings.darkMode ? '#1E293B' : '#FFFFFF',
+                borderColor: softBorder,
+              },
+            ]}>
+            {/* Header */}
+            <View style={styles.photoMenuHeader}>
+              <View
+                style={[
+                  styles.photoMenuHeaderIconBox,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? 'rgba(56, 189, 248, 0.18)'
+                      : '#EFF6FF',
+                  },
+                ]}>
+                <Ionicons
+                  name="image"
+                  size={20}
+                  color={settings.darkMode ? '#38BDF8' : '#0284C7'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.photoMenuTitle, { color: theme.text }]}>
+                  {isUrdu ? 'پروڈکٹ کی تصویر' : 'Product Photo'}
+                </Text>
+                <Text style={[styles.photoMenuSub, { color: theme.textMuted }]}>
+                  {isUrdu ? 'کیمرہ یا گیلری منتخب کریں' : 'Choose Camera or Gallery'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.photoMenuDivider, { backgroundColor: softBorder }]} />
+
+            {/* 📷 1. Camera Option */}
+            <Pressable
+              onPress={() => {
+                setIsPhotoMenuOpen(false);
+                takePhoto();
+              }}
+              android_ripple={{ color: 'rgba(2, 132, 199, 0.15)' }}
+              accessibilityRole="button"
+              accessibilityLabel={isUrdu ? 'کیمرہ' : 'Camera'}
+              style={({ pressed }) => [
+                styles.photoMenuOptionBtn,
+                pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+              ]}>
+              <View
+                style={[
+                  styles.photoMenuOptionIconBox,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? 'rgba(56, 189, 248, 0.15)'
+                      : '#EFF6FF',
+                  },
+                ]}>
+                <Ionicons
+                  name="camera"
+                  size={22}
+                  color={settings.darkMode ? '#38BDF8' : '#0284C7'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.photoMenuOptionTitle, { color: theme.text }]}>
+                  {isUrdu ? 'کیمرہ' : 'Camera'}
+                </Text>
+                <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
+                  {isUrdu ? 'تازہ تصویر بنائیں' : 'Take a new photo'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
+            </Pressable>
+
+            {/* 🖼️ 2. Gallery Option */}
+            <Pressable
+              onPress={() => {
+                setIsPhotoMenuOpen(false);
+                pickImage();
+              }}
+              android_ripple={{ color: 'rgba(79, 70, 229, 0.15)' }}
+              accessibilityRole="button"
+              accessibilityLabel={isUrdu ? 'گیلری' : 'Gallery'}
+              style={({ pressed }) => [
+                styles.photoMenuOptionBtn,
+                pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+              ]}>
+              <View
+                style={[
+                  styles.photoMenuOptionIconBox,
+                  {
+                    backgroundColor: settings.darkMode
+                      ? 'rgba(165, 180, 252, 0.15)'
+                      : '#EEF2FF',
+                  },
+                ]}>
+                <Ionicons
+                  name="images"
+                  size={22}
+                  color={settings.darkMode ? '#A5B4FC' : '#4F46E5'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.photoMenuOptionTitle, { color: theme.text }]}>
+                  {isUrdu ? 'گیلری' : 'Gallery'}
+                </Text>
+                <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
+                  {isUrdu ? 'فون سے منتخب کریں' : 'Choose from phone gallery'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
+            </Pressable>
+
+            {/* 🗑️ 3. Remove Option (if photo present) */}
+            {image ? (
+              <Pressable
+                onPress={() => {
+                  setImage('');
+                  setIsPhotoMenuOpen(false);
+                }}
+                android_ripple={{ color: 'rgba(239, 68, 68, 0.15)' }}
+                accessibilityRole="button"
+                accessibilityLabel={isUrdu ? 'تصویر ہٹائیں' : 'Remove photo'}
+                style={({ pressed }) => [
+                  styles.photoMenuOptionBtn,
+                  pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                ]}>
+                <View
+                  style={[
+                    styles.photoMenuOptionIconBox,
+                    {
+                      backgroundColor: settings.darkMode
+                        ? 'rgba(239, 68, 68, 0.15)'
+                        : '#FEE2E2',
+                    },
+                  ]}>
+                  <Ionicons name="trash-outline" size={22} color={theme.danger} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.photoMenuOptionTitle, { color: theme.danger }]}>
+                    {isUrdu ? 'تصویر ہٹائیں' : 'Remove Photo'}
+                  </Text>
+                  <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
+                    {isUrdu ? 'موجودہ تصویر خارج کریں' : 'Clear current picture'}
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
+
+            {/* Cancel Row */}
+            <View style={[styles.photoMenuDivider, { backgroundColor: softBorder }]} />
+            <Pressable
+              onPress={() => setIsPhotoMenuOpen(false)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={isUrdu ? 'بند کریں' : 'Cancel'}
+              style={({ pressed }) => [
+                styles.photoMenuCancelBtn,
+                { backgroundColor: theme.surfaceSubtle },
+                pressed && { opacity: 0.75 },
+              ]}>
+              <Text style={[styles.photoMenuCancelText, { color: theme.textMuted }]}>
+                {isUrdu ? 'منسوخ (بیک)' : 'Cancel (Back)'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <CameraModal
         visible={isCameraOpen}
         onClose={() => setIsCameraOpen(false)}
@@ -946,39 +1034,86 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photoMiniPopover: {
-    position: 'absolute',
-    left: 72,
-    top: 0,
-    width: 156,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 4,
-    zIndex: 100,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 14,
+  /* Mini Photo Menu Modal (Closes on phone Back, NOT on screen press) */
+  photoMenuBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 28,
   },
-  photoPopoverItem: {
+  photoMenuCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    padding: 16,
+    elevation: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+  },
+  photoMenuHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 10,
-    height: 40,
+    paddingBottom: 8,
+  },
+  photoMenuHeaderIconBox: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  photoPopoverText: {
-    flex: 1,
-    fontSize: 13.5,
-    fontWeight: '700',
+  photoMenuTitle: {
+    fontSize: 15,
+    fontWeight: '800',
   },
-  photoPopoverSep: {
+  photoMenuSub: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  photoMenuDivider: {
     height: 1,
-    marginHorizontal: 8,
-    marginVertical: 2,
+    marginVertical: 6,
+  },
+  photoMenuOptionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+  },
+  photoMenuOptionIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoMenuOptionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  photoMenuOptionDesc: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  photoMenuCancelBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 40,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  photoMenuCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   nameFieldWrap: {
     flex: 1,

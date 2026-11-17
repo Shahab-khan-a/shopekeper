@@ -6,7 +6,6 @@ import { ProductImage } from '@/components/ProductImage';
 import { QuickBillPad } from '@/components/QuickBillPad';
 import { UdhaarConfirmPayload, UdhaarQuickSheet } from '@/components/UdhaarQuickSheet';
 import { ItemsSidebarDrawer } from '@/components/ItemsSidebarDrawer';
-import { FloatingItemsBump } from '@/components/FloatingItemsBump';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchBar } from '@/components/ui/SearchBar';
@@ -1949,6 +1948,23 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           title={language === 'ur' ? 'نیا بل' : 'New Bill'}
           subtitle={`${products.length} ${language === 'ur' ? 'اشیاء' : products.length === 1 ? 'item' : 'items'}`}
           onBack={() => setActiveTab('dashboard')}
+          rightElement={
+            <Pressable
+              onPress={() => setIsAddProductOpen(true)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ur' ? 'نیا آئٹم شامل کریں' : 'Add new product'}
+              style={({ pressed }) => [
+                styles.headerAddProductBtn,
+                { backgroundColor: theme.primary },
+                pressed && { opacity: 0.82, transform: [{ scale: 0.96 }] },
+              ]}>
+              <Ionicons name="add" size={18} color="#FFFFFF" />
+              <Text style={styles.headerAddProductBtnText}>
+                {language === 'ur' ? 'نیا آئٹم' : 'New Item'}
+              </Text>
+            </Pressable>
+          }
         />
       )}
       {isModal && (
@@ -2015,26 +2031,24 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               }}
             />
           ) : (
-            <>
               <QuickBillPad
                 cart={cart}
                 cartTotal={subtotal}
+                products={products}
                 entry={calcEntry}
                 onChangeEntry={setCalcEntry}
                 onAddAmount={handleAddQuickAmount}
+                onAddProduct={(prod) => addToCart(prod, 1)}
+                onUpdateQuantity={updateQuantity}
                 onRemoveCartItem={removeFromCart}
                 onInstantCash={handleInstantCashFromPad}
                 onStartUdhaar={handleStartUdhaarFromPad}
                 onOpenScanner={() => setIsBarcodeScannerActive(true)}
+                onOpenFullCatalog={() => setIsItemsSidebarOpen(true)}
+                onOpenCart={() => setIsCheckoutDrawerOpen(true)}
                 onClearAll={clearCart}
                 isProcessing={isProcessing}
               />
-
-              <FloatingItemsBump
-                containerHeight={counterAreaHeight}
-                onPressOpen={() => setIsItemsSidebarOpen(true)}
-              />
-            </>
           )}
         </View>
 
@@ -2311,6 +2325,24 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 };
 
 const styles = StyleSheet.create({
+  headerAddProductBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+  },
+  headerAddProductBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
   container: {
     flex: 1,
   },

@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Image, ImageSource } from 'expo-image';
@@ -21,6 +22,7 @@ import {
 } from '@/components/FeatureCarousel';
 import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { SalesChart } from '@/components/SalesChart';
+import { HomeSpotlightGuide } from '@/components/HomeSpotlightGuide';
 
 interface QuickTileConfig {
   id: string;
@@ -72,6 +74,9 @@ export const DashboardScreen: React.FC = () => {
     t,
     language,
     showAlert,
+    showHomeTapGuide,
+    dismissHomeTapGuide,
+    startCounterTour,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -79,6 +84,52 @@ export const DashboardScreen: React.FC = () => {
   const softBorder = settings.darkMode
     ? 'rgba(255,255,255,0.09)'
     : 'rgba(148, 163, 184, 0.22)';
+
+  // Target coordinates for first-launch darkened spotlight onboarding
+  const dashboardRootRef = useRef<View>(null);
+  const newBillRef = useRef<View>(null);
+  const [targetLayout, setTargetLayout] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const { width: windowWidth } = useWindowDimensions();
+
+  // Instant zero-delay default layout fallback so spotlight displays on frame 0
+  const defaultTargetLayout = useMemo(() => {
+    const contentPadding = 16;
+    const gap = 10;
+    const availableWidth = windowWidth - contentPadding * 2 - gap;
+    const cardWidth = Math.round(availableWidth * (1.18 / 2.14));
+    const cardX = isUrdu ? windowWidth - contentPadding - cardWidth : contentPadding;
+    const cardY = 176;
+    const cardHeight = 138;
+    return { x: cardX, y: cardY, width: cardWidth, height: cardHeight };
+  }, [windowWidth, isUrdu]);
+
+  const activeTargetLayout = targetLayout || defaultTargetLayout;
+
+  const measureTarget = useCallback(() => {
+    if (newBillRef.current && dashboardRootRef.current) {
+      newBillRef.current.measureLayout(
+        dashboardRootRef.current,
+        (x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            setTargetLayout({ x, y, width, height });
+          }
+        },
+        () => {
+          newBillRef.current?.measureInWindow((x, y, width, height) => {
+            if (width > 0 && height > 0) {
+              setTargetLayout({ x, y, width, height });
+            }
+          });
+        }
+      );
+    }
+  }, []);
 
   const [isReportsOpen, setIsReportsOpen] = useState(false);
 
@@ -228,10 +279,13 @@ export const DashboardScreen: React.FC = () => {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.background }]}>
+    <View
+      ref={dashboardRootRef}
+      style={[styles.root, { backgroundColor: theme.background }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        scrollEnabled={!showHomeTapGuide}
         showsVerticalScrollIndicator={false}>
         {/* 1. Read-Only Today's Sales KPI Info Banner (~140px balanced height with clean light/dark bg art) */}
         <View
@@ -399,46 +453,57 @@ export const DashboardScreen: React.FC = () => {
 
         {/* 2. Dominant Hero Action Duo: #1 New Bill (larger emerald artwork) | #2 Khata (rich coral artwork) */}
         <View style={styles.heroDuoRow}>
-          <Pressable
-            onPress={() => setActiveTab('sale')}
-            accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'نیا بل بنائیں' : 'Start a new bill'}
-            style={({ pressed }) => [
-              styles.duoCard,
-              styles.newBillDuoCard,
-              { backgroundColor: primarySaleBg },
-              pressed && styles.cardPressed,
-            ]}>
-            <Image
-              source={require('../../assets/images/new-bill-card-bg.jpg')}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
-            {settings.darkMode ? (
-              <View pointerEvents="none" style={styles.heroCardDarkGlaze} />
-            ) : null}
+          <View
+            ref={newBillRef}
+            onLayout={measureTarget}
+            style={styles.newBillColWrapper}>
+            <Pressable
+              onPress={() => {
+                if (showHomeTapGuide) {
+                  dismissHomeTapGuide();
+                  startCounterTour();
+                }
+                setActiveTab('sale');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={isUrdu ? 'نیا بل بنائیں' : 'Start a new bill'}
+              style={({ pressed }) => [
+                styles.duoCard,
+                styles.newBillDuoCard,
+                { backgroundColor: primarySaleBg },
+                pressed && styles.cardPressed,
+              ]}>
+              <Image
+                source={require('../../assets/images/new-bill-card-bg.jpg')}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+              />
+              {settings.darkMode ? (
+                <View pointerEvents="none" style={styles.heroCardDarkGlaze} />
+              ) : null}
 
-            <View style={styles.duoTopRow}>
-              <View style={styles.newBillIconBox}>
-                <Ionicons name="calculator" size={22} color="#FFFFFF" />
+              <View style={styles.duoTopRow}>
+                <View style={styles.newBillIconBox}>
+                  <Ionicons name="calculator" size={22} color="#FFFFFF" />
+                </View>
+                <View style={styles.newBillArrowCircle}>
+                  <Ionicons
+                    name={isUrdu ? 'arrow-back' : 'arrow-forward'}
+                    size={16}
+                    color="#064E3B"
+                  />
+                </View>
               </View>
-              <View style={styles.newBillArrowCircle}>
-                <Ionicons
-                  name={isUrdu ? 'arrow-back' : 'arrow-forward'}
-                  size={16}
-                  color="#064E3B"
-                />
+              <View style={styles.duoTextCol}>
+                <Text style={styles.newBillTitle} numberOfLines={1}>
+                  {isUrdu ? 'نیا بل' : 'New Bill'}
+                </Text>
+                <Text style={styles.newBillSub} numberOfLines={1}>
+                  {isUrdu ? 'تیز نقد یا ادھار' : 'Fast cash & udhaar'}
+                </Text>
               </View>
-            </View>
-            <View style={styles.duoTextCol}>
-              <Text style={styles.newBillTitle} numberOfLines={1}>
-                {isUrdu ? 'نیا بل' : 'New Bill'}
-              </Text>
-              <Text style={styles.newBillSub} numberOfLines={1}>
-                {isUrdu ? 'تیز نقد یا ادھار' : 'Fast cash & udhaar'}
-              </Text>
-            </View>
-          </Pressable>
+            </Pressable>
+          </View>
 
           <Pressable
             onPress={() => setActiveTab('khata')}
@@ -714,6 +779,22 @@ export const DashboardScreen: React.FC = () => {
           </ScrollView>
         </SafeAreaView>
       </Modal>
+
+      {/* First-Launch Darkened Screen Spotlight with Pulsing New Bill & Animated Arrow */}
+      {showHomeTapGuide && (
+        <HomeSpotlightGuide
+          targetLayout={activeTargetLayout}
+          isUrdu={isUrdu}
+          darkMode={settings.darkMode}
+          primarySaleBg={primarySaleBg}
+          onPress={() => {
+            dismissHomeTapGuide();
+            startCounterTour();
+            setActiveTab('sale');
+          }}
+          onDismiss={dismissHomeTapGuide}
+        />
+      )}
     </View>
   );
 };
@@ -836,6 +917,8 @@ const styles = StyleSheet.create({
   heroDuoRow: {
     flexDirection: 'row',
     gap: 10,
+    position: 'relative',
+    zIndex: 20,
   },
   duoCard: {
     minHeight: 136,
@@ -847,8 +930,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  newBillDuoCard: {
+  newBillColWrapper: {
     flex: 1.18,
+  },
+  newBillDuoCard: {
+    flex: 1,
     borderColor: 'rgba(52, 211, 153, 0.45)',
   },
   khataDuoCard: {

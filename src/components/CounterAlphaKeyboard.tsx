@@ -19,7 +19,7 @@ interface CounterAlphaKeyboardProps {
   suggestions: string[];
   isSuggesting: boolean;
   onPressChar: (char: string) => void;
-  onPressPriceDigit: (digit: string) => void;
+  onPressPriceDigit?: (digit: string) => void;
   onBackspace: () => void;
   onClearWord: () => void;
   onSelectSuggestion: (word: string) => void;
@@ -27,7 +27,7 @@ interface CounterAlphaKeyboardProps {
   onSwitchToPricePad: () => void;
 }
 
-const PRICE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const NUMBER_ROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const ROW_1 = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'];
 const ROW_2 = ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'];
 const ROW_3 = ['Z', 'X', 'C', 'V', 'B', 'N', 'M'];
@@ -177,24 +177,27 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
         </ScrollView>
       </View>
 
-      {/* 2. Built-in Soft Sky-Blue Price Number Row (No Keyboard Switch Needed!) */}
+      {/* 2. Built-in Number Row (Directly types numbers into item name without confusion!) */}
       <View style={styles.numberRow}>
-        {PRICE_DIGITS.map((digit) => (
+        {NUMBER_ROW.map((digit) => (
           <Pressable
             key={digit}
-            onPress={() => onPressPriceDigit(digit)}
+            onPress={() => onPressChar(digit)}
             hitSlop={2}
             accessibilityRole="button"
-            accessibilityLabel={`Price digit ${digit}`}
+            accessibilityLabel={`Digit ${digit}`}
             style={({ pressed }) => [
-              styles.priceDigitKey,
+              styles.digitKey,
               {
-                backgroundColor: priceKeyBg,
-                borderColor: priceKeyBorder,
+                backgroundColor: keyBg,
+                borderColor: keyBorder,
               },
-              pressed && styles.keyPressed,
+              pressed && [
+                styles.keyPressed,
+                { backgroundColor: dark ? '#293548' : '#EFF6FF' },
+              ],
             ]}>
-            <Text style={[styles.priceDigitText, { color: priceKeyText }]}>
+            <Text style={[styles.digitText, { color: keyTextColor }]}>
               {digit}
             </Text>
           </Pressable>
@@ -279,27 +282,27 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
                   ? 'بل میں شامل کریں'
                   : 'Add item to bill'
                 : isUrdu
-                  ? 'قیمت درج کریں'
-                  : 'Switch to price keypad'
+                  ? 'اگلا: قیمت درج کریں'
+                  : 'Next: Enter Price'
             }
             style={({ pressed }) => [
               styles.primaryActionKey,
               {
-                backgroundColor: hasPrice ? '#10B981' : '#0EA5E9',
+                backgroundColor: hasPrice ? '#10B981' : '#0284C7',
               },
               pressed && { opacity: 0.88, transform: [{ scale: 0.97 }] },
             ]}>
             <Ionicons
-              name={hasPrice ? 'add-circle' : 'keypad-outline'}
-              size={16}
+              name={hasPrice ? 'add-circle' : 'arrow-forward-circle'}
+              size={17}
               color="#FFFFFF"
             />
             <Text style={styles.primaryActionText} numberOfLines={1}>
               {hasPrice
                 ? `${isUrdu ? 'شامل' : 'Add'} ${currencySymbol}${formatCompactPrice(entryNum)}`
                 : isUrdu
-                  ? 'قیمت لکھیں'
-                  : 'Enter Price'}
+                  ? 'قیمت لکھیں ➔'
+                  : 'Next: Price ➔'}
             </Text>
           </Pressable>
         </View>
@@ -374,15 +377,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 3,
   },
-  priceDigitKey: {
+  digitKey: {
     flex: 1,
+    height: 38,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 1,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 1,
   },
-  priceDigitText: {
-    fontSize: 15.5,
+  digitText: {
+    fontSize: 16,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
