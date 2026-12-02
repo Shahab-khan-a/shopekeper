@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Keeper — Onboarding Flow Design</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI', system-ui, sans-serif; background:#07120E; color:#E9F5EF; padding:40px 28px 70px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font-size:36px; font-weight:800; letter-spacing:-1px; }
+  h1 .gold { color:#F5B83D; }
+  .thesis { font-size:18px; color:#A9CBBB; margin-top:10px; max-width:840px; line-height:1.55; }
+  .thesis b { color:#fff; }
+  h2 { font-size:23px; font-weight:800; margin:48px 0 6px; letter-spacing:-.4px; }
+  .sub { color:#8FB3A2; font-size:15px; margin-bottom:20px; line-height:1.5; max-width:820px; }
+  .flow { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; align-items:stretch; }
+  .step { background:#0C1F18; border:1px solid #1C3A2E; border-radius:18px; padding:20px; position:relative; }
+  .step:not(:last-child)::after { content:'›'; position:absolute; right:-13px; top:44%; font-size:30px; color:#F5B83D; font-weight:800; z-index:2; }
+  .step .n { font-size:11px; letter-spacing:1.2px; color:#F5B83D; font-weight:800; }
+  .step h3 { font-size:17px; margin:7px 0 8px; }
+  .step p { font-size:13.5px; color:#A9CBBB; line-height:1.55; }
+  .step .time { display:inline-block; margin-top:12px; background:#122B21; border:1px solid #1C3A2E; color:#6EE7B7; font-size:12px; font-weight:700; border-radius:999px; padding:4px 11px; }
+  .step.end { border-color:#D97706; background:linear-gradient(160deg,#0C1F18,#143327); }
+  .branches { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .branch { background:#0C1F18; border:1px solid #1C3A2E; border-radius:18px; padding:20px; }
+  .branch h3 { font-size:16px; margin-bottom:4px; }
+  .branch .tag { font-size:11px; font-weight:800; letter-spacing:1px; }
+  .branch p { font-size:13.5px; color:#A9CBBB; line-height:1.55; margin-top:8px; }
+  .branch ul { list-style:none; margin-top:10px; }
+  .branch li { font-size:13px; color:#BFD9CC; padding:5px 0 5px 18px; position:relative; border-bottom:1px dashed #1C3A2E; line-height:1.45;}
+  .branch li:last-child { border-bottom:none; }
+  .branch li::before { content:'→'; position:absolute; left:0; color:#34D399; font-weight:800; }
+  .cols2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .card { background:#0C1F18; border:1px solid #1C3A2E; border-radius:18px; padding:22px; }
+  .card h3 { font-size:16px; margin-bottom:12px; }
+  .card ul { list-style:none; }
+  .card li { font-size:14px; color:#BFD9CC; line-height:1.5; padding:6px 0 6px 22px; position:relative; border-bottom:1px dashed #1C3A2E; }
+  .card li:last-child { border-bottom:none; }
+  .card li::before { position:absolute; left:0; top:6px; }
+  .yes li::before { content:'✓'; color:#34D399; font-weight:800; }
+  .no li::before { content:'✕'; color:#F87171; font-weight:800; }
+  .after { background:linear-gradient(135deg,#04362A,#065F46); border-radius:18px; padding:24px; border:1px solid #1C3A2E; }
+  .after h3 { font-size:17px; margin-bottom:8px; }
+  .after p { font-size:14.5px; color:#CDEBDC; line-height:1.6; max-width:900px; }
+  .after b { color:#F5B83D; }
+  @media (max-width:1000px){ .flow,.branches,.cols2{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Onboarding Flow — <span class="gold">Shop Open in 60 Seconds</span></h1>
+  <p class="thesis">One rule governs everything: <b>value before identity</b> (Duolingo's pattern — the lesson comes before the sign-up). He opens his shop, stocks it his way, and lands on Home. <b>No account, no bill forced inside onboarding.</b> The first bill happens naturally, at his counter, when his first customer walks in.</p>
+
+  <h2>The flow — 3 steps, then Home</h2>
+  <p class="sub">Total target: under 60 seconds, one thumb, every step skippable or changeable later. Progress is shown as warm dots, never a percentage bar that makes him feel behind.</p>
+  <div class="flow">
+    <div class="step"><div class="n">STEP 0 · WELCOME</div><h3>One promise, one button</h3><p>The Keeper greets him (character lives here, not at the counter). Language first — English or Roman Urdu. "Apni dukaan, apne phone mein." One button: <i>Shuru Karein</i>. Under it, the promise: <b>no sign-up</b>.</p><span class="time">~5 seconds</span></div>
+    <div class="step"><div class="n">STEP 1 · YOUR SHOP</div><h3>Identity that pays him back</h3><p>Shop name, his name, shop type (kiryana, general, pharmacy…). Not paperwork — this is what prints on every receipt and greets him every morning. Skippable; sensible defaults if skipped.</p><span class="time">~20 seconds</span></div>
+    <div class="step"><div class="n">STEP 2 · YOUR WAY IN</div><h3>He chooses how stock starts</h3><p>Three premium choice cards (next section). One is pre-selected as Recommended so a hesitant user is never stuck; the others are one tap away. Nothing is locked — changeable anytime in Settings.</p><span class="time">~10 seconds</span></div>
+    <div class="step end"><div class="n">LANDING · HOME</div><h3>Straight to his shop floor</h3><p>A "Setup complete" toast, his name, Rs. 0 with an invitation — "Your first bill is waiting." The Pehli Bohani chip sits pending, gold-outlined. Onboarding ends where his day begins: <b>Home</b>.</p><span class="time">Done · ~35–60 sec total</span></div>
+  </div>
+
+  <h2>Step 2 in detail — the three ways in</h2>
+  <p class="sub">Professional, premium tone: each card states what happens, what it costs him (nothing), and that it is reversible. No pressure language, no fake "most popular" claims — the Recommended tag is honest: it is the fastest path for a first-time kiryana keeper.</p>
+  <div class="branches">
+    <div class="branch"><span class="tag" style="color:#F5B83D;">RECOMMENDED · DEFAULT SELECTED</span><h3>Start with sample data</h3><p>For the keeper who wants to bill today.</p><ul>
+      <li>Loads 120+ kiryana staples with sensible prices (per shop type from Step 1)</li>
+      <li>Lands on Home with "124 items ready" — the shop feels alive instantly</li>
+      <li>Every price editable at the counter; items removable in one swipe</li>
+    </ul></div>
+    <div class="branch"><span class="tag" style="color:#6EE7B7;">FULL CONTROL</span><h3>Create your own</h3><p>For the keeper who knows his shelves.</p><ul>
+      <li>Empty stock, three fast ways in: type, barcode scan, photo</li>
+      <li>Quick-add stays one tap from Home until his first 10 items exist</li>
+      <li>Lands on Home with a gentle "Add your first item" empty state (Keeper appears)</li>
+    </ul></div>
+    <div class="branch"><span class="tag" style="color:#7DD3FC;">LEARN FIRST</span><h3>Explore the demo first</h3><p>For the keeper who is not sure yet.</p><ul>
+      <li>A full demo shop: sample bills, khata, stock — safe to tap everything</li>
+      <li>A slim "You are in Demo" bar is always visible — demo is never disguised as real</li>
+      <li>One tap — "Start my real shop" — re-runs Step 1–2 with his real data</li>
+    </ul></div>
+  </div>
+
+  <h2>After onboarding — where the first bill and the account live</h2>
+  <div class="after"><h3>Not in onboarding. At the counter, where they belong.</h3>
+  <p>His first real bill — whenever the first customer comes — triggers the <b>Pehli Bohani moment</b>: gold celebration, the amount spoken aloud, the pending chip on Home flips to done. Only <b>after</b> that success does the app softly offer Google backup: <i>"Account? Abhi nahi — backup baad mein, ek tap mein."</i> Trust first, ask later. If he declines, it never nags; the offer lives quietly in Settings.</p></div>
+
+  <h2>The rules</h2>
+  <div class="cols2">
+    <div class="card yes"><h3>✓ Always</h3><ul>
+      <li><b>Skippable everything</b> — a back door at every step; defaults carry him to Home</li>
+      <li><b>Reversible everything</b> — sample data removable, demo exitable, names editable</li>
+      <li><b>Language chosen first</b> and respected everywhere, Urdu never truncated</li>
+      <li><b>One decision per screen</b> — no forms longer than three fields</li>
+      <li><b>Honest labels</b> — demo called demo, sample called sample</li>
+    </ul></div>
+    <div class="card no"><h3>✕ Never</h3><ul>
+      <li><b>No sign-up wall</b> — no email, phone or OTP before Home</li>
+      <li><b>No forced first bill</b> inside onboarding — the bill belongs to his first customer</li>
+      <li><b>No permission grab</b> — camera is asked at first scan, contacts at first khata, not up front</li>
+      <li><b>No guilt copy</b> — skipping is "Skip", never "I'll stay disorganised"</li>
+      <li><b>No dead ends</b> — every path lands on Home in under a minute</li>
+    </ul></div>
+  </div>
+</div>
+</body>
+</html>

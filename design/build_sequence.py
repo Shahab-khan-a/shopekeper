@@ -106,46 +106,75 @@ txt(d, 316, 837, "\u2192", F(DJB, 24), WHITE, anchor="mm")
 txt(d, W // 2, 906, "Har cheez baad mein badal sakte hain.", F(R, 19), MUT, anchor="ma")
 im.convert("RGB").save(OUT / "frame2_onboard_shop.png")
 
-# ---------- FRAME 3 · onboarding: first items ----------
+# ---------- FRAME 3 · onboarding: your way in (choice cards) ----------
 im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im, "RGBA")
-header(d, "STEP 2 OF 3", "Pehle items add karein")
-txt(d, 28, 190, "Tap karein — aam dukaan ke items tayyar hain.", F(R, 20), MUT)
-items = [("B", (254, 243, 199), "Basmati Rice", "Rs. 850", True), ("S", (254, 226, 226), "Sugar 5kg", "Rs. 920", True), ("M", (224, 242, 254), "Milk 1L", "Rs. 220", True),
-         ("T", (220, 252, 231), "Tapal Tea", "Rs. 550", True), ("L", (252, 231, 243), "Lux Soap", "Rs. 180", False), ("B", (254, 243, 199), "Biscuits", "Rs. 120", True)]
-for i, (mono, tilec, name, price, on) in enumerate(items):
-    gx, gy = 28 + (i % 3) * 168, 244 + (i // 3) * 196
-    rr(d, [gx, gy, gx + 152, gy + 178], 16, fill=WHITE, outline=EM if on else CARDL, width=3 if on else 2)
-    rr(d, [gx + 34, gy + 14, gx + 118, gy + 78], 12, fill=tilec)
-    txt(d, gx + 76, gy + 46, mono, F(B, 34), INK, anchor="mm")
-    txt(d, gx + 76, gy + 102, name, F(B, 18), INK, anchor="ma")
-    txt(d, gx + 76, gy + 132, price, F(B, 18), EM, anchor="ma")
-    if on:
-        d.ellipse([gx + 118, gy + 10, gx + 144, gy + 36], fill=EM)
-        txt(d, gx + 131, gy + 23, "\u2713", F(DJB, 15), WHITE, anchor="mm")
-rr(d, [138, 660, 402, 716], 28, fill=INK)
-txt(d, 270, 688, "5 items added", F(B, 21), WHITE, anchor="mm")
-big_button(d, 770, "Pehla bill banayein")
-txt(d, 424, 807, "\u2192", F(DJB, 24), WHITE, anchor="mm")
-txt(d, W // 2, 880, "Skip — demo items se shuru karein", F(B, 20), MUT, anchor="ma")
-im.convert("RGB").save(OUT / "frame3_onboard_items.png")
+header(d, "STEP 2 OF 3", "Set up your stock, your way")
+txt(d, 28, 190, "Choose how your shop starts. You can switch", F(R, 20), MUT)
+txt(d, 28, 220, "or change everything later — nothing is locked.", F(R, 20), MUT)
+cards = [
+    ("layers", "Start with sample data", "120+ kiryana staples, ready with prices.",
+     "Edit, add or remove anything — anytime.", True),
+    ("plus", "Create your own", "Type it, scan a barcode, or snap a photo.",
+     "Full control from the very first item.", False),
+    ("play", "Explore the demo first", "A ready-made demo shop to learn in.",
+     "Move to your real shop whenever ready.", False),
+]
+for i, (icon, title, l1, l2, rec) in enumerate(cards):
+    y = 268 + i * 196
+    rr(d, [28, y, W - 28, y + 172], 18, fill=WHITE, outline=EM if rec else CARDL, width=3 if rec else 2)
+    if rec:
+        rr(d, [W - 196, y - 17, W - 52, y + 17], 17, fill=GOLD)
+        txt(d, W - 124, y, "RECOMMENDED", F(B, 16), (58, 39, 3), anchor="mm")
+    d.ellipse([52, y + 30, 116, y + 94], fill=(209, 250, 229) if rec else (241, 245, 249))
+    if icon == "layers":
+        for k in range(3):
+            rr(d, [66, y + 44 + k * 13, 102, y + 52 + k * 13], 3, fill=EM)
+    elif icon == "plus":
+        d.line([84, y + 46, 84, y + 78], fill=EM, width=7); d.line([68, y + 62, 100, y + 62], fill=EM, width=7)
+    else:
+        d.polygon([(74, y + 46), (74, y + 80), (102, y + 63)], fill=EM)
+    txt(d, 136, y + 34, title, F(B, 24), INK)
+    txt(d, 136, y + 76, l1, F(R, 19), MUT)
+    txt(d, 136, y + 104, l2, F(R, 19), MUT)
+    txt(d, W - 52, y + 132, "\u2192", F(DJB, 22), EM if rec else MUT, anchor="ra")
+big_button(d, 880, "Continue")
+txt(d, W // 2, 988, "Changeable anytime in Settings.", F(R, 19), MUT, anchor="ma")
+im.convert("RGB").save(OUT / "frame3_onboard_choice.png")
 
-# ---------- FRAME 4 · first bill = Pehli Bohani ----------
-im = grad(W, H, EMD, EMM); d = ImageDraw.Draw(im, "RGBA")
-d.ellipse([W // 2 - 84, 150, W // 2 + 84, 318], outline=GOLD, width=5)
-d.ellipse([W // 2 - 70, 164, W // 2 + 70, 304], fill=(255, 255, 255, 26))
-txt(d, W // 2, 234, "\u2713", F(DJB, 70), MINT, anchor="mm")
-txt(d, W // 2, 356, "Pehli Bohani!", F(B, 42), GOLD, anchor="ma")
-txt(d, W // 2, 424, "Rs. 450", F(B, 56), WHITE, anchor="ma")
-txt(d, W // 2, 500, "Aap ka pehla bill mukammal.", F(R, 23), PAPER_DIM, anchor="ma")
-txt(d, W // 2, 566, "Spoken aloud: 'Chaar sau pachaas rupay'", F(B, 20), GOLD, anchor="ma")
-ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle([40, 640, W - 40, 800], 18, fill=(255, 255, 255, 26), outline=(255, 255, 255, 90), width=2); im.alpha_composite(ov); d = ImageDraw.Draw(im, "RGBA")
-txt(d, W // 2, 668, "Account? Abhi nahi.", F(B, 25), WHITE, anchor="ma")
-txt(d, W // 2, 712, "Pehle dukaan chalti hai. Backup baad mein,", F(R, 21), PAPER_DIM, anchor="ma")
-txt(d, W // 2, 742, "ek tap mein, jab aap chahein.", F(R, 21), PAPER_DIM, anchor="ma")
-rr(d, [28, 856, W - 28, 930], 18, fill=GOLD)
-txt(d, W // 2, 893, "Dukaan Khol Dein", F(B, 24), (58, 39, 3), anchor="mm")
-txt(d, 428, 893, "\u2192", F(DJB, 24), (58, 39, 3), anchor="mm")
-im.convert("RGB").save(OUT / "frame4_first_bill.png")
+# ---------- FRAME 4 · onboarding ends -> HOME (first landing) ----------
+im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im, "RGBA")
+rr(d, [78, 30, W - 78, 82], 26, fill=INK)
+txt(d, W // 2 + 12, 56, "Setup complete — dukaan tayyar hai", F(B, 18), WHITE, anchor="mm")
+txt(d, 108, 56, "\u2713", F(DJB, 17), GOLD, anchor="mm")
+txt(d, 28, 116, "Welcome,", F(R, 22), MUT)
+txt(d, 28, 146, "Ahmed Bhai", F(B, 32), INK)
+txt(d, 28, 190, "Khan General Store", F(R, 21), MUT)
+hero = grad(W - 56, 300, EMD, EMM)
+mask = Image.new("L", hero.size, 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, hero.size[0], hero.size[1]], 20, fill=255)
+im.paste(hero, (28, 240), mask); d = ImageDraw.Draw(im, "RGBA")
+txt(d, 52, 264, "TODAY'S SALES", F(B, 19), (167, 243, 208))
+txt(d, 52, 294, "Rs. 0", F(B, 54), WHITE)
+txt(d, 52, 372, "Your first bill is waiting —", F(R, 22), PAPER_DIM)
+txt(d, 52, 404, "tap New Bill when the first customer comes.", F(R, 22), PAPER_DIM)
+rr(d, [52, 452, W - 52, 500], 12, fill=(14, 116, 84))
+txt(d, 70, 476, "Day goal: set yours in Settings", F(R, 19), (167, 243, 208), anchor="lm")
+rr(d, [28, 568, 428, 624], 28, outline=GOLDD, width=2)
+d.ellipse([50, 587, 64, 601], outline=GOLDD, width=2)
+txt(d, 78, 596, "Pehli Bohani — first bill pending", F(B, 18), BROWN, anchor="lm")
+qa = [("+", "New Bill"), ("=", "Khata"), ("#", "Stock")]
+for i, (glyph, lab) in enumerate(qa):
+    gx = 28 + i * 168
+    rr(d, [gx, 652, gx + 152, 768], 16, fill=WHITE, outline=CARDL, width=2)
+    txt(d, gx + 76, 690, glyph, F(DJB, 30), EM, anchor="mm")
+    txt(d, gx + 76, 738, lab, F(B, 19), INK, anchor="ma")
+rr(d, [28, 800, W - 28, 906], 16, fill=WHITE, outline=CARDL, width=2)
+txt(d, 52, 824, "YOUR STOCK", F(B, 18), MUT)
+txt(d, 52, 854, "124 items ready", F(B, 25), INK)
+txt(d, W - 52, 862, "sample data", F(R, 19), MUT, anchor="ra")
+rr(d, [28, 930, W - 28, 1036], 16, fill=WHITE, outline=CARDL, width=2)
+txt(d, 52, 954, "KHATA", F(B, 18), MUT)
+txt(d, 52, 984, "No udhaar yet — clean slate", F(B, 22), MUT)
+im.convert("RGB").save(OUT / "frame4_home_first.png")
 
 # ---------- FRAME 5 · morning dashboard ----------
 im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im, "RGBA")
