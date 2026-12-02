@@ -100,6 +100,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         ]}>
         <ProductImage
           uri={product.image || product.imageUri}
+          productId={product.id}
           style={styles.image}
           resizeMode="cover"
           fallbackColor={accentBlue}

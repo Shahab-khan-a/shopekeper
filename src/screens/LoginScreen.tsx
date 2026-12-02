@@ -154,7 +154,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
             </View>
 
             <Text style={[styles.appTitle, { color: theme.text }]}>
-              {isUrdu ? 'ڈیجی شاپ' : 'DigiShop'}
+              {isUrdu ? 'کیش رجسٹر و پی او ایس' : 'Offline POS Cash Register'}
             </Text>
 
             <Text style={[styles.appSubtitle, { color: theme.textMuted }]}>
@@ -403,13 +403,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
+    borderColor: 'rgba(0, 0, 0, 0.08)',
     ...Shadows.md,
   },
   brandLogoImg: {
-    width: 66,
-    height: 66,
-    borderRadius: 16,
+    width: 68,
+    height: 68,
+    borderRadius: 18,
   },
   appTitle: {
     fontSize: 21,

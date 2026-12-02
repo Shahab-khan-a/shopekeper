@@ -487,11 +487,14 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
                   ]}>
                   <View style={styles.scannedItemLeft}>
                     <View style={[styles.scannedItemThumb, { backgroundColor: theme.surfaceSubtle }]}>
-                      {item.product.image ? (
-                        <ProductImage uri={item.product.image} style={StyleSheet.absoluteFillObject} />
-                      ) : (
-                        <Ionicons name={productIconFor(item.product.name) as any} size={18} color={theme.primary} />
-                      )}
+                      <ProductImage
+                        uri={item.product.image || item.product.imageUri}
+                        productId={item.product.id}
+                        style={StyleSheet.absoluteFillObject}
+                        fallbackIcon={
+                          <Ionicons name={productIconFor(item.product.name) as any} size={18} color={theme.primary} />
+                        }
+                      />
                     </View>
                     <View style={styles.scannedItemInfo}>
                       <Text style={[styles.scannedItemName, { color: theme.text }]} numberOfLines={1}>

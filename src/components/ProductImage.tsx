@@ -11,6 +11,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { resolveDriveImageUrl } from '@/services/googleDriveService';
 import { catalogPalette } from '@/components/CatalogIcon';
+import { getProductLocalAsset } from '@/constants/productAssets';
 
 interface ProductImageProps {
   uri?: string | null;
@@ -22,6 +23,8 @@ interface ProductImageProps {
   fallbackColor?: string;
   /** MaterialCommunityIcons glyph shown (on a tinted tile) when there is no photo. */
   iconName?: string;
+  /** Optional product ID to resolve local asset even if uri is blank. */
+  productId?: string;
 }
 
 export const ProductImage: React.FC<ProductImageProps> = ({
@@ -33,7 +36,20 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   fallbackSize = 32,
   fallbackColor = '#94a3b8',
   iconName,
+  productId,
 }) => {
+  // 1. Instant Synchronous Bundled Local Asset Check
+  const localAsset = getProductLocalAsset(uri) || getProductLocalAsset(productId);
+  if (localAsset) {
+    return (
+      <Image
+        source={localAsset}
+        style={style}
+        resizeMode={resizeMode}
+      />
+    );
+  }
+
   const [resolvedUri, setResolvedUri] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);

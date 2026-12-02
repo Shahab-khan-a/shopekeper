@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "DigiShop",
+    "name": "Offline POS Cash Register",
     "slug": "shopkeeper",
     "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "shopkeeperapp",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
     "ios": {
       "icon": "./assets/images/icon.png",
       "buildNumber": "6"
@@ -90,7 +95,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow DigiShop to use the camera to scan product barcodes.",
+          "cameraPermission": "Allow Offline POS Cash Register to use the camera to scan product barcodes.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true

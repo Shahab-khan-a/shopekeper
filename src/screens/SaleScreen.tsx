@@ -12,6 +12,7 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { CartItem, CustomerKhata, PaymentMethod, Product, ProductCategory } from '@/types';
+import { SAMPLE_ACTIVE_CART, SAMPLE_HELD_CARTS } from '@/services/demoDataService';
 import { formatCompactPrice } from '@/utils/formatters';
 import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
@@ -77,6 +78,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     hideAlert,
     saleViewMode,
     setSaleViewMode,
+    activeTab,
     setActiveTab,
     user,
   } = useShop();
@@ -120,12 +122,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const checkoutScrollRef = useRef<ScrollView>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // Rush-Hour Counter: Held / Parked Carts
+  // Rush-Hour Counter: Active Cart & Held / Parked Carts Storage
+  const ACTIVE_CART_STORAGE_KEY = '@shopkeeper_active_cart';
   const HELD_CARTS_STORAGE_KEY = '@shopkeeper_held_carts';
+  const isCartLoadedRef = useRef(false);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
-
-
 
   // Rush-Hour Counter: Loose Goods Weight Modal
   const [looseModalProduct, setLooseModalProduct] = useState<Product | null>(null);
@@ -138,18 +140,91 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     return prod.name.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim();
   };
 
+  // Load active cart on mount or restore default demo active cart
+  useEffect(() => {
+    AsyncStorage.getItem(ACTIVE_CART_STORAGE_KEY)
+      .then((saved) => {
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setCart(parsed);
+            } else if (Array.isArray(parsed) && parsed.length === 0) {
+              setCart([]);
+            } else {
+              setCart(SAMPLE_ACTIVE_CART);
+            }
+          } catch (e) {
+            setCart(SAMPLE_ACTIVE_CART);
+          }
+        } else {
+          setCart(SAMPLE_ACTIVE_CART);
+          AsyncStorage.setItem(ACTIVE_CART_STORAGE_KEY, JSON.stringify(SAMPLE_ACTIVE_CART)).catch(console.error);
+        }
+        isCartLoadedRef.current = true;
+      })
+      .catch((err) => {
+        console.error(err);
+        setCart(SAMPLE_ACTIVE_CART);
+        isCartLoadedRef.current = true;
+      });
+  }, []);
+
+  // Sync active cart changes to AsyncStorage
+  useEffect(() => {
+    if (!isCartLoadedRef.current) return;
+    AsyncStorage.setItem(ACTIVE_CART_STORAGE_KEY, JSON.stringify(cart)).catch(console.error);
+  }, [cart]);
+
+  // Load held carts on mount
   useEffect(() => {
     AsyncStorage.getItem(HELD_CARTS_STORAGE_KEY)
       .then((saved) => {
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
+          if (Array.isArray(parsed) && parsed.length > 0) {
             setHeldCarts(parsed);
+          } else {
+            setHeldCarts(SAMPLE_HELD_CARTS);
+            AsyncStorage.setItem(HELD_CARTS_STORAGE_KEY, JSON.stringify(SAMPLE_HELD_CARTS)).catch(console.error);
           }
+        } else {
+          setHeldCarts(SAMPLE_HELD_CARTS);
+          AsyncStorage.setItem(HELD_CARTS_STORAGE_KEY, JSON.stringify(SAMPLE_HELD_CARTS)).catch(console.error);
         }
       })
       .catch(console.error);
   }, []);
+
+  // When switching to the Sale tab, refresh active cart if empty in memory but present in storage
+  useEffect(() => {
+    if (activeTab === 'sale') {
+      AsyncStorage.getItem(ACTIVE_CART_STORAGE_KEY)
+        .then((saved) => {
+          if (saved) {
+            try {
+              const parsed = JSON.parse(saved);
+              if (Array.isArray(parsed) && parsed.length > 0 && cart.length === 0) {
+                setCart(parsed);
+              }
+            } catch (e) {}
+          }
+        })
+        .catch(() => {});
+      AsyncStorage.getItem(HELD_CARTS_STORAGE_KEY)
+        .then((saved) => {
+          if (saved) {
+            try {
+              const parsed = JSON.parse(saved);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setHeldCarts(parsed);
+              }
+            } catch (e) {}
+          }
+        })
+        .catch(() => {});
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener(
@@ -479,6 +554,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setIsAddingNewCustomer(false);
     setIsCheckoutDrawerOpen(false);
     setIsUdhaarSheetOpen(false);
+    AsyncStorage.setItem(ACTIVE_CART_STORAGE_KEY, JSON.stringify([])).catch(console.error);
   };
 
   // Rush-Hour Counter: Loose Goods Weight Converter

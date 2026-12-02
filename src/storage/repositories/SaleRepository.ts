@@ -210,7 +210,7 @@ export const SaleRepository = {
 
     try {
       return await db.transaction<SaleResult>(async (tx) => {
-        const now = Date.now();
+        const now = input.createdAt ?? Date.now();
 
         // 2. Validate and reserve stock for all products
         const updatedProducts: { id: string; newStock: number }[] = [];

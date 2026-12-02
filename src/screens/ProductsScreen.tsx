@@ -507,6 +507,7 @@ export const ProductsScreen: React.FC = () => {
                       ]}>
                       <ProductImage
                         uri={product.image || product.imageUri}
+                        productId={product.id}
                         style={styles.listThumb}
                         resizeMode="cover"
                         fallbackColor={accentBlue}

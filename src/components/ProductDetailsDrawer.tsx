@@ -294,6 +294,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
             <View style={[styles.heroImageWrap, { backgroundColor: theme.surfaceSubtle }]}>
               <ProductImage
                 uri={product.image || product.imageUri}
+                productId={product.id}
                 style={styles.heroImage}
                 resizeMode="cover"
                 fallbackColor={theme.textMuted}

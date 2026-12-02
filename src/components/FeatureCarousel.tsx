@@ -538,7 +538,7 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({
             ]}
           />
           <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-            {isUrdu ? 'ایپ کی خصوصیات' : 'DISCOVER DIGISHOP'}
+            {isUrdu ? 'ایپ کی خصوصیات' : 'DISCOVER FEATURES'}
           </Text>
         </View>
 

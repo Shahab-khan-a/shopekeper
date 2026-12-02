@@ -35,7 +35,7 @@ import { MergeService } from '@/services/mergeService';
 import { googleDriveService } from '@/services/googleDriveService';
 import { saveProductToCloud, saveSaleToCloud, saveCustomerToCloud, deleteProductFromCloud } from '@/services/firestoreService';
 import { INITIAL_SETTINGS } from '@/constants/sampleData';
-import { SAMPLE_PRODUCTS, SAMPLE_KHATA, generateDemoSales } from '@/services/demoDataService';
+import { SAMPLE_PRODUCTS, SAMPLE_KHATA, generateDemoSalesInputs, SAMPLE_SHOP_SETTINGS, SAMPLE_ACTIVE_CART, SAMPLE_HELD_CARTS } from '@/services/demoDataService';
 import { STAPLE_ITEMS } from '@/constants/staples';
 import { Translations, Language, TranslationKey } from '@/constants/translations';
 import { User } from 'firebase/auth';
@@ -1079,6 +1079,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await SettingsRepository.saveSettings(resetSettings);
     setSettings(resetSettings);
     await AsyncStorage.setItem('@shopkeeper_sidebar_starter_seeded_v1', '1').catch(() => {});
+    await AsyncStorage.removeItem('@shopkeeper_active_cart').catch(() => {});
+    await AsyncStorage.removeItem('@shopkeeper_held_carts').catch(() => {});
     await SettingsRepository.setInvoiceCounter(1001);
     await Promise.all([
       refreshProducts(),
@@ -1117,31 +1119,47 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadDemoData = useCallback(async () => {
     setIsProductsLoading(true);
     try {
+      const db = getDatabase();
+      // Clear existing records first to avoid ID collisions and clean slate
+      await db.run('DELETE FROM sale_items');
+      await db.run('DELETE FROM sales');
+      await db.run('DELETE FROM khata_transactions');
+      await db.run('DELETE FROM payments');
+      await db.run('DELETE FROM customers');
+      await db.run('DELETE FROM products');
+      await db.run('DELETE FROM sync_queue');
+
+      // Update shop profile to screenshot-ready brand
+      const currentSettings = await SettingsRepository.getSettings(db);
+      const enhancedSettings = {
+        ...currentSettings,
+        ...SAMPLE_SHOP_SETTINGS,
+      };
+      await SettingsRepository.saveSettings(enhancedSettings);
+      setSettings(enhancedSettings);
+
+      // 1. Insert 16 rich screenshot products
       for (const p of SAMPLE_PRODUCTS) {
         await ProductRepository.insert(p, 'synced');
       }
+
+      // 2. Insert Khata customers & initial transactions
       for (const c of SAMPLE_KHATA) {
         await CustomerRepository.insert(c, 'synced');
         if (c.transactions && c.transactions.length > 0) {
           for (const tx of c.transactions) {
-            await CustomerRepository.addTransaction(tx, 'synced');
+            await CustomerRepository.addTransaction({ ...tx, customerId: c.id }, 'synced');
           }
         }
       }
-      const demoSales = generateDemoSales(SAMPLE_PRODUCTS);
+
+      // 3. Complete 20 sales spanning today and last 6 days
+      const demoSales = generateDemoSalesInputs(SAMPLE_PRODUCTS);
       for (const s of demoSales) {
-        // SaleRepository has no bare insert — use completeSaleTransaction per sale
-        await SaleRepository.completeSaleTransaction({
-          items: s.items,
-          paymentMethod: s.paymentMethod ?? 'cash',
-          discount: s.discount ?? 0,
-          discountType: s.discountType ?? 'fixed',
-          customerName: s.customerName,
-          customerPhone: s.customerPhone,
-        });
+        await SaleRepository.completeSaleTransaction(s);
       }
 
-      // If user is logged in, push directly to Firebase Firestore cloud tenant
+      // If user is logged in, push to Firebase Firestore cloud tenant
       if (user?.uid) {
         for (const p of SAMPLE_PRODUCTS) {
           await saveProductToCloud(user.uid, p).catch(() => {});
@@ -1149,10 +1167,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         for (const c of SAMPLE_KHATA) {
           await saveCustomerToCloud(user.uid, c).catch(() => {});
         }
-        for (const s of demoSales) {
-          await saveSaleToCloud(user.uid, s).catch(() => {});
-        }
       }
+
+      // 4. Seed active POS counter bill and parked carts for Play Store screenshots
+      await AsyncStorage.setItem('@shopkeeper_active_cart', JSON.stringify(SAMPLE_ACTIVE_CART)).catch(() => {});
+      await AsyncStorage.setItem('@shopkeeper_held_carts', JSON.stringify(SAMPLE_HELD_CARTS)).catch(() => {});
 
       await Promise.all([
         refreshProducts(),

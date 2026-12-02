@@ -205,7 +205,7 @@ ${statusText}
 ${notesSummary || 'کوئی نقد رقم درج نہیں کی گئی'}
 ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 ---------------------------------
-شکریہ! DigiShop Retail POS System
+شکریہ! POS Cash Register System
     `.trim();
   };
 
@@ -324,7 +324,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
           ${closingNotes ? `<div class="line"></div><div><strong>Notes:</strong> ${closingNotes}</div>` : ''}
 
           <div class="double-line"></div>
-          <div class="center" style="font-size: 11px;">DigiShop POS • Closed by: ${settings.ownerName || 'Cashier'}</div>
+          <div class="center" style="font-size: 11px;">POS Cash Register • Closed by: ${settings.ownerName || 'Cashier'}</div>
           <div style="height: 30px;"></div>
         </body>
       </html>

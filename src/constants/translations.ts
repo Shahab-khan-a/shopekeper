@@ -1,7 +1,7 @@
 export const Translations = {
   en: {
     // App header & tabs
-    appTitle: 'DigiShop',
+    appTitle: 'Offline POS Cash Register',
     home: 'Home',
     sale: 'New Sale',
     products: 'Products',
@@ -349,7 +349,7 @@ export const Translations = {
 
   ur: {
     // App header & tabs
-    appTitle: 'ڈیجی شاپ',
+    appTitle: 'آف لائن کیش رجسٹر و پی او ایس',
     home: 'ہوم',
     sale: 'نئی سیل',
     products: 'پروڈکٹس',

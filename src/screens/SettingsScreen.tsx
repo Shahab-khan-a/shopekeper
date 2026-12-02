@@ -300,6 +300,7 @@ export const SettingsScreen: React.FC = () => {
     settings,
     updateSettings,
     clearStoreData,
+    loadDemoData,
     exportDataJSON,
     importDataJSON,
     language,
@@ -810,6 +811,33 @@ export const SettingsScreen: React.FC = () => {
     });
   };
 
+  const handleLoadDemoData = () => {
+    showAlert({
+      type: 'info',
+      title: isUrdu ? 'پلے سٹور سکرین شاٹس ڈیمو ڈیٹا' : 'Load Screenshot Demo Data',
+      message: isUrdu
+        ? 'کیا آپ 16 آئٹمز، پچھلے 7 دنوں کا سیلز چارٹ اور کسٹمر کھاتہ کا نمونہ ڈیٹا لوڈ کرنا چاہتے ہیں؟'
+        : 'This will load 16 realistic grocery items, 7-day sales charts with today\'s orders, and customer Khata ledgers tailored for Play Store screenshots.',
+      buttons: [
+        {
+          text: isUrdu ? 'ہاں، لوڈ کریں' : 'Yes, Load Data',
+          icon: 'sparkles-outline',
+          onPress: async () => {
+            await loadDemoData();
+            showAlert({
+              type: 'success',
+              title: isUrdu ? 'کامیابی' : 'Success',
+              message: isUrdu
+                ? 'ڈیمو ڈیٹا کامیابی سے لوڈ ہو گیا! آپ کے ڈیش بورڈ اور کھاتہ میں اب پورا ریکارڈ موجود ہے۔'
+                : 'Screenshot demo data loaded successfully! Your Dashboard, Sales, and Khata are now populated.',
+            });
+          },
+        },
+        { text: t('cancel'), style: 'cancel' },
+      ],
+    });
+  };
+
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
@@ -906,7 +934,7 @@ export const SettingsScreen: React.FC = () => {
     });
   };
 
-  const handleSyncNow = async () => {
+    const handleSyncNow = async () => {
     const res = await syncNow();
     const isSuccess = res ? res.success : true;
     showAlert({
@@ -2059,6 +2087,24 @@ export const SettingsScreen: React.FC = () => {
                 )}
               </>
             )}
+
+            {/* Play Store Screenshot / Demo Data Section */}
+            <Section title={isUrdu ? 'پلے سٹور سکرین شاٹس ڈیمو' : 'Screenshot Demo Tools'} theme={theme}>
+              <RowItem
+                icon="camera-outline"
+                iconColor="#7C3AED"
+                iconBg="#EDE9FE"
+                label={isUrdu ? 'سکرین شاٹس ڈیٹا لوڈ کریں' : 'Load Screenshot Demo Data'}
+                sublabel={
+                  isUrdu
+                    ? '16 پروڈکٹس، 7 دن کا سیلز چارٹ اور 5 کھاتہ کسٹمرز لوڈ کریں'
+                    : 'Fill 16 items, 7-day sales chart & 5 active Khata customers'
+                }
+                onPress={handleLoadDemoData}
+                theme={theme}
+                last
+              />
+            </Section>
 
             {/* About & Legal Section */}
             <Section title={t('aboutLegal')} theme={theme}>

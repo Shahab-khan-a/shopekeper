@@ -821,19 +821,12 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                       : '#F1F5F9',
                   },
                 ]}>
-                {isFirstItem && !prod.image ? (
-                  <ExpoImage
-                    source={require('../../assets/images/item-quick-milk.png')}
-                    style={styles.cardThumbImage}
-                    contentFit="contain"
-                  />
-                ) : (
-                  <ProductImage
-                    uri={prod.image}
-                    iconName={productIconFor(prod.name, prod.category)}
-                    style={styles.cardThumbImage}
-                  />
-                )}
+                <ProductImage
+                  uri={prod.image || prod.imageUri}
+                  productId={prod.id}
+                  iconName={productIconFor(prod.name, prod.category)}
+                  style={styles.cardThumbImage}
+                />
               </View>
 
               {/* Product Name */}
@@ -1122,7 +1115,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
             <Text style={[styles.miniReceiptStoreName, { color: theme.text }]} numberOfLines={1}>
               {isUrdu && settings.shopNameUrdu
                 ? settings.shopNameUrdu
-                : settings.shopName || (isUrdu ? 'میری دکان' : 'DigiShop Store')}
+                : settings.shopName || (isUrdu ? 'میری دکان' : 'My Store')}
             </Text>
             {!!settings.address && (
               <Text style={[styles.miniReceiptStoreSub, { color: theme.textMuted }]} numberOfLines={1}>

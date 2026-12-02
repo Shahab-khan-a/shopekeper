@@ -1,499 +1,256 @@
 import { Colors, Typography } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { CustomerKhata } from '@/types';
-import { openWhatsAppWithMessage } from '@/utils/whatsapp';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
-  Linking,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
-interface CustomerKhataCardProps {
+export interface CustomerKhataCardProps {
   customer: CustomerKhata;
-  onRecordPayment: (customer: CustomerKhata) => void;
-  onAddCredit?: (customer: CustomerKhata) => void;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
-  overdueDays?: number;
+  onPress: (customer: CustomerKhata) => void;
+}
+
+const AVATAR_PALETTES = [
+  { bg: '#DBEAFE', text: '#1D4ED8' },
+  { bg: '#FEF3C7', text: '#B45309' },
+  { bg: '#DCFCE7', text: '#15803D' },
+  { bg: '#FCE7F3', text: '#BE185D' },
+  { bg: '#EDE9FE', text: '#6D28D9' },
+  { bg: '#E0F2FE', text: '#0369A1' },
+];
+
+function getAvatarPalette(id: string, name: string) {
+  let hash = 0;
+  const str = (id || '') + (name || '');
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
 }
 
 export const CustomerKhataCard: React.FC<CustomerKhataCardProps> = ({
   customer,
-  onRecordPayment,
-  onAddCredit,
-  isExpanded,
-  onToggleExpand,
-  overdueDays = 0,
+  onPress,
 }) => {
-  const { settings, t, language } = useShop();
+  const { settings, language } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const rawBalance = customer.balance ?? customer.totalDebt ?? 0;
   const hasAdvance = rawBalance < 0;
   const advanceAmount = hasAdvance ? Math.abs(rawBalance) : 0;
   const isSettled = customer.totalDebt <= 0 && !hasAdvance;
-  const isOverdue = !isSettled && !hasAdvance && overdueDays >= 7;
   const isUrdu = language === 'ur';
 
-  // Ambient soft border (delicate, never harsh)
+  // Ambient soft border
   const softBorder = settings.darkMode
     ? 'rgba(255,255,255,0.07)'
-    : isOverdue
-      ? 'rgba(239, 68, 68, 0.22)'
-      : 'rgba(148, 163, 184, 0.22)';
+    : 'rgba(148, 163, 184, 0.22)';
 
   const primaryName = isUrdu && customer.nameUrdu ? customer.nameUrdu : customer.name;
   const secondaryName = isUrdu && customer.nameUrdu ? customer.name : customer.nameUrdu;
-  const avatarChar = (primaryName || customer.name || '?').trim().charAt(0).toUpperCase();
 
-  const lastTx = customer.transactions?.length
-    ? [...customer.transactions].sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-    )[0]
-    : null;
+  const avatarPalette = getAvatarPalette(customer.id, customer.name);
 
-  const lastTxLabel = () => {
-    if (!lastTx) return null;
-    const isPayment = lastTx.type === 'payment_received' || lastTx.type === 'payment';
-    const d = new Date(lastTx.date);
-    const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    if (isPayment) {
-      return `${settings.currencySymbol}${lastTx.amount.toLocaleString()} · ${dateStr}`;
-    }
-    if (lastTx.billNumber) return `#${lastTx.billNumber} · ${dateStr}`;
-    return dateStr;
-  };
+  // ── Recovery & Settlement Ratio Calculation ──
+  const totalPaid = (customer.transactions || [])
+    .filter((t) => t.type === 'payment' || t.type === 'payment_received')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const totalCredit = (customer.transactions || [])
+    .filter((t) => t.type === 'credit' || t.type === 'credit_sale')
+    .reduce((sum, t) => sum + t.amount, 0);
 
-  const sendWhatsAppReminder = () => {
-    const msgLang = settings.whatsappReminderLanguage || language;
-    const shopHeader =
-      msgLang === 'ur' && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName;
-    const customerDisplayName =
-      msgLang === 'ur' && customer.nameUrdu ? customer.nameUrdu : customer.name;
-    const formattedAmount = `${settings.currencySymbol} ${Math.max(0, customer.totalDebt).toLocaleString()}`;
+  const isZeroDebt = customer.totalDebt <= 0 && !hasAdvance;
+  const recoveryPercent = isZeroDebt
+    ? 100
+    : hasAdvance
+      ? 100
+      : totalCredit + totalPaid > 0 && totalPaid > 0
+        ? Math.min(95, Math.max(10, Math.round((totalPaid / (totalCredit + totalPaid)) * 100)))
+        : 0;
 
-    // Itemize recent credit transactions for bill transparency
-    const recentCreditTxs = (customer.transactions || [])
-      .filter((t) => t.type === 'credit' || t.type === 'credit_sale')
-      .slice(0, 3);
-
-    let breakdownUr = '';
-    let breakdownEn = '';
-
-    if (recentCreditTxs.length > 0) {
-      breakdownUr =
-        '\n\n*حالیہ ادھار بلز:*\n' +
-        recentCreditTxs
-          .map((t) => {
-            const d = new Date(t.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-            const bill = t.billNumber ? ` (بل #${t.billNumber})` : '';
-            return `• ${d}${bill}: ${settings.currencySymbol}${t.amount.toLocaleString()}`;
-          })
-          .join('\n');
-
-      breakdownEn =
-        '\n\n*Recent Credit Purchases:*\n' +
-        recentCreditTxs
-          .map((t) => {
-            const d = new Date(t.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-            const bill = t.billNumber ? ` (Bill #${t.billNumber})` : '';
-            return `• ${d}${bill}: ${settings.currencySymbol}${t.amount.toLocaleString()}`;
-          })
-          .join('\n');
-    }
-
-    const customTemplate = msgLang === 'ur'
-      ? settings.whatsappReminderCustomUr
-      : settings.whatsappReminderCustomEn;
-
-    let message = '';
-    if (customTemplate && customTemplate.trim()) {
-      const values: Record<string, string> = {
-        name: customerDisplayName,
-        amount: formattedAmount,
-        shop: shopHeader,
-        phone: settings.phone || '',
-      };
-      message = customTemplate.replace(
-        /\{(name|amount|shop|phone)\}/gi,
-        (_m, key: string) => values[key.toLowerCase()] ?? _m
-      );
-    } else {
-      message =
-        msgLang === 'ur'
-          ? `السلام علیکم ${customerDisplayName} صاحب!\n\nیہ ایک شائستہ یاد دہانی ہے کہ *${shopHeader}* پر آپ کا کل واجب الادا بقایا ادھار:\n👉 *${formattedAmount}* ہے۔${breakdownUr}\n\nبرائے مہربانی سہولت کے مطابق ادائیگی فرما دیں۔ شکریہ!\n*${settings.shopName}*\n📞 ${settings.phone}`
-          : `Dear ${customerDisplayName},\n\nGentle reminder from *${shopHeader}* regarding your pending balance:\n👉 *${formattedAmount}*${breakdownEn}\n\nPlease settle at your convenience. Thank you!\n*${settings.shopName}*\n📞 ${settings.phone}`;
-    }
-
-    openWhatsAppWithMessage(customer.phone, message);
-  };
-
-  const handlePhoneCall = () => {
-    if (!customer.phone) return;
-    const cleanPhone = customer.phone.replace(/[^0-9+]/g, '');
-    Linking.openURL(`tel:${cleanPhone}`).catch(() => { });
-  };
-
-  const formatTxDate = (dateStr: string) => {
-    try {
-      return new Date(dateStr).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  // Avatar pastel tint (soft & friendly)
-  const avatarBg = isSettled
-    ? (settings.darkMode ? 'rgba(16,185,129,0.12)' : '#ECFDF5')
-    : isOverdue
-      ? (settings.darkMode ? 'rgba(239,68,68,0.14)' : '#FEE2E2')
-      : hasAdvance
-        ? (settings.darkMode ? 'rgba(16,185,129,0.12)' : '#D1FAE5')
-        : (settings.darkMode ? 'rgba(56,189,248,0.14)' : '#E0F2FE');
-
-  const avatarColor = isSettled
-    ? theme.success
-    : isOverdue
-      ? theme.danger
-      : hasAdvance
-        ? '#059669'
-        : (settings.darkMode ? '#38BDF8' : '#0284C7');
+  const progressLabel = isZeroDebt
+    ? (isUrdu ? 'حساب صاف ✓ (100% مکمل)' : 'Settled ✓ (100% Clear)')
+    : hasAdvance
+      ? (isUrdu ? 'پیشگی رقم ✓' : 'Advance ✓')
+      : recoveryPercent > 0
+        ? (isUrdu ? `${recoveryPercent}% وصول شدہ` : `${recoveryPercent}% Recovered`)
+        : (isUrdu ? 'غیر وصول شدہ (کل ادھار)' : '0% Paid (Full Due)');
 
   const billCount = customer.transactions?.filter(
     (tx) => tx.type === 'credit_sale' || tx.type === 'credit'
   ).length || 0;
 
+  const subtitle = customer.phone
+    ? `${customer.phone}${billCount > 0 ? ` · ${billCount} ${isUrdu ? 'بلز' : 'bills'}` : ''}`
+    : billCount > 0
+      ? `${billCount} ${isUrdu ? 'بلز' : 'bills'}`
+      : (isUrdu ? 'کھاتہ فعال' : 'Active Account');
+
   return (
-    <View
-      style={[
+    <Pressable
+      onPress={() => onPress(customer)}
+      accessibilityRole="button"
+      accessibilityLabel={`${primaryName}, ${customer.totalDebt} rupees. Tap for actions.`}
+      style={({ pressed }) => [
         styles.card,
         {
           backgroundColor: theme.card,
           borderColor: softBorder,
         },
+        pressed && { opacity: 0.92, transform: [{ scale: 0.995 }] },
       ]}>
-      {/* ── Main Tap Area: Customer Summary & Balance (SadaPay Inspo Style) ── */}
-      <Pressable
-        onPress={onToggleExpand}
-        style={styles.cardHeaderArea}
-        accessibilityRole="button"
-        accessibilityLabel={`${primaryName}, ${customer.totalDebt} rupees`}>
-        {/* Soft squircle Avatar */}
-        <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
-          <Text
-            style={[
-              styles.avatarText,
-              {
-                color: avatarColor,
-                fontFamily: isUrdu && customer.nameUrdu ? Typography.urduFontFamily : undefined,
-              },
-            ]}>
-            {avatarChar}
-          </Text>
-        </View>
-
-        {/* Center: Identity & Subtitle */}
-        <View style={styles.nameBlock}>
-          <View style={styles.nameRow}>
-            <Text
-              style={[
-                styles.primaryName,
-                {
-                  color: theme.text,
-                  fontFamily: isUrdu && customer.nameUrdu ? Typography.urduFontFamily : undefined,
-                },
-              ]}
-              numberOfLines={1}>
-              {primaryName}
-            </Text>
-            {secondaryName ? (
-              <Text style={[styles.secondaryName, { color: theme.textMuted }]} numberOfLines={1}>
-                ({secondaryName})
-              </Text>
-            ) : null}
+      {/* Circular Persona Avatar */}
+      <View style={[styles.avatar, { backgroundColor: avatarPalette.bg }]}>
+        <Ionicons name="person" size={20} color={avatarPalette.text} />
+        {isSettled ? (
+          <View style={styles.avatarCheckBadge}>
+            <Ionicons name="checkmark" size={9} color="#FFFFFF" />
           </View>
-
-          <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>
-            {customer.phone || customer.address || (lastTxLabel() ? `${t('lastTxLabel')}: ${lastTxLabel()}` : (isUrdu ? 'کھاتہ فعال' : 'Active Account'))}
-          </Text>
-        </View>
-
-        {/* Right: Clean Prominent Amount & Soft Pill */}
-        <View style={styles.balanceBlock}>
-          <Text
-            style={[
-              styles.balanceAmount,
-              {
-                color: hasAdvance
-                  ? '#059669'
-                  : isSettled
-                    ? theme.textMuted
-                    : theme.danger,
-              },
-            ]}>
-            {settings.currencySymbol}
-            {hasAdvance
-              ? advanceAmount.toLocaleString()
-              : Math.max(0, customer.totalDebt).toLocaleString()}
-          </Text>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {/* Soft Capsule Pill */}
-            {hasAdvance ? (
-              <View style={[styles.capsulePill, { backgroundColor: settings.darkMode ? 'rgba(16,185,129,0.16)' : '#DCFCE7' }]}>
-                <Text style={[styles.capsulePillText, { color: '#059669' }]}>
-                  {isUrdu ? 'پیشگی رقم' : 'Advance'}
-                </Text>
-              </View>
-            ) : isOverdue ? (
-              <View style={[styles.capsulePill, { backgroundColor: settings.darkMode ? 'rgba(239,68,68,0.18)' : '#FEE2E2' }]}>
-                <Text style={[styles.capsulePillText, { color: theme.danger }]}>
-                  {overdueDays}d {t('daysOverdue')}
-                </Text>
-              </View>
-            ) : isSettled ? (
-              <View style={[styles.capsulePill, { backgroundColor: settings.darkMode ? 'rgba(255,255,255,0.06)' : '#F1F5F9' }]}>
-                <Text style={[styles.capsulePillText, { color: theme.textSecondary }]}>
-                  {t('settled')} ✓
-                </Text>
-              </View>
-            ) : (
-              <View style={[styles.capsulePill, { backgroundColor: settings.darkMode ? 'rgba(255,255,255,0.06)' : '#F1F5F9' }]}>
-                <Text style={[styles.capsulePillText, { color: theme.textSecondary }]}>
-                  {billCount} {isUrdu ? 'بلز' : 'bills'}
-                </Text>
-              </View>
-            )}
-            <Ionicons
-              name={isExpanded ? 'chevron-up' : 'chevron-down'}
-              size={14}
-              color={theme.textMuted}
-            />
-          </View>
-        </View>
-      </Pressable>
-
-      {/* ── Clear 2-Button Action Row: Red Gave (Diya) + Green Got (Liya) + WhatsApp ── */}
-      <View style={styles.actionsRow}>
-        {/* Red Action: Gave Udhaar / Diya */}
-        <Pressable
-          onPress={() => (onAddCredit ? onAddCredit(customer) : onToggleExpand())}
-          style={({ pressed }) => [
-            styles.gavePillBtn,
-            {
-              backgroundColor: settings.darkMode ? 'rgba(239, 68, 68, 0.16)' : '#FEE2E2',
-              borderColor: settings.darkMode ? 'rgba(239, 68, 68, 0.4)' : '#FECACA',
-            },
-            pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-          ]}>
-          <Ionicons name="add-circle-outline" size={16} color={theme.danger} />
-          <Text style={[styles.gavePillText, { color: theme.danger }]} numberOfLines={1}>
-            {isUrdu ? 'دیا (ادھار)' : 'Gave'}
-          </Text>
-        </Pressable>
-
-        {/* Green Action: Got Cash / Vasooli */}
-        {!isSettled ? (
-          <Pressable
-            onPress={() => onRecordPayment(customer)}
-            style={({ pressed }) => [
-              styles.vasooliPillBtn,
-              { backgroundColor: theme.primary },
-              pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-            ]}>
-            <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
-            <Text style={styles.vasooliPillText} numberOfLines={1}>
-              {isUrdu ? 'لیا (وصولی)' : 'Got Cash'}
-            </Text>
-          </Pressable>
-        ) : (
-          <View
-            style={[
-              styles.settledBanner,
-              { backgroundColor: settings.darkMode ? 'rgba(16,185,129,0.1)' : '#F0FDF4' },
-            ]}>
-            <Ionicons name="checkmark-circle" size={15} color={theme.success} />
-            <Text style={[styles.settledBannerText, { color: theme.success }]} numberOfLines={1}>
-              {isUrdu ? 'حساب صاف' : 'Clear'}
-            </Text>
-          </View>
-        )}
-
-        {/* WhatsApp Reminder (1-Tap when pending balance + phone exist) */}
-        {!isSettled && customer.phone ? (
-          <Pressable
-            onPress={sendWhatsAppReminder}
-            hitSlop={6}
-            accessibilityLabel="Send WhatsApp bill reminder"
-            style={({ pressed }) => [
-              styles.whatsappPillBtn,
-              {
-                backgroundColor: settings.darkMode ? '#064E3B' : '#DCFCE7',
-                borderColor: settings.darkMode ? '#059669' : '#86EFAC',
-              },
-              pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-            ]}>
-            <Ionicons
-              name="logo-whatsapp"
-              size={18}
-              color={settings.darkMode ? '#34D399' : '#15803D'}
-            />
-          </Pressable>
         ) : null}
       </View>
 
-      {/* ── Expanded Drawer: Quick Actions & Transaction History ── */}
-      {isExpanded ? (
-        <View
-          style={[
-            styles.expandedContainer,
-            {
-              borderTopColor: settings.darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
-            },
-          ]}>
-          {/* Secondary Actions Tray */}
-          <View style={styles.secondaryActionsRow}>
-            {/* Gave Credit (+ مال دیا) */}
-            <Pressable
-              onPress={() => (onAddCredit ? onAddCredit(customer) : null)}
-              style={({ pressed }) => [
-                styles.secondaryPillBtn,
-                {
-                  backgroundColor: settings.darkMode ? 'rgba(239, 68, 68, 0.12)' : '#FEE2E2',
-                  borderColor: settings.darkMode ? 'rgba(239, 68, 68, 0.25)' : '#FECACA',
-                },
-                pressed && { opacity: 0.85 },
-              ]}>
-              <Ionicons name="add-circle" size={14} color={theme.danger} />
-              <Text style={[styles.secondaryPillText, { color: theme.danger }]}>
-                {isUrdu ? '+ نیا ادھار / مال دیا' : '+ Gave Goods (Credit)'}
-              </Text>
-            </Pressable>
-
-            {/* Call Customer */}
-            {customer.phone ? (
-              <Pressable
-                onPress={handlePhoneCall}
-                style={({ pressed }) => [
-                  styles.secondaryPillBtn,
-                  {
-                    backgroundColor: settings.darkMode ? 'rgba(56, 189, 248, 0.12)' : '#EFF6FF',
-                    borderColor: settings.darkMode ? 'rgba(56, 189, 248, 0.25)' : '#BFDBFE',
-                  },
-                  pressed && { opacity: 0.85 },
-                ]}>
-                <Ionicons name="call" size={13} color="#2563EB" />
-                <Text style={[styles.secondaryPillText, { color: '#2563EB' }]}>
-                  {isUrdu ? 'کال کریں' : 'Call'}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {/* Transactions List */}
-          <View style={styles.historyList}>
-            <Text style={[styles.historyHeader, { color: theme.textMuted }]}>
-              {t('recentTransactions')} ({customer.transactions?.length || 0})
+      {/* Center: Identity & Visual Progress Bar */}
+      <View style={styles.nameBlock}>
+        <View style={styles.nameRow}>
+          <Text
+            style={[
+              styles.primaryName,
+              {
+                color: theme.text,
+                fontFamily: isUrdu && customer.nameUrdu ? Typography.urduFontFamily : undefined,
+              },
+            ]}
+            numberOfLines={1}>
+            {primaryName}
+          </Text>
+          {secondaryName ? (
+            <Text style={[styles.secondaryName, { color: theme.textMuted }]} numberOfLines={1}>
+              ({secondaryName})
             </Text>
+          ) : null}
+        </View>
 
-            {!customer.transactions || customer.transactions.length === 0 ? (
-              <Text style={[styles.noTxText, { color: theme.textMuted }]}>
-                {t('noTransactions')}
-              </Text>
-            ) : (
-              customer.transactions.slice(0, 6).map((tx) => {
-                const isPayment = tx.type === 'payment_received' || tx.type === 'payment';
-                return (
-                  <View
-                    key={tx.id}
-                    style={[
-                      styles.txRow,
-                      {
-                        backgroundColor: isPayment
-                          ? settings.darkMode
-                            ? 'rgba(16,185,129,0.1)'
-                            : '#F0FDF4'
-                          : settings.darkMode
-                            ? 'rgba(248,113,113,0.08)'
-                            : '#FEF2F2',
-                      },
-                    ]}>
-                    <View style={styles.txLeft}>
-                      <View
-                        style={[
-                          styles.txDot,
-                          { backgroundColor: isPayment ? theme.success : theme.danger },
-                        ]}
-                      />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text
-                          style={[
-                            styles.txTitle,
-                            { color: isPayment ? theme.success : theme.danger },
-                          ]}
-                          numberOfLines={1}>
-                          {isPayment ? t('paymentReceived') : t('creditSale')}
-                          {tx.billNumber ? ` · #${tx.billNumber}` : ''}
-                        </Text>
-                        <Text style={[styles.txMeta, { color: theme.textMuted }]} numberOfLines={1}>
-                          {formatTxDate(tx.date)}
-                          {tx.note ? ` · ${tx.note}` : ''}
-                        </Text>
-                      </View>
-                    </View>
+        <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>
+          {subtitle}
+        </Text>
 
-                    <Text
-                      style={[
-                        styles.txAmount,
-                        { color: isPayment ? theme.success : theme.danger },
-                      ]}>
-                      {isPayment ? '−' : '+'}
-                      {settings.currencySymbol}
-                      {tx.amount.toLocaleString()}
-                    </Text>
-                  </View>
-                );
-              })
-            )}
+        {/* Visual Recovery Status Bar with Clear Meaningful Label */}
+        <View style={styles.progressContainer}>
+          <View style={styles.progressHeaderRow}>
+            <Text
+              style={[
+                styles.progressLabelText,
+                {
+                  color: isZeroDebt || hasAdvance
+                    ? '#16A34A'
+                    : recoveryPercent > 0
+                      ? theme.textSecondary
+                      : '#DC2626',
+                },
+              ]}>
+              {progressLabel}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.progressBarTrack,
+              {
+                backgroundColor: settings.darkMode
+                  ? 'rgba(255,255,255,0.08)'
+                  : isZeroDebt || hasAdvance
+                    ? '#DCFCE7'
+                    : recoveryPercent > 0
+                      ? '#E2E8F0'
+                      : '#FEE2E2',
+              },
+            ]}>
+            <View
+              style={[
+                styles.progressBarFill,
+                {
+                  width: `${recoveryPercent}%`,
+                  backgroundColor: isZeroDebt || hasAdvance
+                    ? '#16A34A'
+                    : recoveryPercent > 0
+                      ? '#16A34A'
+                      : '#DC2626',
+                },
+              ]}
+            />
           </View>
         </View>
-      ) : null}
-    </View>
+      </View>
+
+      {/* Right: Clean Bold Amount & Subtle Forward Arrow */}
+      <View style={styles.balanceBlock}>
+        <Text
+          style={[
+            styles.balanceAmount,
+            {
+              color: hasAdvance
+                ? '#16A34A'
+                : isSettled
+                  ? theme.textSecondary
+                  : '#DC2626',
+            },
+          ]}>
+          {hasAdvance ? '+' : isSettled ? '' : '-'}
+          {settings.currencySymbol}
+          {hasAdvance
+            ? advanceAmount.toLocaleString()
+            : isSettled
+              ? '0'
+              : Math.max(0, customer.totalDebt).toLocaleString()}
+        </Text>
+
+        <View style={styles.chevronWrapper}>
+          <Ionicons
+            name="chevron-forward"
+            size={14}
+            color={theme.textMuted}
+          />
+        </View>
+      </View>
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: 18,
     borderCurve: 'continuous',
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    gap: 10,
-  },
-  cardHeaderArea: {
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
-  avatarText: {
-    fontSize: 18,
-    fontWeight: '800',
+  avatarCheckBadge: {
+    position: 'absolute',
+    bottom: -1,
+    right: -1,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: '#16A34A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   nameBlock: {
     flex: 1,
@@ -507,189 +264,54 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   primaryName: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 15.5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   secondaryName: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '500',
   },
   metaLine: {
     fontSize: 12,
     fontWeight: '500',
   },
-  balanceBlock: {
-    alignItems: 'flex-end',
-    gap: 4,
+  progressContainer: {
+    marginTop: 4,
+    gap: 3,
+    width: '95%',
   },
-  balanceAmount: {
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  capsulePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 999,
-  },
-  capsulePillText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-
-  // Actions Row
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 2,
-  },
-  gavePillBtn: {
-    flex: 1,
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-  },
-  gavePillText: {
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  vasooliPillBtn: {
-    flex: 1,
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-  },
-  vasooliPillText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  whatsappPillBtn: {
-    width: 42,
-    height: 40,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  expandToggleBtn: {
-    width: 38,
-    height: 40,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settledBanner: {
-    flex: 1,
-    height: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  settledBannerText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  subtleActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 38,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  subtleActionText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  // Expanded
-  expandedContainer: {
-    borderTopWidth: 1,
-    paddingTop: 12,
-    gap: 10,
-  },
-  secondaryActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  secondaryPillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  secondaryPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  historyList: {
-    gap: 6,
-    paddingTop: 2,
-  },
-  historyHeader: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  noTxText: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    paddingVertical: 4,
-  },
-  txRow: {
+  progressHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
   },
-  txLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  txDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  txTitle: {
-    fontSize: 12,
+  progressLabelText: {
+    fontSize: 10,
     fontWeight: '700',
+    letterSpacing: -0.1,
   },
-  txMeta: {
-    fontSize: 10.5,
-    fontWeight: '500',
+  progressBarTrack: {
+    height: 4.5,
+    borderRadius: 999,
+    overflow: 'hidden',
+    width: '100%',
   },
-  txAmount: {
-    fontSize: 12.5,
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  balanceBlock: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  balanceAmount: {
+    fontSize: 15.5,
     fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  chevronWrapper: {
+    marginTop: 2,
   },
 });

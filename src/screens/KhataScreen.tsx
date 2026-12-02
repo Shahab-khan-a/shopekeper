@@ -1,25 +1,22 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
-  Animated,
-  Easing,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomerKhata } from '@/types';
 import { useShop } from '@/context/ShopContext';
 import { KhataModal } from '@/components/KhataModal';
 import { CustomerKhataCard } from '@/components/CustomerKhataCard';
+import { CustomerActionSheet } from '@/components/CustomerActionSheet';
 import { CustomerModal, CustomerModalMode } from '@/components/CustomerModal';
-import { HeroActionBanner, HeroStatsCard } from '@/components/HeroStatsCard';
+import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { formatCompactPrice } from '@/utils/formatters';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 
@@ -62,7 +59,6 @@ export const KhataScreen: React.FC = () => {
     setActiveTab,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
-  const softBorder = settings.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(148,163,184,0.18)';
   const isUrdu = language === 'ur';
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,7 +67,11 @@ export const KhataScreen: React.FC = () => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customerModalMode, setCustomerModalMode] = useState<CustomerModalMode>('add_customer');
-  const [expandedCustId, setExpandedCustId] = useState<string | null>(null);
+  const [actionSheetCustomerId, setActionSheetCustomerId] = useState<string | null>(null);
+  const actionSheetCustomer = useMemo(
+    () => khata.find((c) => c.id === actionSheetCustomerId) || null,
+    [khata, actionSheetCustomerId]
+  );
 
 
 
@@ -200,57 +200,67 @@ export const KhataScreen: React.FC = () => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.khataScrollContent}>
-        {/* Index 0: Stylish Hero Ledger Card + Big Add Customer Action Card */}
+        {/* Index 0: Executive Hero Ledger Summary Card */}
         <View style={styles.topSection}>
-          <View style={styles.topCardsWrap}>
+          <View style={styles.heroCardShadowWrap}>
             <HeroStatsCard
               bgImage={require('../../assets/images/khata-card-bg.jpg')}
               isDark={settings.darkMode}
               tone="rich"
-              fallbackBg="#9F1239"
-              borderColor="rgba(253,164,175,0.34)"
-              scrimColor="rgba(76, 5, 25, 0.28)"
-              dotColor="#FDA4AF"
-              eyebrow={isUrdu ? 'ادھار کھاتہ' : 'KHATA LEDGER'}
-              eyebrowColor="#FECDD3"
-              pillText={`${khata.length} ${isUrdu ? 'گاہک' : khata.length === 1 ? 'customer' : 'customers'}`}
+              fallbackBg={settings.darkMode ? '#4C0519' : '#9F1239'}
+              borderColor={
+                settings.darkMode
+                  ? 'rgba(251, 113, 133, 0.28)'
+                  : 'rgba(190, 18, 60, 0.24)'
+              }
+              scrimColor={
+                settings.darkMode
+                  ? 'rgba(15, 23, 42, 0.42)'
+                  : 'rgba(69, 10, 26, 0.22)'
+              }
+              dotColor={totalUdhaarReceivable > 0 ? '#FDE047' : '#4ADE80'}
+              eyebrow={isUrdu ? 'کل واجب الادا ادھار' : 'UDHAAR RECEIVABLE'}
+              eyebrowColor="#FFE4E6"
+              pillText={
+                pendingCount === 0
+                  ? isUrdu
+                    ? 'تمام صاف ✓'
+                    : 'All Clear ✓'
+                  : isUrdu
+                    ? `${pendingCount} ادھار کھاتے`
+                    : `${pendingCount} ${pendingCount === 1 ? 'due account' : 'due accounts'}`
+              }
+              pillBg="rgba(15, 23, 42, 0.34)"
+              pillBorder="rgba(255, 255, 255, 0.28)"
+              pillTextColor="#FFFFFF"
               currencySymbol={settings.currencySymbol}
               currencyColor="#FECDD3"
               heroValue={totalUdhaarReceivable.toLocaleString()}
+              heroValueColor="#FFFFFF"
+              dividerColor="rgba(255, 255, 255, 0.2)"
               metrics={[
                 {
-                  label: isUrdu ? 'ادھار باقی' : 'Due',
-                  value: String(pendingCount),
-                  valueColor: pendingCount > 0 ? '#FECDD3' : '#FFFFFF',
-                },
-                {
-                  label: isUrdu ? 'صاف' : 'Settled',
-                  value: String(settledCount),
-                },
-                {
-                  label: isUrdu ? 'ماہانہ وصولی' : 'Recovered',
+                  label: isUrdu ? 'اس ماہ وصولی' : 'Received (Mo)',
                   value: `${settings.currencySymbol}${formatCompactPrice(recoveredThisMonth)}`,
-                  valueColor: '#86EFAC',
+                  valueColor: '#6EE7B7',
                 },
+                {
+                  label: isUrdu ? 'ادھار گاہک' : 'Due Accounts',
+                  value: String(pendingCount),
+                  valueColor: '#FFFFFF',
+                },
+                overdueCustomers.length > 0
+                  ? {
+                      label: isUrdu ? '7+ دن تاخیر' : 'Overdue 7d+',
+                      value: String(overdueCustomers.length),
+                      valueColor: '#FDE047',
+                    }
+                  : {
+                      label: isUrdu ? 'صاف کھاتے' : 'Settled',
+                      value: String(settledCount),
+                      valueColor: '#A7F3D0',
+                    },
               ]}
-            />
-
-            <HeroActionBanner
-              bgImage={require('../../assets/images/tile-items-dark.jpg')}
-              fallbackBg="#0369A1"
-              borderColor="rgba(56,189,248,0.38)"
-              scrimColor="rgba(3, 37, 76, 0.28)"
-              icon="person-add"
-              title={isUrdu ? 'نیا گاہک شامل کریں' : 'Add Customer'}
-              subtitle={
-                isUrdu
-                  ? 'نام اور فون نمبر سے نیا کھاتہ کھولیں'
-                  : 'Create a new udhaar customer ledger'
-              }
-              arrowBg="rgba(255,255,255,0.95)"
-              arrowColor="#0284C7"
-              onPress={handleOpenAddCustomer}
-              accessibilityLabel={isUrdu ? 'نیا گاہک شامل کریں' : 'Add Customer'}
             />
           </View>
         </View>
@@ -275,59 +285,70 @@ export const KhataScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Index 2: Simple 2-Pill Filter & Customers List */}
+        {/* Index 2: Centered Filter Tabs */}
         <View style={styles.contentWrap}>
-          <View style={styles.metricRow}>
-            <Pressable
-              onPress={() => setSelectedFilter('all')}
-              style={({ pressed }) => [
-                styles.metricCard,
-                {
-                  backgroundColor:
-                    selectedFilter === 'all'
-                      ? settings.darkMode
-                        ? 'rgba(56,189,248,0.16)'
-                        : '#EFF6FF'
-                      : theme.card,
-                  borderColor:
-                    selectedFilter === 'all'
-                      ? settings.darkMode
-                        ? '#38BDF8'
-                        : '#0284C7'
-                      : softBorder,
-                },
-                pressed && { opacity: 0.88 },
-              ]}>
-              <Text
+          <View style={[styles.tabsHeaderContainer, { borderBottomColor: settings.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }]}>
+            <View style={styles.tabsHeaderRow}>
+              <Pressable
+                onPress={() => setSelectedFilter('all')}
                 style={[
-                  styles.metricLabel,
-                  {
-                    color:
-                      selectedFilter === 'all'
-                        ? settings.darkMode
-                          ? '#38BDF8'
-                          : '#0284C7'
-                        : theme.textMuted,
-                  },
+                  styles.tabItem,
+                  selectedFilter === 'all' && styles.tabItemActive,
                 ]}>
-                {isUrdu ? `تمام گاہک (${khata.length})` : `All (${khata.length})`}
-              </Text>
-            </Pressable>
+                <Ionicons
+                  name="people"
+                  size={16}
+                  color={selectedFilter === 'all' ? '#16A34A' : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.tabItemText,
+                    { color: selectedFilter === 'all' ? '#16A34A' : theme.textSecondary },
+                    selectedFilter === 'all' && styles.tabItemTextActive,
+                  ]}>
+                  {isUrdu ? `تمام گاہک (${khata.length})` : `Customers (${khata.length})`}
+                </Text>
+              </Pressable>
 
-            <Pressable
-              onPress={() => setSelectedFilter('pending')}
-              style={({ pressed }) => [
-                styles.metricCard,
-                {
-                  backgroundColor: selectedFilter === 'pending' ? (settings.darkMode ? 'rgba(239,68,68,0.16)' : '#FEE2E2') : theme.card,
-                  borderColor: selectedFilter === 'pending' ? theme.danger : softBorder,
-                },
-                pressed && { opacity: 0.88 },
-              ]}>
-              <Text style={[styles.metricLabel, { color: selectedFilter === 'pending' ? theme.danger : theme.textMuted }]}>
-                {isUrdu ? `ادھار باقی (${pendingCount})` : `Due (${pendingCount})`}
+              <Pressable
+                onPress={() => setSelectedFilter('pending')}
+                style={[
+                  styles.tabItem,
+                  selectedFilter === 'pending' && styles.tabItemActive,
+                ]}>
+                <Ionicons
+                  name="alert-circle"
+                  size={16}
+                  color={selectedFilter === 'pending' ? '#DC2626' : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.tabItemText,
+                    { color: selectedFilter === 'pending' ? '#DC2626' : theme.textSecondary },
+                    selectedFilter === 'pending' && styles.tabItemTextActive,
+                  ]}>
+                  {isUrdu ? `ادھار والے (${pendingCount})` : `Due Accounts (${pendingCount})`}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Subheader: "Customers" section header with "Res All" reset link */}
+          <View style={styles.subHeaderBar}>
+            <Text style={[styles.subHeaderTitle, { color: theme.text }]}>
+              {isUrdu ? 'گاہکوں کی فہرست' : 'Customers'}
+            </Text>
+            {selectedFilter !== 'all' || searchQuery ? (
+              <Pressable onPress={() => { setSelectedFilter('all'); setSearchQuery(''); }}>
+                <Text style={styles.resetAllLink}>
+                  {isUrdu ? 'تمام دکھائیں' : 'Res All'}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.resetAllLink, { color: theme.textSecondary }]}>
+                {filteredCustomers.length} {isUrdu ? 'کل' : 'Total'}
               </Text>
-            </Pressable>
+            )}
           </View>
 
           {filteredCustomers.length === 0 ? (
@@ -360,25 +381,35 @@ export const KhataScreen: React.FC = () => {
                 <CustomerKhataCard
                   key={customer.id}
                   customer={customer}
-                  isExpanded={expandedCustId === customer.id}
-                  onToggleExpand={() =>
-                    setExpandedCustId((prev) =>
-                      prev === customer.id ? null : customer.id
-                    )
-                  }
-                  onRecordPayment={handleRecordPayment}
-                  onAddCredit={handleOpenAddCredit}
-                  overdueDays={
-                    isOverdueCustomer(customer)
-                      ? daysSince(getLastActivityDate(customer))
-                      : 0
-                  }
+                  onPress={(c) => setActionSheetCustomerId(c.id)}
                 />
               ))}
             </View>
           )}
         </View>
       </ScrollView>
+
+      {/* ── Floating Add Customer Button (Matching Reference Design) ── */}
+      <Pressable
+        onPress={handleOpenAddCustomer}
+        accessibilityRole="button"
+        accessibilityLabel={isUrdu ? 'نیا گاہک شامل کریں' : 'Add Customer'}
+        style={({ pressed }) => [
+          styles.floatingAddCustomerBtn,
+          pressed && { transform: [{ scale: 0.95 }] },
+        ]}>
+        <Ionicons name="add" size={18} color="#FFFFFF" />
+        <Text style={styles.floatingAddCustomerText}>
+          {isUrdu ? 'نیا گاہک' : 'Add Customer'}
+        </Text>
+      </Pressable>
+
+      {/* ── Customer Detail & Quick Actions Bottom Sheet ── */}
+      <CustomerActionSheet
+        visible={actionSheetCustomer !== null}
+        customer={actionSheetCustomer}
+        onClose={() => setActionSheetCustomerId(null)}
+      />
 
       <KhataModal
         customer={selectedCustomer}
@@ -416,19 +447,19 @@ const styles = StyleSheet.create({
   },
   khataScrollContent: {
     flexGrow: 1,
-    paddingBottom: Spacing.xl,
+    paddingBottom: 96,
   },
   topSection: {
     paddingHorizontal: Spacing.lg,
     paddingTop: 8,
-    paddingBottom: 4,
+    paddingBottom: 6,
     maxWidth: 720,
     marginHorizontal: 'auto',
     width: '100%',
-    gap: 10,
   },
-  topCardsWrap: {
-    gap: 10,
+  heroCardShadowWrap: {
+    borderRadius: 22,
+    ...Shadows.md,
   },
   stickySearchWrap: {
     width: '100%',
@@ -442,113 +473,61 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     marginHorizontal: 'auto',
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  screenTitleText: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  countText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 10,
-  },
-  heroCard: {
-    flex: 1.6,
-    borderRadius: 18,
-    borderCurve: 'continuous',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    justifyContent: 'space-between',
-    minHeight: 108,
-    gap: 4,
-  },
-  heroLabel: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  heroAmount: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
-  heroSub: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  addCustomerCard: {
-    flex: 1,
-    borderRadius: 18,
-    borderCurve: 'continuous',
-    padding: 12,
-    justifyContent: 'space-between',
-    minHeight: 108,
-    gap: 8,
-  },
-  addCustomerIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  tabsHeaderContainer: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    borderBottomWidth: 1,
+    marginBottom: 8,
   },
-  addCustomerTextWrap: {
-    gap: 2,
+  tabsHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
   },
-  addCustomerTitle: {
-    color: '#FFFFFF',
+  tabItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'transparent',
+  },
+  tabItemActive: {
+    borderBottomColor: '#16A34A',
+  },
+  tabItemText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  tabItemTextActive: {
+    fontWeight: '800',
+  },
+  subHeaderBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 2,
+    marginBottom: 6,
+  },
+  subHeaderTitle: {
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
-  addCustomerSub: {
-    color: 'rgba(255, 255, 255, 0.82)',
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  metricRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  metricCard: {
-    flex: 1,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  metricLabel: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  metricValue: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-    fontVariant: ['tabular-nums'],
+  resetAllLink: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#16A34A',
   },
   contentWrap: {
     flex: 1,
     paddingHorizontal: Spacing.lg,
-    paddingTop: 8,
+    paddingTop: 4,
     maxWidth: 720,
     marginHorizontal: 'auto',
     width: '100%',
@@ -559,5 +538,26 @@ const styles = StyleSheet.create({
   customersList: {
     gap: 10,
     paddingBottom: 28,
+  },
+  floatingAddCustomerBtn: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#16A34A',
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    ...Shadows.md,
+    elevation: 6,
+    zIndex: 99,
+  },
+  floatingAddCustomerText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+    letterSpacing: 0.1,
   },
 });

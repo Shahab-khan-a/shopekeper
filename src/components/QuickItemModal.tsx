@@ -355,6 +355,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                               ]}>
                               <ProductImage
                                 uri={p.imageUri || p.image}
+                                productId={p.id}
                                 style={styles.itemThumbImg}
                                 fallbackIcon={
                                   <Ionicons

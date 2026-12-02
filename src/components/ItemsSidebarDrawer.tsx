@@ -583,7 +583,8 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                       onPress={() => onAddProduct(prod)}
                       style={styles.gridThumbBox}>
                       <ProductImage
-                        uri={prod.image}
+                        uri={prod.image || prod.imageUri}
+                        productId={prod.id}
                         iconName={productIconFor(prod.name, prod.category)}
                         style={styles.gridThumb}
                       />

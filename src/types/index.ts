@@ -177,6 +177,7 @@ export interface CompleteSaleInput {
   customerId?: string;
   tenderedCash?: number;
   notes?: string;
+  createdAt?: number;
 }
 
 export interface SaleResult {

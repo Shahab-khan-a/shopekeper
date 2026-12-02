@@ -121,10 +121,10 @@ export default function App() {
     // 1. Initial Local Database Loading Splash (only waits for local SQLite/IndexedDB, <100ms)
     if (!isLoaded) {
       return (
-        <SafeAreaView style={[styles.loadingContainer, { backgroundColor: theme.surface }]}>
+        <SafeAreaView style={[styles.loadingContainer, { backgroundColor: '#FFFFFF' }]}>
           <StatusBar
-            barStyle={settings.darkMode ? 'light-content' : 'dark-content'}
-            backgroundColor={theme.surface}
+            barStyle="dark-content"
+            backgroundColor="#FFFFFF"
           />
           <View style={styles.loadingLogoOuter}>
             <Image
@@ -133,9 +133,9 @@ export default function App() {
               resizeMode="contain"
             />
           </View>
-          <Text style={[styles.loadingTitle, { color: theme.text }]}>DigiShop</Text>
-          <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 20 }} />
-          <Text style={[styles.loadingSub, { color: theme.textMuted }]}>
+          <Text style={[styles.loadingTitle, { color: '#0F172A' }]}>Offline POS Cash Register</Text>
+          <ActivityIndicator size="large" color="#059669" style={{ marginTop: 20 }} />
+          <Text style={[styles.loadingSub, { color: '#64748B' }]}>
             Loading your store...
           </Text>
         </SafeAreaView>
@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   loadingLogoOuter: {
-    width: 88,
-    height: 88,
+    width: 92,
+    height: 92,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     ...Shadows.md,
   },
   loadingLogoImg: {
-    width: 86,
-    height: 86,
+    width: 90,
+    height: 90,
     borderRadius: 20,
   },
   loadingTitle: {

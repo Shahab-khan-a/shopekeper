@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Account and Data Deletion Request - DigiShop</title>
+  <title>Account and Data Deletion Request - Offline POS Cash Register</title>
+  <link rel="icon" type="image/png" href="./play-store-icon-512.png">
   <style>
     :root { --primary: #EF4444; --primary-hover: #DC2626; --text: #1E293B; --text-muted: #64748B; --bg: #F8FAFC; --card-bg: #FFFFFF; --border: #E2E8F0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; line-height: 1.6; color: var(--text); background-color: var(--bg); margin: 0; padding: 24px; }
     .container { max-width: 720px; margin: 0 auto; background: var(--card-bg); padding: 40px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid var(--border); }
-    h1 { color: var(--primary); font-size: 26px; margin-top: 0; }
-    .badge { display: inline-block; background: #FEE2E2; color: #991B1B; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }
+    .app-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .app-icon { width: 64px; height: 64px; border-radius: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    h1 { color: var(--primary); font-size: 26px; margin: 0; }
+    .badge { display: inline-block; background: #FEE2E2; color: #991B1B; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 20px; border: 1px solid #FECACA; }
     .alert-box { background: #FFF7ED; border-left: 4px solid #F97316; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0; font-size: 14px; }
     .steps-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 20px 0; }
     h2 { font-size: 18px; color: #0F172A; margin-top: 24px; }
@@ -26,15 +29,22 @@
 </head>
 <body>
   <div class="container">
-    <h1>Account &amp; Data Deletion Request</h1>
-    <div class="badge">App: DigiShop (com.techflowstudio.shopkeeper)</div>
-    <p>In compliance with Google Play's User Data &amp; Account Deletion Policy, DigiShop provides full transparency and easy mechanisms for users to request the permanent deletion of their account and all associated personal and business data.</p>
+    <div class="app-header">
+      <img src="./play-store-icon-512.png" alt="App Icon" class="app-icon">
+      <div>
+        <h1>Account &amp; Data Deletion Request</h1>
+        <div style="color: var(--text-muted); font-size: 14px;">Offline POS Cash Register (com.techflowstudio.shopkeeper)</div>
+      </div>
+    </div>
+    <div class="badge">App: Offline POS Cash Register (com.techflowstudio.shopkeeper)</div>
+    <p>In compliance with Google Play's User Data &amp; Account Deletion Policy, <strong>Offline POS Cash Register</strong> provides full transparency and easy mechanisms for users to request the permanent deletion of their account and all associated personal and business data.</p>
     <div class="alert-box"><strong>Warning:</strong> Account deletion is irreversible. Once deleted, all cloud records including your product catalog, sales invoices, and customer credit ledger (Khata) will be permanently purged.</div>
+    
     <h2>Option 1: In-App Immediate Deletion (Recommended)</h2>
     <div class="steps-card">
       <p>If you currently have the app installed on your Android device:</p>
       <ol>
-        <li>Open the <strong>DigiShop</strong> app.</li>
+        <li>Open the <strong>Offline POS Cash Register</strong> app.</li>
         <li>Tap the <strong>Settings</strong> gear icon in the top-right corner of the Home screen, then switch to the <strong>Preferences</strong> tab.</li>
         <li>Scroll to the <strong>Cloud Sync &amp; Storage</strong> section.</li>
         <li>Tap <strong>Delete Account &amp; Cloud Data</strong>.</li>
@@ -42,6 +52,7 @@
       </ol>
       <p><em>When deletion succeeds, your Firebase Auth account and Firestore shop data are removed immediately. Google Drive backups already in your personal Drive are not removed by the app.</em></p>
     </div>
+
     <h2>Option 2: Web Deletion Request (If App is Uninstalled)</h2>
     <p>If you uninstalled the application or cannot access your device, submit your registered Google email address below. This opens an email to our support team (it is a request, not an automated instant purge). We process confirmed requests within about 48 hours.</p>
     <form onsubmit="handleRequest(event)">
@@ -56,6 +67,7 @@
       <button type="submit" id="submitBtn">Submit Deletion Request</button>
     </form>
     <div id="statusMessage" style="display:none; margin-top: 16px; padding: 12px; background: #DCFCE7; color: #166534; border-radius: 8px; font-weight: 500;">Your email draft to support has been opened. After we receive and confirm your request, we will purge your Firebase Auth and Firestore shop data within about 48 hours and reply to your email.</div>
+
     <h2>What Data Will Be Deleted:</h2>
     <ul>
       <li><strong>User Authentication Profile:</strong> Google account ID, email, name, and Firebase Auth records.</li>
@@ -64,11 +76,14 @@
       <li><strong>Khata &amp; Ledger:</strong> All customer names, phone numbers, and credit balances.</li>
       <li><strong>Google Drive Integration:</strong> On in-app deletion the app revokes its Google Drive OAuth access and clears the local Drive session. Files previously saved to your personal Google Drive remain in <em>your</em> Drive — the app does not delete those files. You can manage or delete them yourself in Google Drive.</li>
     </ul>
+
     <h2>Data Retention Timeline:</h2>
     <p>On a successful in-app deletion, Firestore and Firebase Authentication data are removed from our systems immediately. Web requests (Option 2) are processed manually from email within about 48 hours after we receive them. Google Drive files you already own stay in your Drive until you delete them.</p>
+
     <h2>Need Assistance?</h2>
-    <p>Contact our support team directly at <a href="mailto:techflow0500@gmail.com?subject=DigiShop%20Account%20Deletion%20Request">techflow0500@gmail.com</a>.</p>
-    <div class="footer"><a href="privacy-policy.html">Privacy Policy</a> &bull; &copy; 2026 DigiShop. All rights reserved.</div>
+    <p>Contact our support team directly at <a href="mailto:techflow0500@gmail.com?subject=Offline%20POS%20Cash%20Register%20Account%20Deletion%20Request">techflow0500@gmail.com</a>.</p>
+
+    <div class="footer"><a href="index.html">Compliance Home</a> &bull; <a href="privacy-policy.html">Privacy Policy</a> &bull; <a href="terms.html">Terms of Service</a> &bull; &copy; 2026 TechFlow Studio. All rights reserved.</div>
   </div>
   <script>
     function handleRequest(e) {
@@ -80,7 +95,7 @@
       setTimeout(function () {
         document.getElementById('statusMessage').style.display = 'block';
         btn.innerText = 'Request Submitted';
-        window.location.href = 'mailto:techflow0500@gmail.com?subject=Account%20Deletion%20Request%20(' + encodeURIComponent(email) + ')&body=Please%20delete%20all%20data%20associated%20with%20account:%20' + encodeURIComponent(email);
+        window.location.href = 'mailto:techflow0500@gmail.com?subject=Account%20Deletion%20Request%20-%20Offline%20POS%20Cash%20Register%20(' + encodeURIComponent(email) + ')&body=Please%20delete%20all%20data%20associated%20with%20account:%20' + encodeURIComponent(email);
       }, 600);
     }
   </script>
