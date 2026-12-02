@@ -1,4 +1,4 @@
-# The Keeper — Complete Emotion Plan
+# ClipX — Complete Emotion Plan
 ### Every page · every action · one living character
 
 **Who he is:** a friendly receipt character — white receipt body, torn zigzag bottom edge, a green-and-white striped shop awning for hair, small arms, big kind eyes, "Rs." printed on his belly. He is the shop's own paper, alive. One character everywhere, so the whole app feels like one place with one friend in it.
@@ -97,7 +97,7 @@
 ---
 
 ## Production order
-1. **Master character image** in Flow — one perfect Keeper, approved by the user. Everything else is generated *from* this image so he never changes face.
+1. **Master character image** in Flow — one perfect ClipX, approved by the user. Everything else is generated *from* this image so he never changes face.
 2. **12 mood clips** from the master image (image-to-video), one emotion each, clean background.
 3. **Still pose set** exported from the clips for cheap spots (toasts, rows).
 4. **Integration:** an event→clip map in the app (bill_saved_cash → happy, bill_saved_udhaar → nod, …), preloaded, silent, loops only where idle.
