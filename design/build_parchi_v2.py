@@ -69,7 +69,7 @@ def parchi_v2(d, cx, top, w=252, eyes="open", mouth="smile", armL=(48, 12), armR
         d.ellipse([cx - r, cy2 - r, cx + r, cy2 + r], fill=GOLD, outline=GOLDD, width=max(2, int(3 * u)))
         d.text((cx, cy2), "Rs", font=F(B, int(20 * u)), fill=(58, 39, 3), anchor="mm")
     elif prop == "zzz":
-        for dx, dy, sz in ((118, -4, 20), (138, -30, 26), (164, -62, 34)):
+        for dx, dy, sz in ((148, -4, 20), (168, -30, 26), (194, -62, 34)):
             d.text((cx + int(dx * u), top + int(dy * u)), "Z", font=F(B, int(sz * u)), fill=EM, anchor="mm")
 
 MOODS = {
