@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { View, StyleSheet, StatusBar, ActivityIndicator, Text, Image, Platform, BackHandler } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, StatusBar, ActivityIndicator, Text, Image, Platform, BackHandler, Animated } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShop } from '@/context/ShopContext';
 import { ShopHeader } from '@/components/ShopHeader';
@@ -13,6 +14,7 @@ import { ProductsScreen } from '@/screens/ProductsScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
+import { OnboardingScreen, ONBOARDING_FLAG } from '@/screens/OnboardingScreen';
 import { Colors, Shadows } from '@/constants/theme';
 import { AlertModal } from '@/components/ui';
 
@@ -37,6 +39,29 @@ export default function App() {
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
+
+  // First-run onboarding (redesign): null = still checking the flag.
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [justOnboarded, setJustOnboarded] = useState(false);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    AsyncStorage.getItem(ONBOARDING_FLAG)
+      .then((v) => setOnboarded(v === '1'))
+      .catch(() => setOnboarded(true)); // never trap a user behind a storage error
+  }, []);
+
+  // "Setup complete" toast on the first Home landing after onboarding.
+  useEffect(() => {
+    if (!justOnboarded) return;
+    Animated.timing(toastOpacity, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+    const timer = setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 350, useNativeDriver: true }).start(() =>
+        setJustOnboarded(false)
+      );
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [justOnboarded, toastOpacity]);
 
   // Global Android Hardware Back Button Stack Management
   useEffect(() => {
@@ -119,7 +144,7 @@ export default function App() {
 
   const renderContent = () => {
     // 1. Initial Local Database Loading Splash (only waits for local SQLite/IndexedDB, <100ms)
-    if (!isLoaded) {
+    if (!isLoaded || onboarded === null) {
       return (
         <SafeAreaView style={[styles.loadingContainer, { backgroundColor: '#FFFFFF' }]}>
           <StatusBar
@@ -139,6 +164,21 @@ export default function App() {
             Loading your store...
           </Text>
         </SafeAreaView>
+      );
+    }
+
+    // 1b. First run: onboarding (Welcome → Your Shop → Your Way In) ends at Home.
+    if (!onboarded) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#F7F4EC' }}>
+          <StatusBar barStyle="dark-content" backgroundColor="#F7F4EC" />
+          <OnboardingScreen
+            onDone={() => {
+              setOnboarded(true);
+              setJustOnboarded(true);
+            }}
+          />
+        </View>
       );
     }
 
@@ -191,6 +231,13 @@ export default function App() {
             visible={isEditShopOpen}
             onClose={() => setIsEditShopOpen(false)}
           />
+
+          {/* One-time toast: onboarding finished, landed on Home */}
+          {justOnboarded && (
+            <Animated.View pointerEvents="none" style={[styles.setupToast, { opacity: toastOpacity }]}>
+              <Text style={styles.setupToastText}>✓  Setup complete — dukaan tayyar hai</Text>
+            </Animated.View>
+          )}
         </View>
       </SafeAreaView>
     );
@@ -263,5 +310,21 @@ const styles = StyleSheet.create({
   screenWrapper: {
     flex: 1,
     overflow: 'hidden',
+  },
+  setupToast: {
+    position: 'absolute',
+    top: 14,
+    alignSelf: 'center',
+    backgroundColor: '#065F46',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    ...Shadows.md,
+    zIndex: 50,
+  },
+  setupToastText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
