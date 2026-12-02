@@ -14,7 +14,8 @@ import { ProductsScreen } from '@/screens/ProductsScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
-import { OnboardingScreen, ONBOARDING_FLAG } from '@/screens/OnboardingScreen';
+import { OnboardingScreen } from '@/screens/OnboardingScreen';
+import { ONBOARDING_FLAG, subscribeOnboardingRestart } from '@/utils/onboardingGate';
 import { Colors, Shadows } from '@/constants/theme';
 import { AlertModal } from '@/components/ui';
 
@@ -49,6 +50,14 @@ export default function App() {
     AsyncStorage.getItem(ONBOARDING_FLAG)
       .then((v) => setOnboarded(v === '1'))
       .catch(() => setOnboarded(true)); // never trap a user behind a storage error
+  }, []);
+
+  // Home screen's "Restart Setup" button reopens onboarding through the gate.
+  useEffect(() => {
+    return subscribeOnboardingRestart(() => {
+      setJustOnboarded(false);
+      setOnboarded(false);
+    });
   }, []);
 
   // "Setup complete" toast on the first Home landing after onboarding.
@@ -235,7 +244,9 @@ export default function App() {
           {/* One-time toast: onboarding finished, landed on Home */}
           {justOnboarded && (
             <Animated.View pointerEvents="none" style={[styles.setupToast, { opacity: toastOpacity }]}>
-              <Text style={styles.setupToastText}>✓  Setup complete — dukaan tayyar hai</Text>
+              <Text style={styles.setupToastText}>
+                {settings.language === 'ur' ? '✓  سیٹ اپ مکمل — دکان تیار ہے' : '✓  Setup complete — dukaan tayyar hai'}
+              </Text>
             </Animated.View>
           )}
         </View>

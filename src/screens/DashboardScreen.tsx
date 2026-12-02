@@ -23,6 +23,8 @@ import {
 import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { SalesChart } from '@/components/SalesChart';
 import { HomeSpotlightGuide } from '@/components/HomeSpotlightGuide';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ONBOARDING_FLAG, requestOnboardingRestart } from '@/utils/onboardingGate';
 
 interface QuickTileConfig {
   id: string;
@@ -277,6 +279,27 @@ export const DashboardScreen: React.FC = () => {
       setActiveTab,
     ]
   );
+
+  const handleRestartSetup = () => {
+    showAlert({
+      type: 'warning',
+      title: isUrdu ? 'سیٹ اپ دوبارہ؟' : 'Restart Setup?',
+      message: isUrdu
+        ? 'آن بورڈنگ دوبارہ کھل جائے گی۔ آپ کا موجودہ ڈیٹا محفوظ رہے گا — لیکن اگر آپ ڈیمو منتخب کرتے ہیں تو ڈیمو ڈیٹا لوڈ ہو جائے گا۔'
+        : 'Onboarding will open again. Your current data stays safe — unless you pick the demo, which loads demo data.',
+      buttons: [
+        { text: isUrdu ? 'رہنے دیں' : 'Cancel', style: 'cancel' },
+        {
+          text: isUrdu ? 'دوبارہ سیٹ اپ' : 'Restart Setup',
+          style: 'primary',
+          onPress: async () => {
+            await AsyncStorage.removeItem(ONBOARDING_FLAG).catch(() => {});
+            requestOnboardingRestart();
+          },
+        },
+      ],
+    });
+  };
 
   return (
     <View
@@ -639,6 +662,24 @@ export const DashboardScreen: React.FC = () => {
             }
           }}
         />
+
+        {/* 6. Restart first-run setup (reopens onboarding via the gate) */}
+        <Pressable
+          onPress={handleRestartSetup}
+          style={[styles.restartSetupBtn, { backgroundColor: theme.card, borderColor: softBorder }]}>
+          <Ionicons name="refresh-circle-outline" size={24} color={theme.success} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.restartSetupTitle, { color: theme.text }]}>
+              {isUrdu ? 'سیٹ اپ دوبارہ چلائیں' : 'Restart Setup'}
+            </Text>
+            <Text style={[styles.restartSetupSub, { color: theme.textMuted }]}>
+              {isUrdu
+                ? 'آن بورڈنگ دوبارہ کھولیں — زبان، دکان کا نام اور ڈیٹا کا انتخاب'
+                : 'Reopen onboarding — language, shop name and data choice'}
+            </Text>
+          </View>
+          <Ionicons name={isUrdu ? 'chevron-back' : 'chevron-forward'} size={18} color={theme.textMuted} />
+        </Pressable>
       </ScrollView>
 
       {/* Profit & Stock Reports Modal */}
@@ -800,6 +841,24 @@ export const DashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  restartSetupBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginTop: 14,
+  },
+  restartSetupTitle: {
+    fontSize: 15.5,
+    fontWeight: '700',
+  },
+  restartSetupSub: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
   root: {
     flex: 1,
   },
