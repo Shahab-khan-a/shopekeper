@@ -10,6 +10,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 B = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
 R = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 def F(p, s): return ImageFont.truetype(p, s)
+DJB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 W, H = 540, 1120
 PAPER = (247, 244, 236); INK = (18, 33, 27); MUT = (92, 114, 104)
 EM = (5, 150, 105); EMD = (4, 54, 42); EMM = (6, 95, 70)
@@ -75,7 +76,8 @@ rr(d, [118, 716, 268, 772], 28, outline=INK, width=2)
 txt(d, 193, 744, "English", F(B, 21), INK, anchor="mm")
 rr(d, [282, 716, 422, 772], 28, fill=INK)
 txt(d, 352, 744, "Roman Urdu", F(B, 21), WHITE, anchor="mm")
-big_button(d, 830, "Shuru Karein  →")
+big_button(d, 830, "Shuru Karein")
+txt(d, 386, 867, "\u2192", F(DJB, 24), WHITE, anchor="mm")
 txt(d, W // 2, 936, "No sign-up. Pehle dukaan, account baad mein.", F(R, 19), MUT, anchor="ma")
 im.convert("RGB").save(OUT / "frame1_onboard_welcome.png")
 
@@ -99,7 +101,8 @@ for label, on in chips:
     cx += wch + 14
 txt(d, 28, 680, "Ye naam har receipt par chhapega —", F(R, 20), MUT)
 txt(d, 28, 710, "aur har subah app aap ko isi naam se bulayega.", F(R, 20), MUT)
-big_button(d, 800, "Aage  →")
+big_button(d, 800, "Aage")
+txt(d, 316, 837, "\u2192", F(DJB, 24), WHITE, anchor="mm")
 txt(d, W // 2, 906, "Har cheez baad mein badal sakte hain.", F(R, 19), MUT, anchor="ma")
 im.convert("RGB").save(OUT / "frame2_onboard_shop.png")
 
@@ -107,20 +110,22 @@ im.convert("RGB").save(OUT / "frame2_onboard_shop.png")
 im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im, "RGBA")
 header(d, "STEP 2 OF 3", "Pehle items add karein")
 txt(d, 28, 190, "Tap karein — aam dukaan ke items tayyar hain.", F(R, 20), MUT)
-items = [("🍚", "Basmati Rice", "Rs. 850", True), ("🍬", "Sugar 5kg", "Rs. 920", True), ("🥛", "Milk 1L", "Rs. 220", True),
-         ("🫖", "Tapal Tea", "Rs. 550", True), ("🧴", "Lux Soap", "Rs. 180", False), ("🍪", "Biscuits", "Rs. 120", True)]
-for i, (emo, name, price, on) in enumerate(items):
+items = [("B", (254, 243, 199), "Basmati Rice", "Rs. 850", True), ("S", (254, 226, 226), "Sugar 5kg", "Rs. 920", True), ("M", (224, 242, 254), "Milk 1L", "Rs. 220", True),
+         ("T", (220, 252, 231), "Tapal Tea", "Rs. 550", True), ("L", (252, 231, 243), "Lux Soap", "Rs. 180", False), ("B", (254, 243, 199), "Biscuits", "Rs. 120", True)]
+for i, (mono, tilec, name, price, on) in enumerate(items):
     gx, gy = 28 + (i % 3) * 168, 244 + (i // 3) * 196
     rr(d, [gx, gy, gx + 152, gy + 178], 16, fill=WHITE, outline=EM if on else CARDL, width=3 if on else 2)
-    txt(d, gx + 76, gy + 44, emo, F(R, 44), INK, anchor="mm")
+    rr(d, [gx + 34, gy + 14, gx + 118, gy + 78], 12, fill=tilec)
+    txt(d, gx + 76, gy + 46, mono, F(B, 34), INK, anchor="mm")
     txt(d, gx + 76, gy + 102, name, F(B, 18), INK, anchor="ma")
     txt(d, gx + 76, gy + 132, price, F(B, 18), EM, anchor="ma")
     if on:
         d.ellipse([gx + 118, gy + 10, gx + 144, gy + 36], fill=EM)
-        txt(d, gx + 131, gy + 23, "✓", F(B, 17), WHITE, anchor="mm")
+        txt(d, gx + 131, gy + 23, "\u2713", F(DJB, 15), WHITE, anchor="mm")
 rr(d, [138, 660, 402, 716], 28, fill=INK)
-txt(d, 270, 688, "5 items added  ✓", F(B, 21), WHITE, anchor="mm")
-big_button(d, 770, "Pehla bill banayein  →")
+txt(d, 270, 688, "5 items added", F(B, 21), WHITE, anchor="mm")
+big_button(d, 770, "Pehla bill banayein")
+txt(d, 424, 807, "\u2192", F(DJB, 24), WHITE, anchor="mm")
 txt(d, W // 2, 880, "Skip — demo items se shuru karein", F(B, 20), MUT, anchor="ma")
 im.convert("RGB").save(OUT / "frame3_onboard_items.png")
 
@@ -128,17 +133,18 @@ im.convert("RGB").save(OUT / "frame3_onboard_items.png")
 im = grad(W, H, EMD, EMM); d = ImageDraw.Draw(im, "RGBA")
 d.ellipse([W // 2 - 84, 150, W // 2 + 84, 318], outline=GOLD, width=5)
 d.ellipse([W // 2 - 70, 164, W // 2 + 70, 304], fill=(255, 255, 255, 26))
-txt(d, W // 2, 234, "✓", F(B, 74), MINT, anchor="mm")
+txt(d, W // 2, 234, "\u2713", F(DJB, 70), MINT, anchor="mm")
 txt(d, W // 2, 356, "Pehli Bohani!", F(B, 42), GOLD, anchor="ma")
 txt(d, W // 2, 424, "Rs. 450", F(B, 56), WHITE, anchor="ma")
 txt(d, W // 2, 500, "Aap ka pehla bill mukammal.", F(R, 23), PAPER_DIM, anchor="ma")
 txt(d, W // 2, 566, "Spoken aloud: 'Chaar sau pachaas rupay'", F(B, 20), GOLD, anchor="ma")
-rr(d, [40, 640, W - 40, 800], 18, fill=(255, 255, 255, 24), outline=(255, 255, 255, 70))
+ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle([40, 640, W - 40, 800], 18, fill=(255, 255, 255, 26), outline=(255, 255, 255, 90), width=2); im.alpha_composite(ov); d = ImageDraw.Draw(im, "RGBA")
 txt(d, W // 2, 668, "Account? Abhi nahi.", F(B, 25), WHITE, anchor="ma")
 txt(d, W // 2, 712, "Pehle dukaan chalti hai. Backup baad mein,", F(R, 21), PAPER_DIM, anchor="ma")
 txt(d, W // 2, 742, "ek tap mein, jab aap chahein.", F(R, 21), PAPER_DIM, anchor="ma")
 rr(d, [28, 856, W - 28, 930], 18, fill=GOLD)
-txt(d, W // 2, 893, "Dukaan Khol Dein  →", F(B, 24), (58, 39, 3), anchor="mm")
+txt(d, W // 2, 893, "Dukaan Khol Dein", F(B, 24), (58, 39, 3), anchor="mm")
+txt(d, 428, 893, "\u2192", F(DJB, 24), (58, 39, 3), anchor="mm")
 im.convert("RGB").save(OUT / "frame4_first_bill.png")
 
 # ---------- FRAME 5 · morning dashboard ----------
@@ -146,23 +152,25 @@ im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im, "RGBA")
 txt(d, 28, 44, "Assalam-o-Alaikum,", F(R, 22), MUT)
 txt(d, 28, 74, "Ahmed Bhai", F(B, 32), INK)
 txt(d, 28, 118, "Khan General Store", F(R, 21), MUT)
-hero = grad(W - 56, 300, EMD, EMM); im.paste(hero, (28, 168), hero)
+hero = grad(W - 56, 300, EMD, EMM)
+mask = Image.new("L", hero.size, 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, hero.size[0], hero.size[1]], 20, fill=255)
+im.paste(hero, (28, 168), mask)
 d = ImageDraw.Draw(im, "RGBA")
-rr(d, [28, 168, W - 28, 468], 20, outline=(0, 0, 0, 0))
 txt(d, 52, 192, "TODAY'S SALES", F(B, 19), (167, 243, 208))
 txt(d, 52, 222, "Rs. 7,710", F(B, 54), WHITE)
 txt(d, 52, 300, "Profit Rs. 800", F(R, 22), PAPER_DIM)
 txt(d, W - 52, 300, "38 bills", F(R, 22), PAPER_DIM, anchor="ra")
-rr(d, [52, 356, W - 52, 380], 12, fill=(255, 255, 255, 60))
+rr(d, [52, 356, W - 52, 380], 12, fill=(14, 116, 84))
 rr(d, [52, 356, 52 + int((W - 104) * 0.64), 380], 12, fill=GOLD)
 txt(d, 52, 396, "64% of your Rs. 12,000 day goal — shabash!", F(R, 20), PAPER_DIM)
-rr(d, [28, 492, 262, 548], 28, fill=CREAM)
-txt(d, 145, 520, "☀ Pehli Bohani done", F(B, 19), BROWN, anchor="mm")
-qa = [("🧾", "New Bill"), ("📖", "Khata"), ("📦", "Stock")]
+rr(d, [28, 492, 302, 548], 28, fill=CREAM)
+d.ellipse([50, 511, 64, 525], fill=GOLDD)
+txt(d, 176, 520, "Pehli Bohani done", F(B, 19), BROWN, anchor="mm")
+qa = [("+", "New Bill"), ("=", "Khata"), ("#", "Stock")]
 for i, (emo, lab) in enumerate(qa):
     gx = 28 + i * 168
     rr(d, [gx, 576, gx + 152, 692], 16, fill=WHITE, outline=CARDL, width=2)
-    txt(d, gx + 76, 616, emo, F(R, 36), INK, anchor="mm")
+    txt(d, gx + 76, 614, emo, F(DJB, 30), EM, anchor="mm")
     txt(d, gx + 76, 662, lab, F(B, 19), INK, anchor="ma")
 rr(d, [28, 724, W - 28, 830], 16, fill=WHITE, outline=CARDL, width=2)
 txt(d, 52, 748, "KHATA — TO COLLECT", F(B, 18), MUT)
@@ -178,7 +186,7 @@ im.convert("RGB").save(OUT / "frame5_morning.png")
 im = grad(W, H, EMD, EMM); d = ImageDraw.Draw(im, "RGBA")
 d.ellipse([W // 2 - 84, 170, W // 2 + 84, 338], outline=MINT, width=5)
 d.ellipse([W // 2 - 70, 184, W // 2 + 70, 324], fill=(255, 255, 255, 26))
-txt(d, W // 2, 254, "✓", F(B, 74), MINT, anchor="mm")
+txt(d, W // 2, 254, "\u2713", F(DJB, 70), MINT, anchor="mm")
 txt(d, W // 2, 396, "Rs. 1,770", F(B, 58), WHITE, anchor="ma")
 txt(d, W // 2, 478, "Bill saved · Cash received", F(R, 23), PAPER_DIM, anchor="ma")
 for i, hh in enumerate([16, 30, 42, 24, 36, 18, 28]):
@@ -188,7 +196,8 @@ txt(d, W // 2, 630, "Spoken aloud in Urdu — customer hears it too", F(B, 19), 
 rr(d, [28, 716, W - 28, 790], 16, fill=(37, 211, 102))
 txt(d, W // 2, 753, "Share Receipt on WhatsApp", F(B, 23), (6, 49, 15), anchor="mm")
 rr(d, [28, 810, W - 28, 884], 16, outline=(255, 255, 255, 120), width=2)
-txt(d, W // 2, 847, "Next Customer  →", F(B, 23), WHITE, anchor="mm")
+txt(d, W // 2, 847, "Next Customer", F(B, 23), WHITE, anchor="mm")
+txt(d, 396, 847, "\u2192", F(DJB, 23), WHITE, anchor="mm")
 im.convert("RGB").save(OUT / "frame6_bill_saved.png")
 
 # ---------- FRAME 7 · day-end closing ----------
@@ -206,7 +215,8 @@ for i, (k, v) in enumerate(rows):
     txt(d, W - 52, y, v, F(B, 22), MINT if k == "Khata collected" else WHITE, anchor="ra")
     if i < 3: d.line([52, y + 40, W - 52, y + 40], fill=(255, 255, 255, 40), width=1)
 rr(d, [28, 680, W - 28, 754], 16, fill=EM)
-txt(d, W // 2, 717, "↗  Share Today's Card", F(B, 23), WHITE, anchor="mm")
+txt(d, W // 2, 717, "Share Today's Card", F(B, 23), WHITE, anchor="mm")
+txt(d, 96, 717, "\u2197", F(DJB, 22), WHITE, anchor="mm")
 txt(d, W // 2, 800, "\"Kal phir milenge — see you tomorrow.\"", F(R, 21), MUT, anchor="ma")
 keeper(d, W // 2, 950, 0.62)
 im.convert("RGB").save(OUT / "frame7_day_end.png")
