@@ -36,7 +36,6 @@ def v2(d, cx, top, mood):
         x = x0 - 18 + i * seg
         col = EM if i % 2 == 0 else WHITE
         d.rounded_rectangle([x, top + 14, x + seg, top + 58], 9, fill=col, outline=EDGE, width=1)
-    d.rounded_rectangle([x0 - 24, top, x0 + w + 24, top + 20], 9, fill=INK)
     face(d, cx, y0 + 104, 46, mood)
     d.text((cx, y0 + 208), "Rs.", font=F(B, 40), fill=EM, anchor="ma")
     if mood == "celebrate": sparkle(d, cx, top - 22)
