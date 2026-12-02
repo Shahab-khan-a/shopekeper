@@ -37,18 +37,18 @@ def arm(side, up=True):
 arm(-1, up=True)    # left hand raised, waving
 arm(1, up=False)    # right hand resting
 
-# ---- receipt body (zigzag drawn first, body laid over its roots) ----
+# ---- receipt body + torn zigzag edge (one silhouette) ----
+d.rounded_rectangle([bx0, by0, bx1, by1 - 20 * S], 26 * S, fill=WHITE, outline=INK, width=7 * S)
+d.rectangle([bx0 + 10 * S, by1 - 27 * S, bx1 - 10 * S, by1 - 12 * S], fill=WHITE)  # open the bottom edge
 step = bw // 7
 for i in range(7):
     x = bx0 + i * step
     tip = (x + step // 2, by1 + 16 * S)
-    d.polygon([(x, by1 - 44 * S), (x + step, by1 - 44 * S), tip], fill=WHITE)
-    d.line([(x, by1 - 42 * S), tip], fill=INK, width=5 * S)
-    d.line([tip, (x + step, by1 - 42 * S)], fill=INK, width=5 * S)
-d.rounded_rectangle([bx0, by0, bx1, by1 - 20 * S], 26 * S, fill=WHITE, outline=INK, width=7 * S)
-d.rectangle([bx0 + 8 * S, by1 - 30 * S, bx1 - 8 * S, by1 - 16 * S], fill=WHITE)
-d.line([bx0 + 3 * S, by1 - 46 * S, bx0 + 3 * S, by1 - 18 * S], fill=INK, width=6 * S)
-d.line([bx1 - 3 * S, by1 - 46 * S, bx1 - 3 * S, by1 - 18 * S], fill=INK, width=6 * S)
+    d.polygon([(x, by1 - 40 * S), (x + step, by1 - 40 * S), tip], fill=WHITE)
+    d.line([(x + 2 * S, by1 - 38 * S), tip], fill=INK, width=5 * S)
+    d.line([tip, (x + step - 2 * S, by1 - 38 * S)], fill=INK, width=5 * S)
+d.line([bx0 + 3 * S, by1 - 48 * S, bx0 + 3 * S, by1 - 14 * S], fill=INK, width=6 * S)
+d.line([bx1 - 3 * S, by1 - 48 * S, bx1 - 3 * S, by1 - 14 * S], fill=INK, width=6 * S)
 
 # ---- awning (shop canopy): striped tabs, round scalloped bottoms ----
 aw_h = 104 * S
@@ -83,8 +83,6 @@ d.rounded_rectangle([bx0 + 52 * S, ly, bx0 + 268 * S, ly + 13 * S], 6 * S, fill=
 d.rounded_rectangle([bx0 + 300 * S, ly, bx1 - 52 * S, ly + 13 * S], 6 * S, fill=GREY)
 d.text((cx, by0 + 300 * S), "Rs.", font=F(B, 118 * S), fill=EM, anchor="ma")
 ly2 = by1 - 104 * S
-d.rounded_rectangle([bx0 + 52 * S, ly2, cx - 118 * S, ly2 + 12 * S], 6 * S, fill=GREY)
-d.rounded_rectangle([bx0 + 52 * S, ly2 + 30 * S, cx - 150 * S, ly2 + 42 * S], 6 * S, fill=GREY)
 bxb = bx1 - 158 * S
 import random
 random.seed(7)
