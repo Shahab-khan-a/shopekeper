@@ -165,7 +165,10 @@ class SD:
     def __getattr__(self, name):
         fn = getattr(self._d, name)
         def wrap(*args, **kw):
-            args = tuple(self._deep(a) for a in args)
+            if name in ("arc", "pieslice") and len(args) >= 3:
+                args = (self._deep(args[0]),) + tuple(args[1:])  # never scale angles
+            else:
+                args = tuple(self._deep(a) for a in args)
             if "width" in kw: kw["width"] = max(1, int(kw["width"] * self._s))
             if kw.get("font") is not None: kw["font"] = F(B, int(kw["font"].size * self._s))
             return fn(*args, **kw)
