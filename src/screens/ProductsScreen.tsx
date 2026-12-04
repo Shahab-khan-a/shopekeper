@@ -370,7 +370,7 @@ export const ProductsScreen: React.FC = () => {
                           pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
                         ]}>
                         <Text style={styles.restockBtnText}>
-                          {isUrdu ? '+10 شامل' : '+10 Add'}
+                          {isUrdu ? 'اسٹاک شامل' : 'Add Stock'}
                         </Text>
                       </Pressable>
                     </View>
@@ -474,33 +474,27 @@ export const ProductsScreen: React.FC = () => {
                     </View>
                   );
                 })}
-
-                {/* Add tile — the grid's own last cell, as in the leaders' grids */}
-                <View style={styles.cardContainer}>
-                  <Pressable
-                    onPress={() => {
-                      setEditingProduct(null);
-                      setIsAddProductOpen(true);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add new item'}
-                    style={({ pressed }) => [
-                      styles.addTile,
-                      pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-                    ]}>
-                    <View style={styles.addCircle}>
-                      <Ionicons name="add" size={26} color="#FFFFFF" />
-                    </View>
-                    <Text style={styles.addTileText}>
-                      {isUrdu ? 'نیا آئٹم' : 'Add Item'}
-                    </Text>
-                  </Pressable>
-                </View>
               </View>
             </>
           )}
         </View>
       </ScrollView>
+
+      {/* Add Product — always reachable, never buried at the grid's end */}
+      <Pressable
+        onPress={() => {
+          setEditingProduct(null);
+          setIsAddProductOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add new product'}
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: 104, [isUrdu ? 'left' : 'right']: 18 } as any,
+          pressed && { opacity: 0.88, transform: [{ scale: 0.94 }] },
+        ]}>
+        <Ionicons name="add" size={30} color="#FFFFFF" />
+      </Pressable>
 
       <ProductDetailsDrawer
         visible={!!selectedProductDetails}
@@ -689,25 +683,19 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   tilePillText: { fontSize: 11, fontWeight: '700' },
-  addTile: {
-    borderRadius: 18,
-    borderCurve: 'continuous',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#059669',
-    backgroundColor: 'rgba(5,150,105,0.05)',
-    minHeight: 196,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-  },
-  addCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  fab: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: '#059669',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#065F46',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 8,
+    zIndex: 40,
   },
-  addTileText: { fontSize: 14, fontWeight: '800', color: '#059669' },
 });
