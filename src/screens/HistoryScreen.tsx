@@ -776,6 +776,7 @@ export const HistoryScreen: React.FC = () => {
         {filteredSales.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
+            mascotMood="present"
             title={t('noSalesFound')}
             subtitle={
               searchQuery

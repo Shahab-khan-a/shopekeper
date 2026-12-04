@@ -269,7 +269,7 @@ export const DashboardScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Greeting */}
         <View style={styles.greetRow}>
-          <Parchi mood="greeting" size={46} animated />
+          <Parchi mood={pct >= 100 ? 'proud' : 'greeting'} size={46} animated />
           <View style={styles.greetText}>
             <Text style={[styles.greetHi, { color: ink }, isUrdu && styles.rtl]}>{greeting}</Text>
             <Text style={[styles.greetSub, { color: muted }, isUrdu && styles.rtl]}>{shopLine}</Text>

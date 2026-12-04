@@ -19,6 +19,7 @@ import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { DailyClosingRecord, DenominationCounts, Sale } from '@/types';
 import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp';
+import { Parchi } from '@/components/Parchi';
 
 export const DAILY_CLOSING_STORAGE_KEY = '@shopkeeper_daily_closings';
 
@@ -421,9 +422,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
           {/* Header Bar */}
           <View style={[styles.modalHeader, { backgroundColor: '#064E3B' }]}>
             <View style={styles.headerLeft}>
-              <View style={styles.moonCircle}>
-                <Ionicons name="moon" size={20} color="#FBBF24" />
-              </View>
+              <Parchi mood="sleepy" size={42} animated />
               <View>
                 <Text style={styles.headerTitle}>
                   {language === 'ur' ? 'شام کا حساب و گلہ کی تصدیق' : 'Day-End Cash Drawer Tally'}

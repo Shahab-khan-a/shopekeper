@@ -439,6 +439,7 @@ export const ProductsScreen: React.FC = () => {
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               icon="cube-outline"
+              mascotMood={searchQuery ? 'thinking' : 'present'}
               title={isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No items found'}
               subtitle={
                 searchQuery

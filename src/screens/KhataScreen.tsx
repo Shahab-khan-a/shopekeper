@@ -15,6 +15,7 @@ import { CustomerActionSheet } from '@/components/CustomerActionSheet';
 import { CustomerModal, CustomerModalMode } from '@/components/CustomerModal';
 import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
+import { Parchi } from '@/components/Parchi';
 import { formatCompactPrice } from '@/utils/formatters';
 import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { SearchBar } from '@/components/ui/SearchBar';
@@ -193,6 +194,7 @@ export const KhataScreen: React.FC = () => {
         title={isUrdu ? 'ادھار کھاتہ' : 'Khata'}
         subtitle={`${khata.length} ${isUrdu ? 'گاہک' : khata.length === 1 ? 'customer' : 'customers'}`}
         onBack={() => setActiveTab('dashboard')}
+        rightElement={<Parchi mood="nod" size={40} animated />}
       />
       <ScrollView
         style={styles.khataMainScroll}

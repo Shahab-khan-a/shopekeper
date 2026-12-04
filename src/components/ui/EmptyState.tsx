@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
+import { Parchi, ParchiMood } from '@/components/Parchi';
 
 interface EmptyStateProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -11,6 +12,9 @@ interface EmptyStateProps {
   actionLabel?: string;
   onAction?: () => void;
   compact?: boolean;
+  /** When set, Parchi hosts the empty state instead of the plain icon —
+   *  empty states are a proven mascot touchpoint (he teaches, never blames). */
+  mascotMood?: ParchiMood;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -20,6 +24,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLabel,
   onAction,
   compact = false,
+  mascotMood,
 }) => {
   const { settings } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -31,9 +36,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         compact && styles.compact,
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}>
-      <View style={[styles.iconWrap, { backgroundColor: theme.surfaceSubtle }]}>
-        <Ionicons name={icon} size={compact ? 28 : 38} color={theme.textMuted} />
-      </View>
+      {mascotMood ? (
+        <Parchi mood={mascotMood} size={compact ? 54 : 84} animated />
+      ) : (
+        <View style={[styles.iconWrap, { backgroundColor: theme.surfaceSubtle }]}>
+          <Ionicons name={icon} size={compact ? 28 : 38} color={theme.textMuted} />
+        </View>
+      )}
 
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
 
