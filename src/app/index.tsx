@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShop } from '@/context/ShopContext';
 import { ShopHeader } from '@/components/ShopHeader';
+import { BottomNav } from '@/components/BottomNav';
 import { ProductModal } from '@/components/ProductModal';
 import { ReceiptModal } from '@/components/ReceiptModal';
 import { AuthModal } from '@/components/AuthModal';
@@ -211,6 +212,9 @@ export default function App() {
 
           {/* Dynamic Screen Component */}
           <View style={styles.screenWrapper}>{renderActiveScreen()}</View>
+
+          {/* Premium floating bottom tab bar (hidden on Settings) */}
+          <BottomNav />
 
           {/* Global Product Add / Edit Modal */}
           <ProductModal

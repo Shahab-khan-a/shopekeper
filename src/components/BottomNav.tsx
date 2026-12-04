@@ -1,19 +1,27 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
   Animated,
-  Platform,
-  Dimensions,
   LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { useShop } from '@/context/ShopContext';
 import { ActiveTab } from '@/types';
 import { Colors } from '@/constants/theme';
+
+/**
+ * BottomNav — premium floating tab bar (Calm Ring language).
+ * Warm floating card, a soft emerald pill that springs behind the active tab,
+ * and the money action — New Bill — raised in the centre on an emerald disc.
+ * Tabs: Home · Products (low-stock badge) · New Bill · Khata · History.
+ * Hidden on Settings (it has its own header) and during onboarding.
+ */
 
 interface TabConfig {
   key: ActiveTab;
@@ -22,255 +30,175 @@ interface TabConfig {
   activeIcon: keyof typeof Ionicons.glyphMap;
 }
 
-// Symmetrical, wide mathematical S-curve wave dimensions
-const WAVE_WIDTH = 140; // Wide sweeping span matching user's drawing
-const CIRCLE_SIZE = 50;
-const HUMP_RISE = 22; // Wave peak crest height above the bar top line
-const BAR_HEIGHT = 64;
-const STEP = 0.5; // High-density 0.5px vertical slices (280 blocks) so steps/pixels are virtually invisible
-const COLUMN_COUNT = Math.floor(WAVE_WIDTH / STEP);
+const BAR_H = 66;
 
-// Pre-computed mathematical bell-curve / Witch of Agnesi profile: y(x) = H / (1 + (x/a)^4)
-// Perfectly symmetrical (y(-x) = y(x)), smooth horizontal crest at center, smooth horizontal tails at ends
-const WAVE_SLICES = Array.from({ length: COLUMN_COUNT }, (_, i) => {
-  const x = i * STEP + STEP / 2 - WAVE_WIDTH / 2;
-  const h = HUMP_RISE / (1 + Math.pow(x / 25, 4));
-  return {
-    left: i * STEP,
-    height: Math.round((h + 12) * 100) / 100, // 12px overlap down into the main bar
-  };
-});
+const tapHaptic = () => {
+  try {
+    Haptics.selectionAsync().catch(() => {});
+  } catch {
+    /* web / unsupported — silent */
+  }
+};
 
 export const BottomNav: React.FC = () => {
   const { activeTab, setActiveTab, t, settings, lowStockProducts } = useShop();
+  const darkMode = settings.darkMode;
+  const theme = darkMode ? Colors.dark : Colors.light;
 
-  const insets = useSafeAreaInsets();
-  const theme = settings.darkMode ? Colors.dark : Colors.light;
-
-  // Clean white bar in light mode, dark surface in dark mode
-  const barBgColor = settings.darkMode ? '#1E293B' : '#FFFFFF';
-  const inactiveTextColor = settings.darkMode ? '#94A3B8' : '#64748B';
-  const activeTextColor = theme.primary;
+  const emerald = darkMode ? '#34D399' : '#059669';
+  const muted = darkMode ? '#94A3B8' : '#7A8A81';
+  const barBg = darkMode ? '#1E293B' : '#FFFFFF';
+  const pillBg = darkMode ? 'rgba(52,211,153,0.16)' : '#ECFDF5';
 
   const tabs: TabConfig[] = useMemo(
     () => [
       { key: 'dashboard', label: t('home'), icon: 'grid-outline', activeIcon: 'grid' },
       { key: 'products', label: t('products'), icon: 'layers-outline', activeIcon: 'layers' },
-      { key: 'sale', label: t('sale'), icon: 'cart-outline', activeIcon: 'cart' },
+      { key: 'sale', label: settings.language === 'ur' ? 'نیا بل' : 'New Bill', icon: 'receipt-outline', activeIcon: 'receipt' },
       { key: 'khata', label: t('khata'), icon: 'book-outline', activeIcon: 'book' },
+      { key: 'history', label: t('history'), icon: 'time-outline', activeIcon: 'time' },
     ],
-    [t]
+    [t, settings.language]
   );
 
-  const initialIndex = tabs.findIndex((tab) => tab.key === activeTab);
-  const [containerWidth, setContainerWidth] = useState(() => {
-    const screenWidth = Dimensions.get('window').width;
-    return Math.min(screenWidth, 680);
-  });
+  const activeIndex = tabs.findIndex((tab) => tab.key === activeTab);
+  const [barW, setBarW] = useState(0);
+  const tabW = barW > 0 ? barW / tabs.length : 0;
 
-  const tabWidth = containerWidth > 0 ? containerWidth / tabs.length : 70;
-
-  // Animation values
-  const animatedIndex = useRef(new Animated.Value(initialIndex >= 0 ? initialIndex : 0)).current;
-  const circleScale = useRef(new Animated.Value(1)).current;
-  const indicatorOpacity = useRef(new Animated.Value(initialIndex >= 0 ? 1 : 0)).current;
-
-  // Smooth sliding animation when active tab changes
+  // Sliding active pill
+  const pillX = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const targetIndex = tabs.findIndex((t) => t.key === activeTab);
-    if (targetIndex >= 0) {
-      Animated.parallel([
-        Animated.spring(animatedIndex, {
-          toValue: targetIndex,
-          damping: 18,
-          stiffness: 160,
-          mass: 0.85,
-          overshootClamping: false,
-          restDisplacementThreshold: 0.005,
-          restSpeedThreshold: 0.005,
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(indicatorOpacity, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.sequence([
-          Animated.timing(circleScale, {
-            toValue: 0.88,
-            duration: 80,
-            useNativeDriver: Platform.OS !== 'web',
-          }),
-          Animated.spring(circleScale, {
-            toValue: 1,
-            friction: 4,
-            tension: 70,
-            useNativeDriver: Platform.OS !== 'web',
-          }),
-        ]),
-      ]).start();
-    } else {
-      Animated.timing(indicatorOpacity, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: Platform.OS !== 'web',
-      }).start();
-    }
-  }, [activeTab, tabs, animatedIndex, circleScale, indicatorOpacity]);
+    if (tabW === 0) return;
+    Animated.spring(pillX, {
+      toValue: Math.max(0, activeIndex) * tabW,
+      useNativeDriver: true,
+      stiffness: 320,
+      damping: 30,
+      mass: 0.8,
+    }).start();
+  }, [activeIndex, tabW, pillX]);
 
-  const handleLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    if (w > 0 && Math.abs(w - containerWidth) > 1) {
-      setContainerWidth(w);
-    }
+  // Centre disc press + active pulse
+  const discScale = useRef(new Animated.Value(1)).current;
+  const pulseDisc = () => {
+    Animated.sequence([
+      Animated.timing(discScale, { toValue: 0.92, duration: 90, useNativeDriver: true }),
+      Animated.spring(discScale, { toValue: 1, useNativeDriver: true, stiffness: 300, damping: 16 }),
+    ]).start();
   };
 
-  // Interpolate horizontal position for the sliding wave + circle indicator
-  const translateX = animatedIndex.interpolate({
-    inputRange: tabs.map((_, i) => i),
-    outputRange: tabs.map((_, i) => i * tabWidth + tabWidth / 2 - WAVE_WIDTH / 2),
-  });
+  // Low-stock badge pop when the count changes
+  const badgeScale = useRef(new Animated.Value(1)).current;
+  const lowCount = lowStockProducts.length;
+  useEffect(() => {
+    if (lowCount === 0) return;
+    badgeScale.setValue(0.4);
+    Animated.spring(badgeScale, { toValue: 1, useNativeDriver: true, stiffness: 380, damping: 15 }).start();
+  }, [lowCount, badgeScale]);
 
-  const bottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 4);
+  if (activeTab === 'settings') return null;
 
-  if (activeTab === 'settings') {
-    return null;
-  }
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    if (w > 0 && w !== barW) setBarW(w);
+  };
 
   return (
-    <View style={[styles.wrapper, { backgroundColor: barBgColor }]}>
-      <View style={[styles.container, { paddingBottom: bottomPadding }]} onLayout={handleLayout}>
-        {/* Sliding Indicator (Smooth Wide Symmetrical S-Curve Wave + Elevated Active Circle) */}
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.indicatorWrap,
-            {
-              opacity: indicatorOpacity,
-              transform: [{ translateX }],
-            },
-          ]}>
-          {/* Symmetrical High-Density Mathematical Wave Mound */}
-          <View style={styles.waveMound}>
-            {WAVE_SLICES.map((slice, idx) => (
-              <View
-                key={idx}
-                style={[
-                  styles.waveSlice,
-                  {
-                    left: slice.left,
-                    height: slice.height,
-                    backgroundColor: barBgColor,
-                  },
-                ]}
-              />
-            ))}
-          </View>
-
-          {/* Elevated Active Circle Button */}
+    <View style={[styles.wrapper, { backgroundColor: theme.background }]}>
+      <View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: barBg,
+            borderColor: darkMode ? '#334155' : '#E9E5D6',
+          },
+        ]}
+        onLayout={onLayout}
+      >
+        {/* Sliding active pill (not under the raised centre disc) */}
+        {barW > 0 && activeIndex >= 0 && tabs[activeIndex].key !== 'sale' && (
           <Animated.View
+            pointerEvents="none"
             style={[
-              styles.activeCircle,
-              {
-                backgroundColor: theme.primary,
-                transform: [{ scale: circleScale }],
-              },
-            ]}>
-            {tabs.map((tab, idx) => {
-              const iconOpacity = animatedIndex.interpolate({
-                inputRange: [idx - 0.5, idx, idx + 0.5],
-                outputRange: [0, 1, 0],
-                extrapolate: 'clamp',
-              });
-              const iconScale = animatedIndex.interpolate({
-                inputRange: [idx - 0.5, idx, idx + 0.5],
-                outputRange: [0.7, 1, 0.7],
-                extrapolate: 'clamp',
-              });
+              styles.pill,
+              { width: tabW - 14, backgroundColor: pillBg, transform: [{ translateX: pillX }] },
+            ]}
+          />
+        )}
 
-              return (
-                <Animated.View
-                  key={tab.key}
-                  pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFillObject,
-                    styles.circleIconCenter,
-                    {
-                      opacity: iconOpacity,
-                      transform: [{ scale: iconScale }],
-                    },
-                  ]}>
-                  <Ionicons name={tab.activeIcon} size={24} color="#FFFFFF" />
-                  {tab.key === 'products' && lowStockProducts.length > 0 && (
-                    <View style={[styles.activeMiniBadge, { backgroundColor: theme.danger }]} />
-                  )}
-                </Animated.View>
-              );
-            })}
-          </Animated.View>
-        </Animated.View>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.key;
 
-        {/* Tab Touch Target Row with Icons and Labels */}
-        <View style={styles.tabsRow}>
-          {tabs.map((tab, idx) => {
-            const isTabActive = activeTab === tab.key;
-
-            // Inactive icon scales down and fades out under the sliding active circle
-            const inactiveIconOpacity = animatedIndex.interpolate({
-              inputRange: [idx - 0.5, idx, idx + 0.5],
-              outputRange: [1, 0, 1],
-              extrapolate: 'clamp',
-            });
-            const inactiveIconScale = animatedIndex.interpolate({
-              inputRange: [idx - 0.5, idx, idx + 0.5],
-              outputRange: [1, 0.6, 1],
-              extrapolate: 'clamp',
-            });
-
+          if (tab.key === 'sale') {
             return (
-              <Pressable
-                key={tab.key}
-                onPress={() => setActiveTab(tab.key)}
-                accessibilityLabel={tab.label}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isTabActive }}
-                style={({ pressed }) => [
-                  styles.tabItem,
-                  pressed && { opacity: 0.7 },
-                ]}>
-                {/* Icon Container */}
-                <View style={styles.iconContainer}>
-                  <Animated.View
-                    style={[
-                      styles.iconWrapper,
-                      {
-                        opacity: inactiveIconOpacity,
-                        transform: [{ scale: inactiveIconScale }],
-                      },
-                    ]}>
-                    <Ionicons name={tab.icon} size={20} color={inactiveTextColor} />
-                    {tab.key === 'products' && lowStockProducts.length > 0 && (
-                      <View style={[styles.inactiveMiniBadge, { backgroundColor: theme.danger }]} />
-                    )}
+              <View key={tab.key} style={styles.tabSlot}>
+                <Pressable
+                  onPress={() => {
+                    tapHaptic();
+                    pulseDisc();
+                    setActiveTab('sale');
+                  }}
+                  accessibilityLabel={tab.label}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                >
+                  <Animated.View style={{ transform: [{ scale: discScale }] }}>
+                    <LinearGradient
+                      colors={darkMode ? ['#34D399', '#059669'] : ['#10B981', '#047857']}
+                      style={[styles.disc, isActive && styles.discActive]}
+                    >
+                      <Ionicons name="receipt" size={25} color="#FFFFFF" />
+                    </LinearGradient>
                   </Animated.View>
-                </View>
-
-                {/* Tab Name Label */}
+                </Pressable>
                 <Text
                   numberOfLines={1}
-                  style={[
-                    styles.tabLabel,
-                    {
-                      color: isTabActive ? activeTextColor : inactiveTextColor,
-                      fontWeight: isTabActive ? '800' : '600',
-                    },
-                  ]}>
+                  style={[styles.centreLabel, { color: isActive ? emerald : muted }]}
+                >
                   {tab.label}
                 </Text>
-              </Pressable>
+              </View>
             );
-          })}
-        </View>
+          }
+
+          return (
+            <Pressable
+              key={tab.key}
+              style={styles.tabSlot}
+              onPress={() => {
+                tapHaptic();
+                setActiveTab(tab.key);
+              }}
+              accessibilityLabel={tab.label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+            >
+              <View style={styles.iconWrap}>
+                <Ionicons
+                  name={isActive ? tab.activeIcon : tab.icon}
+                  size={22}
+                  color={isActive ? emerald : muted}
+                />
+                {tab.key === 'products' && lowCount > 0 && (
+                  <Animated.View
+                    style={[styles.badge, { transform: [{ scale: badgeScale }] }]}
+                  >
+                    <Text style={styles.badgeText}>{lowCount > 9 ? '9+' : lowCount}</Text>
+                  </Animated.View>
+                )}
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.tabLabel,
+                  { color: isActive ? emerald : muted, fontWeight: isActive ? '800' : '600' },
+                ]}
+              >
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -278,116 +206,81 @@ export const BottomNav: React.FC = () => {
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: '100%',
     alignItems: 'center',
-    position: 'relative',
-    zIndex: 30,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(0, 0, 0, 0.06)',
-    marginBottom: 16,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
-  container: {
+  bar: {
     width: '100%',
     maxWidth: 680,
+    height: BAR_H,
+    borderRadius: 26,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'stretch',
     position: 'relative',
-    height: BAR_HEIGHT,
+    ...Platform.select({
+      web: { boxShadow: '0 10px 28px rgba(20,32,27,0.13), 0 2px 6px rgba(20,32,27,0.08)' },
+      default: {
+        shadowColor: '#14201B',
+        shadowOpacity: 0.14,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: 10,
+      },
+    }),
   },
-  indicatorWrap: {
+  pill: {
     position: 'absolute',
-    top: -HUMP_RISE,
-    left: 0,
-    width: WAVE_WIDTH,
-    height: HUMP_RISE + BAR_HEIGHT,
-    alignItems: 'center',
-    zIndex: 10,
+    top: 7,
+    left: 7,
+    height: BAR_H - 14,
+    borderRadius: 18,
   },
-  waveMound: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: WAVE_WIDTH,
-    height: HUMP_RISE + 12,
-  },
-  waveSlice: {
-    position: 'absolute',
-    bottom: 0,
-    width: STEP + 0.3, // sub-pixel overlap guarantees seamless solid fill
-  },
-  activeCircle: {
-    position: 'absolute',
-    top: 3,
-    left: (WAVE_WIDTH - CIRCLE_SIZE) / 2,
-    width: CIRCLE_SIZE,
-    height: CIRCLE_SIZE,
-    borderRadius: CIRCLE_SIZE / 2,
+  tabSlot: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+  },
+  iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  tabLabel: { fontSize: 10.5, letterSpacing: 0.1 },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -11,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  badgeText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  disc: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -24,
+    borderWidth: 3,
+    borderColor: 'transparent',
     ...Platform.select({
-      web: {
-        boxShadow: '0 5px 14px rgba(5, 150, 105, 0.35)',
-      },
+      web: { boxShadow: '0 8px 18px rgba(5,150,105,0.38)' },
       default: {
         shadowColor: '#059669',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 8,
+        shadowOpacity: 0.38,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 6 },
         elevation: 8,
       },
     }),
   },
-  circleIconCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    height: BAR_HEIGHT,
-    width: '100%',
-    zIndex: 5,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: BAR_HEIGHT,
-    paddingVertical: 4,
-  },
-  iconContainer: {
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconWrapper: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 28,
-    height: 28,
-  },
-  tabLabel: {
-    fontSize: 10,
-    textAlign: 'center',
-    marginTop: 2,
-    letterSpacing: 0.1,
-  },
-  inactiveMiniBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  activeMiniBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-  },
+  discActive: { borderColor: '#F5C542' },
+  centreLabel: { fontSize: 10.5, fontWeight: '800', marginTop: 3, letterSpacing: 0.1 },
 });
