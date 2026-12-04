@@ -116,6 +116,9 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [isBarcodeScannerActive, setIsBarcodeScannerActive] = useState(false);
   const [isQuickItemOpen, setIsQuickItemOpen] = useState(false);
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
+  // Charge screen (final design): cash part of the split; null = full cash.
+  const [splitCash, setSplitCash] = useState<number | null>(null);
+  const [barWidth, setBarWidth] = useState(0);
   const [isUdhaarSheetOpen, setIsUdhaarSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -1495,770 +1498,516 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     );
   };
 
-  const renderCheckoutContent = () => (
-    <View style={styles.checkoutInner}>
-      {/* Header */}
-      <View style={[styles.drawerHeader, { borderBottomColor: theme.border }]}>
-        <View style={styles.drawerHeaderTitle}>
-          <View style={[styles.drawerIconWrap, { backgroundColor: theme.primaryLight }]}>
-            <Ionicons name="receipt" size={17} color={theme.primary} />
-          </View>
-          <Text style={[styles.drawerTitle, { color: theme.text }]}>
-            {language === 'ur' ? 'موجودہ بل' : 'Current bill'}
-            {totalItemsCount > 0 ? ` · ${totalItemsCount}` : ''}
+  const renderCheckoutContent = () => {
+    const cashPart =
+      splitCash === null
+        ? grandTotal
+        : Math.max(0, Math.min(grandTotal, splitCash));
+    const udhaarPart = Math.max(0, grandTotal - cashPart);
+    const hasCustomer =
+      !!selectedKhataCustomer || customerName.trim().length > 0;
+    const canConfirm =
+      cart.length > 0 && !isProcessing && (udhaarPart === 0 || hasCustomer);
+    const custName =
+      selectedKhataCustomer?.name || customerName.trim() || '';
+    const sym = settings.currencySymbol;
+
+    const setSplitFromX = (x: number) => {
+      if (barWidth <= 0 || grandTotal <= 0) return;
+      const ratio = Math.max(0, Math.min(1, x / barWidth));
+      setSplitCash(Math.round((ratio * grandTotal) / 10) * 10);
+    };
+
+    const completeCharge = async (method: PaymentMethod, paid: number) => {
+      if (isProcessing || cart.length === 0) return;
+      const cashPaid = Math.max(0, Math.min(grandTotal, paid));
+      const baki = Math.max(0, grandTotal - cashPaid);
+      const resolved: PaymentMethod =
+        method === 'online' ? 'online' : baki > 0 ? 'udhaar' : 'cash';
+      setIsProcessing(true);
+      try {
+        const result = await completeSale({
+          customerId: selectedKhataCustomer?.id,
+          customerName: customerName.trim() || undefined,
+          customerPhone: customerPhone.trim() || undefined,
+          items: cart,
+          discount: parsedDiscount,
+          discountType,
+          paymentMethod: resolved,
+          tenderedCash: cashPaid,
+        });
+        if (!result.success) {
+          showAlert({
+            type: 'error',
+            title: t('warningAlert'),
+            message: result.error || 'Failed to complete sale',
+          });
+          return;
+        }
+        finalizeSuccessFeedback(
+          result.sale,
+          grandTotal,
+          resolved === 'udhaar' ? 'udhaar' : 'cash',
+          custName || undefined
+        );
+        setSplitCash(null);
+        setSelectedKhataCustomer(null);
+        setCustomerName('');
+        setCustomerPhone('');
+        setCustomerSearchQuery('');
+        setIsAddingNewCustomer(false);
+        setIsCheckoutDrawerOpen(false);
+        clearCart();
+      } catch (e: any) {
+        showAlert({
+          type: 'error',
+          title: t('warningAlert'),
+          message: e?.message || 'Failed to complete sale',
+        });
+      } finally {
+        setIsProcessing(false);
+      }
+    };
+
+    return (
+      <View style={{ padding: 16, gap: 14 }}>
+        {/* Header */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: theme.text }}>
+            {language === 'ur' ? 'ادائیگی' : 'Payment'}
+          </Text>
+          <Text style={{ fontSize: 12.5, color: theme.textMuted }}>
+            {language === 'ur'
+              ? `بل · ${totalItemsCount} آئٹمز`
+              : `Bill · ${totalItemsCount} items`}
           </Text>
         </View>
 
-        <View style={styles.drawerHeaderActions}>
-          {cart.length > 0 ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Pressable
-                onPress={() => {
-                  showAlert({
-                    type: 'warning',
-                    title: t('clearCart'),
-                    message: t('clearCartConfirm'),
-                    buttons: [
-                      {
-                        text: t('clearAll'),
-                        style: 'destructive',
-                        icon: 'trash-outline',
-                        onPress: clearCart,
-                      },
-                      { text: t('cancel'), style: 'cancel' },
-                    ],
-                  });
-                }}
-                accessibilityLabel={t('clearCart')}
-                accessibilityRole="button"
-                accessibilityHint="Removes all items from the current bill"
-                style={styles.clearBtn}>
-                <Text style={[styles.clearBtnText, { color: theme.danger }]}>
-                  {t('clearAll')}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {!isWideScreen && (
-            <Pressable
-              onPress={() => setIsCheckoutDrawerOpen(false)}
-              style={[styles.closeDrawerBtn, { backgroundColor: theme.surfaceSubtle }]}>
-              <Ionicons name="close" size={20} color={theme.text} />
-            </Pressable>
+        {/* Total */}
+        <View style={{ alignItems: 'center', paddingVertical: 2 }}>
+          <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 2, color: theme.textMuted }}>
+            TOTAL
+          </Text>
+          <Text style={{ fontSize: 44, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>
+            {sym} {grandTotal.toLocaleString()}
+          </Text>
+          {parsedDiscount > 0 && (
+            <Text style={{ fontSize: 12, color: theme.textMuted }}>
+              {language === 'ur'
+                ? `رعایت شامل ہے − ${sym} ${parsedDiscount.toLocaleString()}`
+                : `Discount applied − ${sym} ${parsedDiscount.toLocaleString()}`}
+            </Text>
           )}
         </View>
-      </View>
 
+        {/* POORA CASH — the common case, one tap */}
+        <Pressable
+          onPress={() => completeCharge('cash', grandTotal)}
+          disabled={cart.length === 0 || isProcessing}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: '#059669',
+            borderRadius: 18,
+            paddingVertical: 18,
+            paddingHorizontal: 18,
+            opacity: cart.length === 0 || isProcessing ? 0.5 : 1,
+          }}>
+          <Ionicons name="checkmark-circle" size={28} color="#FFFFFF" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800' }}>
+              {language === 'ur' ? 'پورا نقد' : 'POORA CASH'}
+            </Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12.5 }}>
+              {language === 'ur'
+                ? `${sym} ${grandTotal.toLocaleString()} · ایک ٹیپ، بل مکمل`
+                : `${sym} ${grandTotal.toLocaleString()} · one tap, bill complete`}
+            </Text>
+          </View>
+        </Pressable>
 
+        {/* Online — quiet line */}
+        <Pressable
+          onPress={() => completeCharge('online', grandTotal)}
+          disabled={cart.length === 0 || isProcessing}
+          style={{ alignItems: 'center', paddingVertical: 2 }}>
+          <Text style={{ fontSize: 13, color: theme.textMuted, textDecorationLine: 'underline' }}>
+            {language === 'ur'
+              ? 'آن لائن ملا؟ جاز کیش / ایزی پیسہ'
+              : 'Online mila? JazzCash / EasyPaisa'}
+          </Text>
+        </Pressable>
 
-      <ScrollView
-        ref={checkoutScrollRef}
-        style={styles.drawerScroll}
-        contentContainerStyle={[
-          styles.drawerScrollContent,
-          { paddingBottom: keyboardHeight > 0 ? 80 : 20 },
-        ]}
-        keyboardShouldPersistTaps="handled">
-        {/* Cart Items List */}
-        {cart.length === 0 ? (
-          <EmptyState
-            icon="bag-outline"
-            title={t('cartEmpty')}
-            subtitle={language === 'ur' ? 'مصنوعات پر ٹیپ کریں' : 'Tap products on the left to add them.'}
-            compact
-          />
-        ) : (
-          <View style={[styles.itemsCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
-            <ScrollView
-              style={[styles.cartItemsScroll, { maxHeight: isWideScreen ? 340 : 210 }]}
-              contentContainerStyle={styles.cartItemsScrollContent}
-              nestedScrollEnabled={true}
-              showsVerticalScrollIndicator={true}
-              keyboardShouldPersistTaps="handled">
-              {cart.map((item, index) => (
-                <View
-                  key={item.product.id}
-                  style={[
-                    styles.cartItemRow,
-                    index < cart.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
-                  ]}>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={[styles.cartItemName, { color: theme.text }]} numberOfLines={1}>
-                      {getProductName(item.product)}
-                    </Text>
-                    <Text style={[styles.cartItemPriceInfo, { color: theme.textSecondary }]}>
-                      {settings.currencySymbol}{item.unitPrice} × {item.quantity} {item.product.unit || ''} ={' '}
-                      <Text style={{ fontWeight: '700', color: theme.text }}>
-                        {settings.currencySymbol}{item.total}
-                      </Text>
-                    </Text>
-                  </View>
+        {/* Split card */}
+        <View
+          style={{
+            backgroundColor: theme.card,
+            borderColor: theme.border,
+            borderWidth: 1,
+            borderRadius: 18,
+            padding: 14,
+            gap: 10,
+          }}>
+          <Text style={{ fontSize: 15.5, fontWeight: '800', color: theme.text }}>
+            {language === 'ur' ? 'کچھ نقد، باقی ادھار' : 'Kuch Cash, Baqi Udhaar'}
+          </Text>
 
-                  <View style={styles.itemStepperWrap}>
-                    <Pressable
-                      onPress={() => updateQuantity(item.product.id, -1)}
-                      accessibilityLabel={item.quantity === 1 ? `Remove ${item.product.name} from bill` : `Decrease quantity of ${item.product.name}`}
-                      accessibilityRole="button"
-                      style={[styles.smallStepBtn, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                      <Ionicons
-                        name={item.quantity === 1 ? 'trash-outline' : 'remove'}
-                        size={item.quantity === 1 ? 14 : 16}
-                        color={item.quantity === 1 ? theme.danger : theme.text}
-                      />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => openLooseWeightModal(item.product, item.quantity)}
-                      accessibilityLabel={`Change quantity for ${item.product.name}`}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.smallStepQtyBox,
-                        {
-                          backgroundColor: settings.darkMode ? theme.card : '#FFFFFF',
-                          borderColor: settings.darkMode ? 'rgba(255,255,255,0.18)' : '#CBD5E1',
-                        },
-                        pressed && { opacity: 0.7 },
-                      ]}>
-                      <Text style={[styles.smallStepQty, { color: theme.text }]}>
-                        {item.quantity}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => updateQuantity(item.product.id, 1)}
-                      accessibilityLabel={`Increase quantity of ${item.product.name}`}
-                      accessibilityRole="button"
-                      style={[styles.smallStepBtn, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                      <Ionicons name="add" size={16} color={theme.text} />
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-            {cart.length > 3 && (
-              <View style={[styles.scrollIndicatorRow, { borderTopColor: theme.border, backgroundColor: theme.card }]}>
-                <Ionicons name="swap-vertical" size={12} color={theme.textMuted} />
-                <Text style={[styles.scrollIndicatorText, { color: theme.textMuted }]}>
-                  {language === 'ur'
-                    ? `تمام ${cart.length} اشیاء دیکھنے کے لیے سکرول کریں`
-                    : `Scroll to view all ${cart.length} items`}
+          {/* Split bar — drag or tap to set the cash part; udhaar is the rest */}
+          <View
+            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={(e) => setSplitFromX(e.nativeEvent.locationX)}
+            onResponderMove={(e) => setSplitFromX(e.nativeEvent.locationX)}
+            style={{
+              flexDirection: 'row',
+              height: 56,
+              borderRadius: 14,
+              overflow: 'hidden',
+              backgroundColor: theme.surfaceSubtle,
+              position: 'relative',
+            }}>
+            <View
+              style={{
+                flex: Math.max(0.0001, cashPart),
+                backgroundColor: '#059669',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {cashPart > 0 && (
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>
+                  Cash {sym} {cashPart.toLocaleString()}
                 </Text>
+              )}
+            </View>
+            <View
+              style={{
+                flex: Math.max(0.0001, udhaarPart),
+                backgroundColor: '#D97706',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {udhaarPart > 0 && (
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>
+                  Udhaar {sym} {udhaarPart.toLocaleString()}
+                </Text>
+              )}
+            </View>
+            {grandTotal > 0 && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 14,
+                  left: `${(cashPart / grandTotal) * 100}%`,
+                  marginLeft: -14,
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1.5,
+                  borderColor: theme.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  shadowColor: '#000',
+                  shadowOpacity: 0.18,
+                  shadowRadius: 4,
+                  shadowOffset: { width: 0, height: 1 },
+                  elevation: 3,
+                }}>
+                <Ionicons name="ellipsis-vertical" size={14} color={theme.textMuted} />
               </View>
             )}
           </View>
-        )}
 
-        {/* AI-02: Associative Basket Companion Intelligence ("Bhai ke sath aur kya?") */}
-        {cart.length > 0 && companionSuggestions.length > 0 && (
-          <View
-            style={[
-              styles.companionPanel,
-              {
-                backgroundColor: settings.darkMode ? 'rgba(99, 102, 241, 0.12)' : '#EEF2FF',
-                borderColor: settings.darkMode ? 'rgba(99, 102, 241, 0.4)' : '#C7D2FE',
-              },
-            ]}>
-            <View style={styles.companionHeaderRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="sparkles" size={14} color="#6366F1" />
-                <Text style={[styles.companionTitle, { color: settings.darkMode ? '#A5B4FC' : '#3730A3' }]}>
-                  {language === 'ur' ? 'ساتھ اکثر خریدا جاتا ہے' : 'Often bought together'}
-                </Text>
-              </View>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.companionChipsRow}>
-              {companionSuggestions.map((prod) => (
-                <Pressable
-                  key={prod.id}
-                  onPress={() => addToCart(prod, 1)}
-                  style={({ pressed }) => [
-                    styles.companionChip,
-                    {
-                      backgroundColor: settings.darkMode ? '#1E293B' : '#FFFFFF',
-                      borderColor: settings.darkMode ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-                    },
-                    pressed && { opacity: 0.8, transform: [{ scale: 0.96 }] },
-                  ]}>
-                  <Ionicons name="add-circle" size={14} color="#6366F1" />
-                  <Text style={[styles.companionChipText, { color: theme.text }]}>
-                    {getProductName(prod)}
-                  </Text>
-                  <Text style={[styles.companionChipPrice, { color: '#6366F1' }]}>
-                    {settings.currencySymbol}{prod.price}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+          {/* Amounts, always readable */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: '#059669', fontVariant: ['tabular-nums'] }}>
+              {language === 'ur' ? 'نقد' : 'Cash'} {sym} {cashPart.toLocaleString()}
+            </Text>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: '#D97706', fontVariant: ['tabular-nums'] }}>
+              {language === 'ur' ? 'ادھار' : 'Udhaar'} {sym} {udhaarPart.toLocaleString()}
+            </Text>
           </View>
-        )}
 
-        {/* 1) Split / Cash / Udhaar Payment Section */}
-        {cart.length > 0 && (() => {
-          const tenderVal =
-            tenderedCash !== '' && !isNaN(Number(tenderedCash))
-              ? Math.max(0, parseFloat(tenderedCash))
-              : paymentMethod === 'cash'
-              ? grandTotal
-              : 0;
-          const bakiAmount = Math.max(0, grandTotal - tenderVal);
-          const changeAmount = Math.max(0, tenderVal - grandTotal);
-          const isFullCash = bakiAmount === 0 && tenderVal >= grandTotal;
-          const isFullUdhaar = tenderVal === 0;
-          const isSplit = tenderVal > 0 && bakiAmount > 0;
+          {/* Snap chips */}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              onPress={() => setSplitCash(Math.round(grandTotal / 2 / 10) * 10)}
+              style={{ flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingVertical: 8, alignItems: 'center', backgroundColor: theme.surfaceSubtle }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: theme.text }}>
+                {language === 'ur' ? 'آدھا / آدھا' : 'Aadha / Aadha'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setSplitCash(0)}
+              style={{ flex: 1, borderWidth: 1, borderColor: '#D97706', borderRadius: 999, paddingVertical: 8, alignItems: 'center', backgroundColor: theme.surfaceSubtle }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#D97706' }}>
+                {language === 'ur' ? 'پورا ادھار' : 'Poora Udhaar'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setSplitCash(null)}
+              style={{ flex: 1, borderWidth: 1, borderColor: '#059669', borderRadius: 999, paddingVertical: 8, alignItems: 'center', backgroundColor: theme.surfaceSubtle }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>
+                {language === 'ur' ? 'پورا نقد' : 'Poora Cash'}
+              </Text>
+            </Pressable>
+          </View>
 
-          return (
-            <View style={styles.saleTypeBlock}>
-              <Text style={[styles.sheetSectionLabel, { color: theme.textMuted }]}>
-                {language === 'ur' ? '1 · ادائیگی (نقد / ادھار)' : '1 · Payment (Cash / Split / Udhaar)'}
+          {/* Customer — only matters when udhaar > 0 */}
+          {udhaarPart > 0 && (
+            <View style={{ borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, gap: 8 }}>
+              <Text style={[styles.sheetSectionLabel, { color: hasCustomer ? theme.textMuted : '#DC2626', marginBottom: 0 }]}>
+                {language === 'ur'
+                  ? `گاہک کا کھاتہ * (باقی ${sym} ${udhaarPart.toLocaleString()} کے لیے لازمی)`
+                  : `Customer Khata * (required for ${sym} ${udhaarPart.toLocaleString()} udhaar)`}
               </Text>
 
-              {/* Quick Split Buttons */}
-              <View style={styles.quickSplitRow}>
-                <Pressable
-                  onPress={() => {
-                    setTenderedCash(grandTotal.toString());
-                    setPaymentMethod('cash');
-                  }}
-                  style={({ pressed }) => [
-                    styles.quickSplitBtn,
-                    isFullCash
-                      ? { backgroundColor: '#059669', borderColor: '#059669' }
-                      : { backgroundColor: settings.darkMode ? theme.card : '#FFFFFF', borderColor: settings.darkMode ? 'rgba(255,255,255,0.15)' : '#CBD5E1' },
-                    pressed && { opacity: 0.85 },
-                  ]}>
-                  <Ionicons
-                    name="cash"
-                    size={17}
-                    color={isFullCash ? '#FFFFFF' : '#059669'}
-                  />
-                  <Text
-                    style={[
-                      styles.quickSplitBtnText,
-                      { color: isFullCash ? '#FFFFFF' : theme.text },
-                    ]}>
-                    {language === 'ur' ? 'پورا نقد' : 'Pura Naqad'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    const half = Math.round(grandTotal / 2);
-                    setTenderedCash(half.toString());
-                    setPaymentMethod('udhaar');
-                  }}
-                  style={({ pressed }) => [
-                    styles.quickSplitBtn,
-                    isSplit
-                      ? { backgroundColor: '#0284C7', borderColor: '#0284C7' }
-                      : { backgroundColor: settings.darkMode ? theme.card : '#FFFFFF', borderColor: settings.darkMode ? 'rgba(255,255,255,0.15)' : '#CBD5E1' },
-                    pressed && { opacity: 0.85 },
-                  ]}>
-                  <Ionicons
-                    name="pie-chart-outline"
-                    size={17}
-                    color={isSplit ? '#FFFFFF' : '#0284C7'}
-                  />
-                  <Text
-                    style={[
-                      styles.quickSplitBtnText,
-                      { color: isSplit ? '#FFFFFF' : theme.text },
-                    ]}>
-                    {language === 'ur' ? 'آدھا (50%)' : 'Aadha'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    setTenderedCash('0');
-                    setPaymentMethod('udhaar');
-                  }}
-                  style={({ pressed }) => [
-                    styles.quickSplitBtn,
-                    isFullUdhaar
-                      ? { backgroundColor: '#DC2626', borderColor: '#DC2626' }
-                      : { backgroundColor: settings.darkMode ? theme.card : '#FFFFFF', borderColor: settings.darkMode ? 'rgba(255,255,255,0.15)' : '#CBD5E1' },
-                    pressed && { opacity: 0.85 },
-                  ]}>
-                  <Ionicons
-                    name="book"
-                    size={17}
-                    color={isFullUdhaar ? '#FFFFFF' : '#DC2626'}
-                  />
-                  <Text
-                    style={[
-                      styles.quickSplitBtnText,
-                      { color: isFullUdhaar ? '#FFFFFF' : theme.text },
-                    ]}>
-                    {language === 'ur' ? 'پورا ادھار' : 'Pura Udhaar'}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Amount Received (Naqad) Field */}
-              <View
-                style={[
-                  styles.amountReceivedCard,
-                  {
-                    backgroundColor: theme.card,
-                    borderColor: bakiAmount > 0 ? '#FCA5A5' : '#10B981',
-                  },
-                ]}>
-                <Text style={[styles.amountReceivedLabel, { color: theme.textMuted }]}>
-                  {language === 'ur' ? 'وصول رقم (نقد / Amount Received)' : 'Amount Received (Naqad)'}
-                </Text>
-                <View style={styles.amountReceivedInputRow}>
-                  <Text style={[styles.currencyPrefix, { color: '#059669' }]}>
-                    {settings.currencySymbol}
-                  </Text>
+              {selectedKhataCustomer ? (
+                <View style={[styles.selectedCustomerCard, { backgroundColor: theme.card, borderColor: theme.primary }]}>
+                  <View style={styles.selectedCustomerHeader}>
+                    <View style={[styles.customerAvatar, { backgroundColor: theme.primaryLight }]}>
+                      <Text style={[styles.customerAvatarText, { color: theme.primary }]}>
+                        {selectedKhataCustomer.name.slice(0, 1).toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.selectedCustomerName, { color: theme.text }]} numberOfLines={1}>
+                        {selectedKhataCustomer.name}
+                      </Text>
+                      <Text style={[styles.selectedCustomerPhone, { color: theme.textMuted }]}>
+                        {selectedKhataCustomer.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={handleClearSelectedCustomer}
+                      style={[styles.customerChangeBtn, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
+                      <Text style={[styles.customerChangeText, { color: theme.primary }]}>
+                        {language === 'ur' ? 'تبدیل' : 'Change'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <View style={[styles.balancePreviewRow, { borderTopColor: theme.border }]}>
+                    <View style={styles.balancePreviewCol}>
+                      <Text style={[styles.balancePreviewLabel, { color: theme.textMuted }]}>
+                        {language === 'ur' ? 'موجودہ ادھار' : 'Current due'}
+                      </Text>
+                      <Text style={[styles.balancePreviewVal, { color: selectedKhataCustomer.totalDebt > 0 ? theme.danger : theme.textSecondary }]}>
+                        {selectedKhataCustomer.totalDebt > 0
+                          ? `${sym} ${selectedKhataCustomer.totalDebt.toLocaleString()}`
+                          : language === 'ur'
+                          ? 'صاف'
+                          : 'Settled'}
+                      </Text>
+                    </View>
+                    <Ionicons name="arrow-forward" size={14} color={theme.textMuted} />
+                    <View style={styles.balancePreviewCol}>
+                      <Text style={[styles.balancePreviewLabel, { color: theme.textMuted }]}>
+                        {language === 'ur' ? 'نیا بقایا' : 'New due'}
+                      </Text>
+                      <Text style={[styles.balancePreviewVal, { color: theme.danger, fontWeight: '800' }]}>
+                        {sym} {((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              ) : isAddingNewCustomer ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
+                      {language === 'ur' ? 'نیا گاہک' : 'New customer'}
+                    </Text>
+                    <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
+                      <Text style={{ fontSize: 11, color: theme.textMuted }}>
+                        {language === 'ur' ? 'تلاش' : 'Search'}
+                      </Text>
+                    </Pressable>
+                  </View>
                   <TextInput
-                    style={[styles.amountReceivedInput, { color: theme.text }]}
-                    placeholder={grandTotal.toString()}
+                    style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
+                    placeholder={language === 'ur' ? 'نام *' : 'Name *'}
                     placeholderTextColor={theme.textMuted}
-                    keyboardType="numeric"
-                    value={tenderedCash}
-                    onChangeText={(val) => {
-                      setTenderedCash(val);
-                      const n = parseFloat(val) || 0;
-                      if (n < grandTotal) {
-                        setPaymentMethod('udhaar');
-                      } else if (n >= grandTotal && paymentMethod === 'udhaar' && !selectedKhataCustomer) {
-                        setPaymentMethod('cash');
-                      }
-                    }}
-                    selectTextOnFocus
+                    value={customerName}
+                    onChangeText={setCustomerName}
+                    autoFocus
+                  />
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
+                    placeholder={language === 'ur' ? 'فون / واٹس ایپ' : 'Phone / WhatsApp'}
+                    placeholderTextColor={theme.textMuted}
+                    keyboardType="phone-pad"
+                    value={customerPhone}
+                    onChangeText={setCustomerPhone}
                   />
                 </View>
-
-                {/* Live Baki / Change Pill */}
-                {bakiAmount > 0 ? (
-                  <View style={[styles.splitIndicatorPill, { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5' }]}>
-                    <Ionicons name="alert-circle" size={17} color="#DC2626" />
-                    <Text style={[styles.splitIndicatorText, { color: '#DC2626' }]}>
-                      {language === 'ur' ? 'باقی ادھار کھاتہ:' : 'Baki / Udhaar:'}{' '}
-                      <Text style={{ fontWeight: '800' }}>
-                        {settings.currencySymbol}{bakiAmount.toLocaleString()}
-                      </Text>
-                    </Text>
-                  </View>
-                ) : changeAmount > 0 ? (
-                  <View style={[styles.splitIndicatorPill, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
-                    <Ionicons name="arrow-undo-circle" size={17} color="#2563EB" />
-                    <Text style={[styles.splitIndicatorText, { color: '#2563EB' }]}>
-                      {language === 'ur' ? 'بقایا واپس (Change):' : 'Change Return:'}{' '}
-                      <Text style={{ fontWeight: '800' }}>
-                        {settings.currencySymbol}{changeAmount.toLocaleString()}
-                      </Text>
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={[styles.splitIndicatorPill, { backgroundColor: '#D1FAE5', borderColor: '#6EE7B7' }]}>
-                    <Ionicons name="checkmark-circle" size={17} color="#059669" />
-                    <Text style={[styles.splitIndicatorText, { color: '#059669' }]}>
-                      {language === 'ur' ? 'پورا نقد ادا شدہ' : 'Fully Paid in Cash'}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* 2) Customer Picker — automatically visible whenever baki > 0 or paymentMethod === 'udhaar' */}
-              {(bakiAmount > 0 || paymentMethod === 'udhaar') && (
-                <View style={[styles.contextPanel, { backgroundColor: theme.surfaceSubtle, borderColor: bakiAmount > 0 && !selectedKhataCustomer ? '#DC2626' : theme.border, marginTop: 10 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={[styles.sheetSectionLabel, { color: bakiAmount > 0 ? '#DC2626' : theme.textMuted, marginBottom: 0 }]}>
-                      {language === 'ur' ? '2 · گاہک کا کھاتہ *' : '2 · Customer Khata *'}
-                    </Text>
-                    {bakiAmount > 0 && (
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626' }}>
-                        {language === 'ur' ? `(باقی Rs. ${bakiAmount.toLocaleString()} کے لیے لازمی)` : `(Required for Rs. ${bakiAmount.toLocaleString()} Udhaar)`}
-                      </Text>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  <View style={[styles.customerSearchWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                    <Ionicons name="search-outline" size={16} color={theme.textMuted} />
+                    <TextInput
+                      style={[styles.customerSearchInput, { color: theme.text }]}
+                      placeholder={language === 'ur' ? 'نام یا فون تلاش کریں...' : 'Search name or phone...'}
+                      placeholderTextColor={theme.textMuted}
+                      value={customerSearchQuery}
+                      onChangeText={setCustomerSearchQuery}
+                    />
+                    {customerSearchQuery.length > 0 && (
+                      <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
+                        <Ionicons name="close-circle" size={16} color={theme.textMuted} />
+                      </Pressable>
                     )}
                   </View>
-
-                  {selectedKhataCustomer ? (
-                    <View
-                      style={[
-                        styles.selectedCustomerCard,
-                        { backgroundColor: theme.card, borderColor: theme.primary },
-                      ]}>
-                      <View style={styles.selectedCustomerHeader}>
-                        <View style={[styles.customerAvatar, { backgroundColor: theme.primaryLight }]}>
-                          <Text style={[styles.customerAvatarText, { color: theme.primary }]}>
-                            {selectedKhataCustomer.name.slice(0, 1).toUpperCase()}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.selectedCustomerName, { color: theme.text }]} numberOfLines={1}>
-                            {selectedKhataCustomer.name}
-                          </Text>
-                          <Text style={[styles.selectedCustomerPhone, { color: theme.textMuted }]}>
-                            {selectedKhataCustomer.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
-                          </Text>
-                        </View>
+                  {customerSearchQuery.trim().length > 0 ? (
+                    <View style={[styles.suggestionsList, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                      {matchingKhataCustomers.map((cust) => (
                         <Pressable
-                          onPress={handleClearSelectedCustomer}
-                          style={[
-                            styles.customerChangeBtn,
-                            { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
-                          ]}>
-                          <Text style={[styles.customerChangeText, { color: theme.primary }]}>
-                            {language === 'ur' ? 'تبدیل' : 'Change'}
-                          </Text>
+                          key={cust.id}
+                          onPress={() => handleSelectKhataCustomer(cust)}
+                          style={[styles.suggestionRow, { borderBottomColor: theme.border }]}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
+                            <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
+                              {cust.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
+                            </Text>
+                          </View>
+                          {cust.totalDebt > 0 && (
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: theme.danger }}>
+                              {sym}
+                              {cust.totalDebt}
+                            </Text>
+                          )}
                         </Pressable>
-                      </View>
-
-                      <View style={[styles.balancePreviewRow, { borderTopColor: theme.border }]}>
-                        <View style={styles.balancePreviewCol}>
-                          <Text style={[styles.balancePreviewLabel, { color: theme.textMuted }]}>
-                            {language === 'ur' ? 'موجودہ ادھار' : 'Current due'}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.balancePreviewVal,
-                              {
-                                color:
-                                  selectedKhataCustomer.totalDebt > 0
-                                    ? theme.danger
-                                    : selectedKhataCustomer.totalDebt < 0
-                                    ? theme.success
-                                    : theme.textSecondary,
-                              },
-                            ]}>
-                            {selectedKhataCustomer.totalDebt > 0
-                              ? `${settings.currencySymbol} ${selectedKhataCustomer.totalDebt.toLocaleString()}`
-                              : selectedKhataCustomer.totalDebt < 0
-                              ? `${settings.currencySymbol} ${Math.abs(selectedKhataCustomer.totalDebt).toLocaleString()} (Adv)`
-                              : (language === 'ur' ? 'صاف' : 'Settled')}
-                          </Text>
-                        </View>
-                        <Ionicons name="arrow-forward" size={14} color={theme.textMuted} />
-                        <View style={styles.balancePreviewCol}>
-                          <Text style={[styles.balancePreviewLabel, { color: theme.textMuted }]}>
-                            {language === 'ur' ? 'نیا بقایا' : 'New due'}
-                          </Text>
-                          <Text style={[styles.balancePreviewVal, { color: theme.danger, fontWeight: '800' }]}>
-                            {settings.currencySymbol} {((selectedKhataCustomer.totalDebt || 0) + (bakiAmount > 0 ? bakiAmount : grandTotal)).toLocaleString()}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  ) : isAddingNewCustomer ? (
-                    <View style={{ gap: 8, marginTop: 2 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
-                          {language === 'ur' ? 'نیا گاہک' : 'New customer'}
+                      ))}
+                      <Pressable
+                        onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
+                        style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
+                        <Ionicons name="person-add" size={15} color={theme.primary} />
+                        <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
+                          {language === 'ur'
+                            ? `نیا گاہک: "${customerSearchQuery.trim()}"`
+                            : `Add "${customerSearchQuery.trim()}"`}
                         </Text>
-                        <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
-                          <Text style={{ fontSize: 11, color: theme.textMuted }}>
-                            {language === 'ur' ? 'تلاش' : 'Search'}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      <TextInput
-                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={language === 'ur' ? 'نام *' : 'Name *'}
-                        placeholderTextColor={theme.textMuted}
-                        value={customerName}
-                        onChangeText={setCustomerName}
-                        autoFocus
-                      />
-                      <TextInput
-                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={language === 'ur' ? 'فون / واٹس ایپ *' : 'Phone / WhatsApp *'}
-                        placeholderTextColor={theme.textMuted}
-                        keyboardType="phone-pad"
-                        value={customerPhone}
-                        onChangeText={setCustomerPhone}
-                      />
+                      </Pressable>
                     </View>
                   ) : (
-                    <View style={{ gap: 8 }}>
-                      <View
-                        style={[
-                          styles.customerSearchWrap,
-                          { backgroundColor: theme.card, borderColor: theme.border },
-                        ]}>
-                        <Ionicons name="search-outline" size={16} color={theme.textMuted} />
-                        <TextInput
-                          style={[styles.customerSearchInput, { color: theme.text }]}
-                          placeholder={language === 'ur' ? 'نام یا فون تلاش کریں...' : 'Search name or phone...'}
-                          placeholderTextColor={theme.textMuted}
-                          value={customerSearchQuery}
-                          onChangeText={setCustomerSearchQuery}
-                        />
-                        {customerSearchQuery.length > 0 && (
-                          <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
-                            <Ionicons name="close-circle" size={16} color={theme.textMuted} />
-                          </Pressable>
-                        )}
-                      </View>
-
-                      {customerSearchQuery.trim().length > 0 ? (
-                        <View style={[styles.suggestionsList, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                          {matchingKhataCustomers.map((cust) => (
-                            <Pressable
-                              key={cust.id}
-                              onPress={() => handleSelectKhataCustomer(cust)}
-                              style={[styles.suggestionRow, { borderBottomColor: theme.border }]}>
-                              <View style={{ flex: 1 }}>
-                                <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
-                                <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
-                                  {cust.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
-                                </Text>
-                              </View>
-                              {cust.totalDebt > 0 && (
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: theme.danger }}>
-                                  {settings.currencySymbol}{cust.totalDebt}
-                                </Text>
-                              )}
-                            </Pressable>
-                          ))}
-                          <Pressable
-                            onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
-                            style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
-                            <Ionicons name="person-add" size={15} color={theme.primary} />
-                            <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
-                              {language === 'ur'
-                                ? `نیا گاہک: "${customerSearchQuery.trim()}"`
-                                : `Add "${customerSearchQuery.trim()}"`}
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      nestedScrollEnabled
+                      contentContainerStyle={styles.khataChipsContent}>
+                      <Pressable
+                        onPress={() => handleStartNewCustomer('')}
+                        style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
+                        <Ionicons name="person-add" size={13} color="#FFFFFF" />
+                        <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
+                          {language === 'ur' ? '+ نیا' : '+ New'}
+                        </Text>
+                      </Pressable>
+                      {recentKhataCustomers.map((cust) => (
+                        <Pressable
+                          key={cust.id}
+                          onPress={() => handleSelectKhataCustomer(cust)}
+                          style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                          <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
+                          {cust.totalDebt > 0 && (
+                            <Text style={{ fontSize: 10, color: theme.danger, fontWeight: '700' }}>
+                              {sym}
+                              {cust.totalDebt}
                             </Text>
-                          </Pressable>
-                        </View>
-                      ) : (
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
-                          nestedScrollEnabled
-                          contentContainerStyle={styles.khataChipsContent}>
-                          <Pressable
-                            onPress={() => handleStartNewCustomer('')}
-                            style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-                            <Ionicons name="person-add" size={13} color="#FFFFFF" />
-                            <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
-                              {language === 'ur' ? '+ نیا' : '+ New'}
-                            </Text>
-                          </Pressable>
-                          {recentKhataCustomers.map((cust) => (
-                            <Pressable
-                              key={cust.id}
-                              onPress={() => handleSelectKhataCustomer(cust)}
-                              style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                              <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
-                              {cust.totalDebt > 0 && (
-                                <Text style={{ fontSize: 10, color: theme.danger, fontWeight: '700' }}>
-                                  {settings.currencySymbol}{cust.totalDebt}
-                                </Text>
-                              )}
-                            </Pressable>
-                          ))}
-                        </ScrollView>
-                      )}
-                    </View>
+                          )}
+                        </Pressable>
+                      ))}
+                    </ScrollView>
                   )}
                 </View>
               )}
             </View>
-          );
-        })()}
-
-        {/* 2/3) Discount — optional */}
-        {cart.length > 0 && (
-          <View style={[styles.discountRow, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
-            <View style={styles.discountRowHeader}>
-              <Ionicons name="pricetag-outline" size={14} color={theme.textMuted} />
-              <Text style={[styles.discountRowLabel, { color: theme.textMuted }]}>
-                {language === 'ur'
-                  ? `${paymentMethod === 'udhaar' ? '3' : '2'} · رعایت (اختیاری)`
-                  : `${paymentMethod === 'udhaar' ? '3' : '2'} · Discount (optional)`}
-              </Text>
-              {discountAmount > 0 && (
-                <Text style={[styles.discountSavedBadge, { color: theme.success, backgroundColor: theme.successLight }]}>
-                  -{settings.currencySymbol}{discountAmount}
-                </Text>
-              )}
-            </View>
-            <View style={styles.discountInputRow}>
-              <Pressable
-                onPress={() => {
-                  setDiscountType((prev) => (prev === 'fixed' ? 'percent' : 'fixed'));
-                  setDiscount('');
-                }}
-                style={[styles.discTypeToggle, { backgroundColor: theme.primary }]}>
-                <Text style={styles.discTypeToggleText}>
-                  {discountType === 'fixed' ? settings.currencySymbol : '%'}
-                </Text>
-              </Pressable>
-              <TextInput
-                style={[
-                  styles.formInput,
-                  styles.discountInput,
-                  { backgroundColor: theme.card, color: theme.text, borderColor: theme.border },
-                ]}
-                placeholder="0"
-                placeholderTextColor={theme.textMuted}
-                keyboardType="numeric"
-                value={discount}
-                onChangeText={setDiscount}
-              />
-              <View style={styles.discShortcuts}>
-                {DISCOUNT_SHORTCUTS.map((amt) => {
-                  const isSelected = discount === amt.toString();
-                  return (
-                    <Pressable
-                      key={amt}
-                      onPress={() => setDiscount(amt.toString())}
-                      style={[
-                        styles.discShortcutBtn,
-                        {
-                          backgroundColor: isSelected ? theme.primary : theme.card,
-                          borderColor: isSelected ? theme.primary : 'transparent',
-                        },
-                      ]}>
-                      <Text
-                        style={[
-                          styles.discShortcutText,
-                          {
-                            color: isSelected ? '#FFFFFF' : theme.textSecondary,
-                            fontWeight: isSelected ? '800' : '600',
-                          },
-                        ]}>
-                        {discountType === 'fixed' ? `-${amt}` : `${amt}%`}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        )}
-
-        {/* 3) Receipt phone — optional (paid only) */}
-        {cart.length > 0 && paymentMethod !== 'udhaar' && (
-          <View style={styles.optionalPhoneBlock}>
-            <Text style={[styles.sheetSectionLabel, { color: theme.textMuted }]}>
-              {language === 'ur' ? '3 · رسید (اختیاری)' : '3 · Receipt (optional)'}
-            </Text>
-            <View style={[styles.optionalPhoneRow, { borderColor: theme.border, backgroundColor: theme.surfaceSubtle }]}>
-              <Ionicons name="logo-whatsapp" size={16} color={theme.textMuted} />
-              <TextInput
-                style={[styles.optionalPhoneInput, { color: theme.text }]}
-                placeholder={language === 'ur' ? 'واٹس ایپ نمبر' : 'WhatsApp number'}
-                placeholderTextColor={theme.textMuted}
-                keyboardType="phone-pad"
-                value={customerPhone}
-                onChangeText={setCustomerPhone}
-              />
-            </View>
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Bill Total & Primary Action Button */}
-      <View
-        style={[
-          styles.checkoutFooter,
-          {
-            backgroundColor: theme.surface,
-            borderTopColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, Platform.OS === 'android' ? 32 : 16) + 12,
-          },
-        ]}>
-
-        {/* W1-3: Sale Success Toast Banner */}
-        {showSuccessToast && lastCompletedSale && (
-          <View style={[styles.successToast, { backgroundColor: theme.successLight, borderColor: theme.success }]}>
-            <View style={styles.successToastLeft}>
-              <Ionicons name="checkmark-circle" size={20} color={theme.success} />
-              <Text style={[styles.successToastText, { color: theme.success }]}>
-                {t('saleSavedToast')}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => {
-                setActiveReceipt(lastCompletedSale);
-                setShowSuccessToast(false);
-              }}
-              accessibilityLabel={t('saleViewReceiptBtn')}
-              accessibilityRole="button"
-              style={[styles.successToastBtn, { backgroundColor: theme.success }]}>
-              <Ionicons name="receipt-outline" size={14} color="#FFFFFF" />
-              <Text style={styles.successToastBtnText}>{t('saleViewReceiptBtn')}</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {/* Tier 1: Bill Summary Row */}
-        <View style={[styles.footerSummaryRow, { borderBottomColor: theme.border }]}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={[styles.footerSummaryTitle, { color: theme.textSecondary }]}>
-              {language === 'ur' ? 'کل' : 'Total'}
-              {totalItemsCount > 0
-                ? ` · ${totalItemsCount} ${language === 'ur' ? 'اشیاء' : totalItemsCount === 1 ? 'item' : 'items'}`
-                : ''}
-            </Text>
-            {discountAmount > 0 ? (
-              <Text style={[styles.subtotalLine, { color: theme.textMuted }]} numberOfLines={1}>
-                {settings.currencySymbol}{formatCompactPrice(subtotal)} − {settings.currencySymbol}{formatCompactPrice(discountAmount)}
-              </Text>
-            ) : null}
-          </View>
-          <Text
-            style={[styles.grandTotalLine, { color: theme.primary }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}>
-            {settings.currencySymbol} {formatCompactPrice(grandTotal)}
-          </Text>
+          )}
         </View>
 
-        {/* Tier 2: Full-Width Hero Complete Sale Button */}
-        {(() => {
-          const valState = getCheckoutValidationState();
-          const isDisabled = !valState.isValid || isProcessing;
-          return (
-            <View style={{ position: 'relative' }}>
-              <Pressable
-                disabled={isDisabled}
-                onPress={handleGenerateBill}
-                accessibilityLabel={valState.btnLabel}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.completeSaleBtn,
-                  {
-                    backgroundColor: valState.btnColor,
-                    opacity: isDisabled && !isProcessing ? 0.75 : 1,
-                  },
-                  pressed && !isDisabled && { transform: [{ scale: 0.985 }] },
-                ]}>
-                {isProcessing ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 6 }} />
-                ) : (
-                  <Ionicons
-                    name={valState.icon as any}
-                    size={20}
-                    color={valState.textColor}
-                  />
-                )}
-                <Text
-                  style={[
-                    styles.completeSaleBtnText,
-                    { color: valState.textColor },
-                  ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit={true}
-                  minimumFontScale={0.82}
-                  ellipsizeMode="tail">
-                  {isProcessing
-                    ? language === 'ur'
-                      ? 'پروسیس ہو رہا ہے...'
-                      : 'Processing...'
-                    : valState.btnLabel}
-                </Text>
-              </Pressable>
-            </View>
-          );
-        })()}
+        {/* Discount — compact, optional */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: theme.surfaceSubtle,
+            borderColor: theme.border,
+            borderWidth: 1,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          }}>
+          <Ionicons name="pricetag-outline" size={15} color={theme.textMuted} />
+          <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textMuted, flex: 1 }}>
+            {language === 'ur' ? 'رعایت (اختیاری)' : 'Discount (optional)'}
+          </Text>
+          <TextInput
+            style={{
+              width: 84,
+              backgroundColor: theme.card,
+              borderColor: theme.border,
+              borderWidth: 1,
+              borderRadius: 8,
+              paddingHorizontal: 8,
+              paddingVertical: 6,
+              fontSize: 14,
+              fontWeight: '700',
+              color: theme.text,
+              textAlign: 'center',
+            }}
+            placeholder="0"
+            placeholderTextColor={theme.textMuted}
+            keyboardType="numeric"
+            value={discount}
+            onChangeText={setDiscount}
+          />
+          <Pressable
+            onPress={() => setDiscountType(discountType === 'percent' ? 'fixed' : 'percent')}
+            style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: theme.card }}>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: theme.primary }}>
+              {discountType === 'percent' ? '%' : sym}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Confirm — the button spells the outcome */}
+        <Pressable
+          onPress={() => completeCharge(udhaarPart > 0 ? 'udhaar' : 'cash', cashPart)}
+          disabled={!canConfirm}
+          style={{
+            backgroundColor: canConfirm ? '#065F46' : theme.border,
+            borderRadius: 16,
+            paddingVertical: 14,
+            alignItems: 'center',
+            gap: 2,
+          }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', letterSpacing: 0.5 }}>
+            {isProcessing
+              ? language === 'ur'
+                ? 'محفوظ ہو رہا ہے...'
+                : 'Saving...'
+              : language === 'ur'
+              ? 'مکمل کریں'
+              : 'MUKAMMAL KAREIN'}
+          </Text>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontVariant: ['tabular-nums'] }}>
+            {udhaarPart === 0
+              ? `${sym} ${grandTotal.toLocaleString()} Cash`
+              : `${sym} ${cashPart.toLocaleString()} Cash + ${sym} ${udhaarPart.toLocaleString()} Udhaar${custName ? ` · ${custName}` : ''}`}
+          </Text>
+        </Pressable>
+        {udhaarPart > 0 && !hasCustomer && (
+          <Text style={{ textAlign: 'center', fontSize: 12, color: '#DC2626', fontWeight: '600' }}>
+            {language === 'ur'
+              ? 'ادھار کے لیے پہلے گاہک منتخب کریں'
+              : 'Select a customer first for the udhaar part'}
+          </Text>
+        )}
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <KeyboardAvoidingView
