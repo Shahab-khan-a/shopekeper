@@ -155,6 +155,7 @@ export interface ShopSettings {
   footerNote: string;
   footerNoteUrdu: string;
   lowStockThreshold: number; // e.g., 5
+  dailyGoal?: number; // Daily sales goal in Rs. (Home goal ring); default 12000
   language: 'ur' | 'en';
   darkMode: boolean;
   enableSound: boolean;

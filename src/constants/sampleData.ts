@@ -18,6 +18,7 @@ export const INITIAL_SETTINGS: ShopSettings = {
   footerNote: 'Thank you for shopping with us! Please visit again.',
   footerNoteUrdu: 'خریداری کا شکریہ! دوبارہ تشریف لائیں۔',
   lowStockThreshold: 5,
+  dailyGoal: 12000,
   language: 'en',
   darkMode: false,
   enableSound: true,
