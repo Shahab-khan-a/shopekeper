@@ -128,6 +128,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const isCartLoadedRef = useRef(false);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
+  // Concept 3 shell (user lock 2026-12-04): 'bill' = Bill Always Visible, 'pad' = legacy QuickBillPad.
+  // Hold/Held deliberately NOT surfaced in this shell (user: "remove the hold and held for now").
+  const [shellMode, setShellMode] = useState<'bill' | 'pad'>('bill');
+  const [saleSearch, setSaleSearch] = useState('');
 
   // Rush-Hour Counter: Loose Goods Weight Modal
   const [looseModalProduct, setLooseModalProduct] = useState<Product | null>(null);
@@ -1235,6 +1239,262 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   };
 
   // ---------------- Render Checkout Content ----------------
+  // ================= Concept 3: Bill Always Visible shell =================
+  // Two fixed zones that scroll INTERNALLY (user lock 2026-12-04): the bill card
+  // (lines scroll, total pinned) and the items grid (scrolls in its own zone),
+  // plus a sticky Total + Charge bar on phone widths. No Hold/Held here.
+  const renderBillShell = () => {
+    const q = saleSearch.trim().toLowerCase();
+    const visibleProducts = q
+      ? products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.nameUrdu ?? '').toLowerCase().includes(q) ||
+            (p.barcode ?? '').includes(q)
+        )
+      : products;
+    return (
+      <View style={styles.shellRoot}>
+        {/* ---- Zone 1: the bill, always visible ---- */}
+        <View
+          style={[
+            styles.shellBillCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}>
+          <View style={styles.shellBillHead}>
+            <Text style={[styles.shellBillTitle, { color: theme.text }]}>
+              {language === 'ur' ? 'موجودہ بل' : 'Current Bill'}
+              {totalItemsCount > 0 ? ` · ${totalItemsCount}` : ''}
+            </Text>
+            {cart.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  showAlert({
+                    type: 'warning',
+                    title: t('clearCart'),
+                    message: t('clearCartConfirm'),
+                    buttons: [
+                      { text: t('clearAll'), style: 'destructive', icon: 'trash-outline', onPress: clearCart },
+                      { text: t('cancel'), style: 'cancel' },
+                    ],
+                  });
+                }}
+                accessibilityLabel={t('clearCart')}
+                accessibilityRole="button"
+                style={styles.clearBtn}>
+                <Text style={[styles.clearBtnText, { color: theme.danger }]}>{t('clearAll')}</Text>
+              </Pressable>
+            )}
+          </View>
+          {cart.length === 0 ? (
+            <Text style={[styles.shellEmptyText, { color: theme.textMuted }]}>
+              {language === 'ur'
+                ? 'بل خالی ہے — نیچے سے اشیاء ٹیپ کریں'
+                : 'Bill is empty — tap items below to add'}
+            </Text>
+          ) : (
+            <ScrollView
+              style={styles.shellBillScroll}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+              keyboardShouldPersistTaps="handled">
+              {cart.map((item, index) => (
+                <View
+                  key={item.product.id}
+                  style={[
+                    styles.cartItemRow,
+                    index < cart.length - 1 && {
+                      borderBottomColor: theme.border,
+                      borderBottomWidth: 1,
+                    },
+                  ]}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={[styles.cartItemName, { color: theme.text }]} numberOfLines={1}>
+                      {getProductName(item.product)}
+                    </Text>
+                    <Text style={[styles.cartItemPriceInfo, { color: theme.textSecondary }]}>
+                      {settings.currencySymbol}
+                      {item.unitPrice} × {item.quantity} {item.product.unit || ''} ={' '}
+                      <Text style={{ fontWeight: '700', color: theme.text }}>
+                        {settings.currencySymbol}
+                        {item.total}
+                      </Text>
+                    </Text>
+                  </View>
+                  <View style={styles.itemStepperWrap}>
+                    <Pressable
+                      onPress={() => updateQuantity(item.product.id, -1)}
+                      accessibilityLabel={
+                        item.quantity === 1
+                          ? `Remove ${item.product.name} from bill`
+                          : `Decrease quantity of ${item.product.name}`
+                      }
+                      accessibilityRole="button"
+                      style={[
+                        styles.smallStepBtn,
+                        { backgroundColor: theme.card, borderColor: theme.border },
+                      ]}>
+                      <Ionicons
+                        name={item.quantity === 1 ? 'trash-outline' : 'remove'}
+                        size={item.quantity === 1 ? 14 : 16}
+                        color={item.quantity === 1 ? theme.danger : theme.text}
+                      />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => openLooseWeightModal(item.product, item.quantity)}
+                      accessibilityLabel={`Change quantity for ${item.product.name}`}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.smallStepQtyBox,
+                        {
+                          backgroundColor: settings.darkMode ? theme.card : '#FFFFFF',
+                          borderColor: settings.darkMode ? 'rgba(255,255,255,0.18)' : '#CBD5E1',
+                        },
+                        pressed && { opacity: 0.7 },
+                      ]}>
+                      <Text style={[styles.smallStepQty, { color: theme.text }]}>{item.quantity}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => updateQuantity(item.product.id, 1)}
+                      accessibilityLabel={`Increase quantity of ${item.product.name}`}
+                      accessibilityRole="button"
+                      style={[
+                        styles.smallStepBtn,
+                        { backgroundColor: theme.card, borderColor: theme.border },
+                      ]}>
+                      <Ionicons name="add" size={16} color={theme.text} />
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+          <View style={[styles.shellTotalRow, { borderTopColor: theme.border }]}>
+            <Text style={[styles.shellTotalLabel, { color: theme.textMuted }]}>
+              {language === 'ur' ? 'کل' : 'TOTAL'} · {totalItemsCount}{' '}
+              {language === 'ur' ? 'اشیاء' : totalItemsCount === 1 ? 'item' : 'items'}
+            </Text>
+            <Text style={[styles.shellTotalValue, { color: theme.text }]}>
+              {settings.currencySymbol} {grandTotal.toLocaleString()}
+            </Text>
+          </View>
+        </View>
+
+        {/* ---- Zone 2: items, scrolling in their own zone ---- */}
+        <View style={styles.shellItemsHead}>
+          <View style={{ flex: 1 }}>
+            <SearchBar
+              value={saleSearch}
+              onChangeText={setSaleSearch}
+              placeholder={language === 'ur' ? 'نام یا بارکوڈ تلاش کریں...' : 'Search items…'}
+              height={44}
+            />
+          </View>
+          <Pressable
+            onPress={() => setIsBarcodeScannerActive(true)}
+            accessibilityRole="button"
+            accessibilityLabel={language === 'ur' ? 'بارکوڈ اسکین' : 'Scan barcode'}
+            style={({ pressed }) => [styles.shellScanBtn, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="barcode-outline" size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
+        <ScrollView
+          style={styles.shellItemsScroll}
+          contentContainerStyle={styles.shellItemsContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator>
+          {visibleProducts.length === 0 ? (
+            <Text style={[styles.shellEmptyText, { color: theme.textMuted, paddingTop: 16 }]}>
+              {language === 'ur' ? 'کوئی آئٹم نہیں ملا' : 'No items match your search'}
+            </Text>
+          ) : (
+            <View style={styles.shellGrid}>
+              {visibleProducts.map((p) => {
+                const inCart = cart.find((i) => i.product.id === p.id);
+                const price = p.sellingPrice || p.price;
+                return (
+                  <View key={p.id} style={styles.shellTileWrap}>
+                    <Pressable
+                      onPress={() => addToCart(p, 1)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Add ${p.name} to bill`}
+                      style={({ pressed }) => [
+                        styles.shellTile,
+                        { backgroundColor: theme.surface, borderColor: theme.border },
+                        pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                      ]}>
+                      <View
+                        style={[
+                          styles.shellTileImgWrap,
+                          { backgroundColor: settings.darkMode ? '#1E293B' : '#F8F7F1' },
+                        ]}>
+                        <ProductImage
+                          uri={p.image || p.imageUri}
+                          productId={p.id}
+                          style={styles.shellTileImg}
+                          resizeMode="cover"
+                          fallbackColor={theme.primary}
+                          fallbackSize={20}
+                          iconName={productIconFor(p.name, p.category)}
+                        />
+                        {inCart && (
+                          <View style={styles.shellTileBadge}>
+                            <Text style={styles.shellTileBadgeText}>×{inCart.quantity}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={[styles.shellTileName, { color: theme.text }]} numberOfLines={2}>
+                        {getProductName(p)}
+                      </Text>
+                      <Text style={[styles.shellTilePrice, { color: theme.primary }]}>
+                        {settings.currencySymbol} {price.toLocaleString()}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </ScrollView>
+
+        {/* ---- Sticky bar (phone widths; wide screens use the side checkout panel) ---- */}
+        {!isWideScreen && (
+          <View
+            style={[
+              styles.shellChargeBar,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}>
+            <View style={styles.shellBarTotal}>
+              <Text style={[styles.shellBarTotalLabel, { color: theme.textMuted }]}>
+                {totalItemsCount} {language === 'ur' ? 'اشیاء' : totalItemsCount === 1 ? 'item' : 'items'} ·{' '}
+                {language === 'ur' ? 'کل' : 'TOTAL'}
+              </Text>
+              <Text style={[styles.shellBarTotalValue, { color: theme.text }]}>
+                {settings.currencySymbol} {grandTotal.toLocaleString()}
+              </Text>
+            </View>
+            <Pressable
+              onPress={openCheckoutDrawer}
+              disabled={cart.length === 0}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ur' ? 'چارج' : 'Charge'}
+              style={({ pressed }) => [
+                styles.shellChargeBtn,
+                { backgroundColor: theme.primary },
+                cart.length === 0 && { opacity: 0.45 },
+                pressed && cart.length > 0 && { opacity: 0.88 },
+              ]}>
+              <Text style={styles.shellChargeText}>
+                {language === 'ur' ? 'چارج' : 'Charge'}
+              </Text>
+              <Ionicons name={language === 'ur' ? 'arrow-back' : 'arrow-forward'} size={17} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        )}
+      </View>
+    );
+  };
+
   const renderCheckoutContent = () => (
     <View style={styles.checkoutInner}>
       {/* Header */}
@@ -2079,6 +2339,38 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         <View
           style={styles.catalogSection}
           onLayout={(e) => setCounterAreaHeight(e.nativeEvent.layout.height)}>
+          {!isBarcodeScannerActive && (
+            <View style={styles.shellStrip}>
+              <View style={[styles.shellModeToggle, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <Pressable
+                  onPress={() => setShellMode('bill')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Bill view"
+                  style={[
+                    styles.shellModeBtn,
+                    shellMode === 'bill' && { backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
+                  ]}>
+                  <Ionicons name="receipt-outline" size={14} color={shellMode === 'bill' ? theme.primary : theme.textMuted} />
+                  <Text style={[styles.shellModeBtnText, { color: shellMode === 'bill' ? theme.primary : theme.textMuted }]}>
+                    {language === 'ur' ? 'بل' : 'Bill'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setShellMode('pad')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Quick Pad view"
+                  style={[
+                    styles.shellModeBtn,
+                    shellMode === 'pad' && { backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
+                  ]}>
+                  <Ionicons name="calculator-outline" size={14} color={shellMode === 'pad' ? theme.primary : theme.textMuted} />
+                  <Text style={[styles.shellModeBtnText, { color: shellMode === 'pad' ? theme.primary : theme.textMuted }]}>
+                    {language === 'ur' ? 'کوئیک پیڈ' : 'Quick Pad'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
           {isBarcodeScannerActive ? (
             <SaleBarcodeScannerSection
               onClose={() => setIsBarcodeScannerActive(false)}
@@ -2106,6 +2398,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 setIsAddProductOpen(true);
               }}
             />
+          ) : shellMode === 'bill' ? (
+            renderBillShell()
           ) : (
               <QuickBillPad
                 cart={cart}
@@ -3111,6 +3405,144 @@ const styles = StyleSheet.create({
   cartItemsScrollContent: {
     flexGrow: 0,
   },
+  // ---- Concept 3 shell (Bill Always Visible) ----
+  shellStrip: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 2,
+  },
+  shellModeToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 3,
+    gap: 2,
+  },
+  shellModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  shellModeBtnText: { fontSize: 12.5, fontWeight: '700' },
+  shellRoot: { flex: 1, minHeight: 0 },
+  shellBillCard: {
+    marginHorizontal: 14,
+    marginTop: 6,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+  shellBillHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingBottom: 4,
+  },
+  shellBillTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.4 },
+  shellEmptyText: { fontSize: 13, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 10 },
+  shellBillScroll: { maxHeight: 208, flexGrow: 0 },
+  shellTotalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1.5,
+    marginTop: 4,
+    paddingTop: 8,
+    paddingHorizontal: 10,
+  },
+  shellTotalLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+  shellTotalValue: { fontSize: 21, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
+  shellItemsHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+  },
+  shellScanBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shellItemsScroll: { flex: 1, minHeight: 0, marginTop: 8 },
+  shellItemsContent: { paddingHorizontal: 14, paddingBottom: 12 },
+  shellGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  shellTileWrap: {
+    width: Platform.select({ web: 'calc(25% - 6px)' as any, default: '23.6%' }),
+  },
+  shellTile: {
+    borderRadius: 15,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    padding: 7,
+    alignItems: 'center',
+  },
+  shellTileImgWrap: {
+    width: '100%',
+    height: 54,
+    borderRadius: 10,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 5,
+    position: 'relative',
+  },
+  shellTileImg: { width: '100%', height: '100%' },
+  shellTileBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: '#059669',
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+  },
+  shellTileBadgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  shellTileName: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
+  shellTilePrice: { fontSize: 12.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 1 },
+  shellChargeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 12,
+    marginTop: 8,
+    marginBottom: 10,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    shadowColor: '#14201B',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  shellBarTotal: { flex: 1 },
+  shellBarTotalLabel: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
+  shellBarTotalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
+  shellChargeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
+  },
+  shellChargeText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   cartItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
