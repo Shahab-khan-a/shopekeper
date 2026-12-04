@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products Tab — 3 Premium Directions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #EFEBE0; color: #14201B; padding: 28px 18px 60px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .sub { color: #5C6B62; font-size: 15px; margin: 6px 0 22px; max-width: 760px; line-height: 1.5; }
+  .audit { background: #14201B; color: #F3EFE3; border-radius: 18px; padding: 18px 22px; margin-bottom: 18px; }
+  .audit h2 { font-size: 13px; letter-spacing: 2px; color: #E9C46A; margin-bottom: 10px; }
+  .audit ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 22px; }
+  .audit li { font-size: 13.5px; line-height: 1.45; padding-left: 16px; position: relative; }
+  .audit li::before { content: '✕'; position: absolute; left: 0; color: #E76F51; font-weight: 800; }
+  .audit li b { color: #fff; }
+  .rules { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .rules span { background: #fff; border: 1px solid #E0DAC6; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; color: #3E5546; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 22px; }
+  .concept { background: #FBFAF6; border: 1px solid #E3DDC9; border-radius: 24px; padding: 20px 18px 22px; }
+  .concept h3 { font-size: 20px; font-weight: 800; }
+  .concept .idea { color: #5C6B62; font-size: 13.5px; line-height: 1.5; margin: 6px 0 16px; min-height: 61px; }
+  .phone { width: 300px; max-width: 100%; margin: 0 auto; background: #F7F6F2; border: 2.5px solid #22312A; border-radius: 38px; padding: 14px 13px 16px; box-shadow: 0 18px 36px rgba(20,32,27,.16); }
+  .notch { width: 74px; height: 5px; border-radius: 3px; background: #22312A; margin: 0 auto 12px; opacity: .75; }
+  .p-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .p-title { font-size: 17px; font-weight: 800; }
+  .p-sub { font-size: 11px; color: #7A8A81; font-weight: 600; }
+  .backpill { font-size: 11px; font-weight: 700; background: #fff; border: 1px solid #E7E3D3; border-radius: 999px; padding: 5px 10px; color: #3E5546; }
+  .search { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px solid #E7E3D3; border-radius: 13px; padding: 9px 11px; font-size: 12.5px; color: #93A29A; margin-bottom: 10px; position: relative; }
+  .search .mic { margin-left: auto; color: #059669; font-weight: 800; }
+  .chips { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chip { font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 999px; background: #fff; border: 1px solid #E7E3D3; color: #5C6B62; }
+  .chip.on { background: #059669; color: #fff; border-color: #059669; }
+  .chip.warn { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+  .chip.bad { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: #fff; border: 1px solid #EDE9DA; border-radius: 16px; padding: 10px; }
+  .tile .img { height: 64px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; margin-bottom: 8px; }
+  .tile .nm { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+  .tile .pr { font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .fillbar { height: 7px; border-radius: 4px; background: #EFECE1; margin-top: 8px; overflow: hidden; }
+  .fillbar i { display: block; height: 100%; border-radius: 4px; }
+  .filllbl { font-size: 10px; font-weight: 700; margin-top: 4px; }
+  .row { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #EDE9DA; border-radius: 15px; padding: 9px 11px; margin-bottom: 8px; }
+  .row .img { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex: none; }
+  .row .nm { font-size: 13px; font-weight: 700; }
+  .row .mt { font-size: 11px; color: #7A8A81; font-weight: 600; }
+  .row .pr { margin-left: auto; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pill { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 4px 8px; white-space: nowrap; }
+  .pill.g { background: #ECFDF5; color: #047857; } .pill.a { background: #FEF3C7; color: #92400E; } .pill.r { background: #FEE2E2; color: #991B1B; }
+  .attn { background: #FFF9E8; border: 1.5px solid #F2D57E; border-radius: 17px; padding: 12px; margin-bottom: 12px; }
+  .attn h4 { font-size: 12px; letter-spacing: 1.2px; color: #92400E; margin-bottom: 9px; }
+  .attn .row { border-color: #F2E3B3; margin-bottom: 7px; }
+  .stepper { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+  .stepper b { background: #059669; color: #fff; font-size: 11px; border-radius: 999px; padding: 6px 10px; }
+  .stepper span { font-size: 11px; font-weight: 800; color: #92400E; }
+  .addbtn { background: #059669; color: #fff; text-align: center; font-weight: 800; font-size: 14px; border-radius: 15px; padding: 13px; margin-top: 12px; box-shadow: 0 8px 18px rgba(5,150,105,.3); }
+  .quiet { text-align: center; font-size: 11.5px; color: #7A8A81; font-weight: 700; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+  .why { margin-top: 16px; font-size: 13px; line-height: 1.55; }
+  .why b { color: #047857; }
+  .why .risk { color: #B45309; }
+  .verdict { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 18px; padding: 18px 22px; margin-top: 24px; font-size: 14.5px; line-height: 1.6; }
+  .verdict b { color: #065F46; }
+  .parchi { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Products Tab — 3 Premium Directions</h1>
+  <p class="sub">Same Calm Ring language as Home: warm paper, emerald only, gold rationed, one job per screen. Demo items shown. Parchi appears only where the research allows — searching and empty shelves.</p>
+
+  <div class="audit">
+    <h2>WHAT'S WRONG WITH THE CURRENT SCREEN — FROM THE CODE</h2>
+    <ul>
+      <li><b>Two big photo cards before any product.</b> A stock-photo "STOCK VALUE" hero + an "Add New Item" photo banner push the actual items below the fold.</li>
+      <li><b>The screen speaks sky blue, not emerald.</b> Prices, toggles, hero — #0284C7 everywhere. Two brand voices in one app; Home is emerald.</li>
+      <li><b>Stock value is a vanity number.</b> It never changes what the shopkeeper does next. The real job — what is about to run out — is buried in a dropdown.</li>
+      <li><b>Restocking takes a full edit form.</b> No quick +stock anywhere; fixing a shelf means opening the product editor for every single item.</li>
+      <li><b>Categories exist in the data but can't be picked.</b> The only filter UI is All / Low / Out hidden inside a pill dropdown.</li>
+    </ul>
+  </div>
+
+  <div class="rules">
+    <span>✓ Emerald only — blue is fired</span><span>✓ Products visible in the first second</span><span>✓ Stock readable at a glance</span><span>✓ Restock in one tap</span><span>✓ Parchi: thinking on search · present on empty</span>
+  </div>
+
+  <div class="grid">
+
+    <!-- A -->
+    <div class="concept">
+      <h3>A · Pehle Kaam — Restock First</h3>
+      <p class="idea">The screen opens with today's one job: what is out and what is about to finish — each with a one-tap <b>+10 restock</b>. The catalogue sits calmly below. Stock value shrinks to one quiet line.</p>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="p-head"><div><div class="p-title">Items</div><div class="p-sub">16 items · Stock Rs. 48,230</div></div><span class="backpill">All (16) ▾</span></div>
+        <div class="attn">
+          <h4>⚠ PEHLE YE — NEEDS ATTENTION (3)</h4>
+          <div class="row"><div class="img" style="background:#FEE2E2;color:#991B1B">D</div><div><div class="nm">Dettol 250ml</div><div class="mt">Khatam — 0 left</div></div><div class="stepper"><span>+10</span><b>Add</b></div></div>
+          <div class="row"><div class="img" style="background:#FEF3C7;color:#92400E">O</div><div><div class="nm">Olpers Milk 1L</div><div class="mt">Sirf 2 left</div></div><div class="stepper"><span>+10</span><b>Add</b></div></div>
+          <div class="row" style="margin-bottom:0"><div class="img" style="background:#FEF3C7;color:#92400E">S</div><div><div class="nm">Surf Excel 1kg</div><div class="mt">Sirf 3 left</div></div><div class="stepper"><span>+10</span><b>Add</b></div></div>
+        </div>
+        <div class="search">🔍 Search item or barcode…</div>
+        <div class="tiles">
+          <div class="tile"><div class="img" style="background:#E0F2FE;color:#0369A1">Sh</div><div class="nm">Shan Biryani Masala</div><div class="pr">Rs. 90</div><span class="pill g">24 pcs</span></div>
+          <div class="tile"><div class="img" style="background:#FCE7F3;color:#9D174D">P</div><div class="nm">Pepsi 1.5L</div><div class="pr">Rs. 180</div><span class="pill g">18 pcs</span></div>
+          <div class="tile"><div class="img" style="background:#FEF3C7;color:#92400E">L</div><div class="nm">Lays Masala</div><div class="pr">Rs. 50</div><span class="pill g">40 pcs</span></div>
+          <div class="tile"><div class="img" style="background:#E7E5E4;color:#44403C">R</div><div class="nm">Rice Basmati 5kg</div><div class="pr">Rs. 2,150</div><span class="pill g">9 bags</span></div>
+        </div>
+        <div class="addbtn">+ Add New Item</div>
+      </div>
+      <p class="why"><b>Memorable:</b> the tab answers "what do I do now?" before "what do I have?" — the same rule that made Home work. Restock without opening a single form. <span class="risk">Watch out: the attention card must vanish when nothing is low — an empty warning is worse than none.</span></p>
+    </div>
+
+    <!-- B -->
+    <div class="concept">
+      <h3>B · The Shelf — Stock You Can See</h3>
+      <p class="idea">Image-led tiles like a real dukaan shelf. Under every item, a <b>shelf-fill bar</b>: full green = stocked, short amber = finishing, empty red rim = khatam. Stock read by the eye, not by numbers.</p>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="p-head"><div><div class="p-title">Items</div><div class="p-sub">16 items</div></div><span class="backpill">Grid ▦</span></div>
+        <div class="search">🔍 Search item or barcode…</div>
+        <div class="chips"><span class="chip on">All</span><span class="chip">Drinks</span><span class="chip">Food</span><span class="chip">Care</span><span class="chip warn">Low · 2</span><span class="chip bad">Out · 1</span></div>
+        <div class="tiles">
+          <div class="tile"><div class="img" style="background:#E0F2FE;color:#0369A1">O</div><div class="nm">Olpers Milk 1L</div><div class="pr">Rs. 280</div><div class="fillbar"><i style="width:12%;background:#D97706"></i></div><div class="filllbl" style="color:#92400E">2 left — khatam honay wala</div></div>
+          <div class="tile"><div class="img" style="background:#FEE2E2;color:#991B1B">D</div><div class="nm">Dettol 250ml</div><div class="pr">Rs. 450</div><div class="fillbar"><i style="width:0%"></i></div><div class="filllbl" style="color:#991B1B">Khatam — 0</div></div>
+          <div class="tile"><div class="img" style="background:#DCFCE7;color:#166534">S</div><div class="nm">Surf Excel 1kg</div><div class="pr">Rs. 560</div><div class="fillbar"><i style="width:22%;background:#D97706"></i></div><div class="filllbl" style="color:#92400E">3 left</div></div>
+          <div class="tile"><div class="img" style="background:#FCE7F3;color:#9D174D">P</div><div class="nm">Pepsi 1.5L</div><div class="pr">Rs. 180</div><div class="fillbar"><i style="width:78%;background:#059669"></i></div><div class="filllbl" style="color:#047857">18 pcs — theek hai</div></div>
+          <div class="tile"><div class="img" style="background:#FEF3C7;color:#92400E">Sh</div><div class="nm">Shan Biryani Masala</div><div class="pr">Rs. 90</div><div class="fillbar"><i style="width:88%;background:#059669"></i></div><div class="filllbl" style="color:#047857">24 pcs — theek hai</div></div>
+          <div class="tile"><div class="img" style="background:#E7E5E4;color:#44403C">R</div><div class="nm">Rice Basmati 5kg</div><div class="pr">Rs. 2,150</div><div class="fillbar"><i style="width:55%;background:#059669"></i></div><div class="filllbl" style="color:#047857">9 bags — theek hai</div></div>
+        </div>
+        <div class="addbtn">+ Add New Item</div>
+      </div>
+      <p class="why"><b>Memorable:</b> the fill bar is an ownable signature — Home has the gold ring, Products gets the shelf level. A shopkeeper reads his whole shelf in one glance, no literacy needed. <span class="risk">Watch out: the bar needs each item's "full" level (par stock) — one extra number per product, set once.</span></p>
+    </div>
+
+    <!-- C -->
+    <div class="concept">
+      <h3>C · Calm Catalogue — One Quiet List</h3>
+      <p class="idea">Revolut restraint, like Calm Ring Home. One list, big photos, prices in ink, honest stock pills. Filters become visible pills — categories included — and search carries a tiny thinking Parchi.</p>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="p-head"><div><div class="p-title">Items</div><div class="p-sub">16 items · Stock Rs. 48,230</div></div><span class="backpill">+ Add</span></div>
+        <div class="search">🔍 Search item or barcode…
+          <svg class="parchi" width="26" height="30" viewBox="0 0 340 390"><rect x="40" y="70" width="260" height="290" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="8"/><path d="M40 96 Q75 60 110 96 Q145 60 180 96 Q215 60 250 96 Q285 60 320 96 L320 70 L40 70 Z" fill="#059669"/><circle cx="130" cy="200" r="15" fill="#14201B"/><circle cx="215" cy="200" r="15" fill="#14201B"/><path d="M140 258 Q172 232 205 258" stroke="#14201B" stroke-width="11" fill="none" stroke-linecap="round"/><text x="172" y="330" font-size="44" font-weight="800" fill="#059669" text-anchor="middle">Rs.</text></svg>
+        </div>
+        <div class="chips"><span class="chip on">All</span><span class="chip warn">Low · 2</span><span class="chip bad">Out · 1</span><span class="chip">Drinks</span><span class="chip">Food</span><span class="chip">Care</span></div>
+        <div class="row"><div class="img" style="background:#E0F2FE;color:#0369A1">O</div><div><div class="nm">Olpers Milk 1L</div><div class="mt">Dairy · 1 litre</div></div><span class="pill a">2 left</span><div class="pr">Rs. 280</div></div>
+        <div class="row"><div class="img" style="background:#FEE2E2;color:#991B1B">D</div><div><div class="nm">Dettol 250ml</div><div class="mt">Care · antiseptic</div></div><span class="pill r">Khatam</span><div class="pr">Rs. 450</div></div>
+        <div class="row"><div class="img" style="background:#DCFCE7;color:#166534">S</div><div><div class="nm">Surf Excel 1kg</div><div class="mt">Home · detergent</div></div><span class="pill a">3 left</span><div class="pr">Rs. 560</div></div>
+        <div class="row"><div class="img" style="background:#FCE7F3;color:#9D174D">P</div><div><div class="nm">Pepsi 1.5L</div><div class="mt">Drinks · soft drink</div></div><span class="pill g">18 pcs</span><div class="pr">Rs. 180</div></div>
+        <div class="row"><div class="img" style="background:#FEF3C7;color:#92400E">Sh</div><div><div class="nm">Shan Biryani Masala</div><div class="mt">Food · spice mix</div></div><span class="pill g">24 pcs</span><div class="pr">Rs. 90</div></div>
+        <div class="row" style="margin-bottom:0"><div class="img" style="background:#E7E5E4;color:#44403C">R</div><div><div class="nm">Rice Basmati 5kg</div><div class="mt">Food · grain</div></div><span class="pill g">9 bags</span><div class="pr">Rs. 2,150</div></div>
+        <p class="quiet">— end of shelf · 16 items —</p>
+      </div>
+      <p class="why"><b>Memorable:</b> honestly, the least memorable of the three — and the fastest. Zero learning curve, zero decoration, everything scannable at arm's length in bright shop light. <span class="risk">Watch out: safe can become forgettable; this is Home's quiet sibling, not a signature.</span></p>
+    </div>
+
+  </div>
+
+  <div class="verdict">
+    <b>My recommendation:</b> build <b>A's structure</b> (attention first, catalogue below) with <b>B's shelf-fill bar</b> inside its tiles — A gives the screen a job, B gives it a face. C is the fallback if you want maximum speed and zero new ideas to learn. Your pick leads — say A, B, C, or "A + B".
+  </div>
+</div>
+</body>
+</html>
