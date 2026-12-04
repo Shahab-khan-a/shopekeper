@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter (New Bill) — realistic speed mockups</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #EFEAE0; color: #14201B; padding: 28px 20px 60px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .sub { color: #5B6B62; font-size: 14px; margin: 6px 0 18px; max-width: 900px; line-height: 1.55; }
+  .rules { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; max-width: 1100px; }
+  .rule { background: #fff; border: 1px solid #E3DECF; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; }
+  .rule b { color: #059669; }
+  .variants { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; }
+  .variant { width: 372px; }
+  .vname { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .vtag { font-size: 13px; color: #5B6B62; line-height: 1.5; margin-bottom: 12px; min-height: 40px; }
+  /* phone */
+  .phone { width: 372px; height: 700px; background: #F7F6F2; border-radius: 34px; border: 3px solid #22312A; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 18px 40px rgba(20,32,27,.18); }
+  .phead { padding: 14px 16px 8px; display: flex; align-items: center; justify-content: space-between; }
+  .ptitle { font-size: 19px; font-weight: 800; }
+  .heldbadge { background: #FFF6D9; border: 1.5px solid #F2D57E; color: #7A5B00; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 6px 11px; }
+  .searchrow { margin: 2px 14px 10px; display: flex; gap: 8px; }
+  .search { flex: 1; background: #fff; border: 1px solid #E7E3D3; border-radius: 13px; height: 44px; display: flex; align-items: center; padding: 0 13px; color: #8A968E; font-size: 13.5px; }
+  .scanbtn { width: 44px; height: 44px; border-radius: 13px; background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+  .grid { padding: 0 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { background: #fff; border: 1px solid #EDE9DA; border-radius: 14px; padding: 8px 4px 7px; text-align: center; position: relative; }
+  .tile .ph { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 25px; }
+  .tile .nm { font-size: 10.5px; font-weight: 700; line-height: 1.15; min-height: 24px; }
+  .tile .pr { font-size: 11.5px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+  .tile .pos { position: absolute; top: 4px; left: 6px; font-size: 8.5px; font-weight: 800; color: #B9B29A; }
+  .billcard { margin: 12px 14px 0; background: #fff; border: 1px solid #EDE9DA; border-radius: 16px; padding: 11px 13px; }
+  .billcard h4 { font-size: 12px; letter-spacing: .6px; color: #8A968E; margin-bottom: 7px; }
+  .bline { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px dashed #EFEAD9; }
+  .bline:first-of-type { border-top: none; }
+  .bline .bn { flex: 1; font-size: 13.5px; font-weight: 600; }
+  .bline .bt { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 62px; text-align: right; }
+  .stepper { display: flex; align-items: center; gap: 0; background: #F4F1E6; border-radius: 999px; padding: 2px; }
+  .stepper button { width: 30px; height: 30px; border: none; border-radius: 50%; font-size: 16px; font-weight: 800; background: #fff; color: #059669; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .stepper .qv { min-width: 26px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .spacer { flex: 1; }
+  .chargebar { margin: 10px 12px 12px; background: #fff; border: 1px solid #E7E3D3; border-radius: 20px; box-shadow: 0 -4px 18px rgba(20,32,27,.08); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .holdbtn { background: #FFF6D9; border: 1.5px solid #F2D57E; color: #7A5B00; font-weight: 800; font-size: 13px; border-radius: 13px; padding: 12px 13px; }
+  .totalbox { flex: 1; }
+  .totalbox .tc { font-size: 10.5px; color: #8A968E; font-weight: 700; letter-spacing: .5px; }
+  .totalbox .tv { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .chargebtn { background: #059669; color: #fff; font-weight: 800; font-size: 16px; border-radius: 14px; padding: 14px 20px; }
+  /* info card */
+  .info { background: #fff; border: 1px solid #E3DECF; border-radius: 18px; padding: 15px 17px; margin-top: 14px; }
+  .info h3 { font-size: 13px; letter-spacing: .6px; color: #059669; margin-bottom: 8px; }
+  .flow { font-size: 13px; line-height: 1.65; color: #33413A; }
+  .flow b { font-variant-numeric: tabular-nums; }
+  .budget { display: flex; gap: 8px; margin: 11px 0; }
+  .bchip { flex: 1; background: #F7F6F2; border-radius: 12px; padding: 9px 10px; text-align: center; }
+  .bchip .bv { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bchip .bl { font-size: 10.5px; color: #8A968E; font-weight: 700; letter-spacing: .4px; }
+  .pc { font-size: 12.5px; line-height: 1.6; color: #5B6B62; }
+  .pc b.g { color: #059669; } .pc b.r { color: #C2432B; }
+  /* scan variant bits */
+  .scanstrip { margin: 2px 14px 10px; background: #04362A; border-radius: 16px; padding: 12px 14px; color: #fff; display: flex; align-items: center; gap: 12px; }
+  .scanframe { width: 52px; height: 40px; border: 2.5px solid #7CE3B1; border-radius: 8px; position: relative; flex: none; }
+  .scanframe::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #34D399; }
+  .scanstrip .st { font-size: 14px; font-weight: 800; }
+  .scanstrip .ss { font-size: 11.5px; color: #A7D8C0; margin-top: 2px; line-height: 1.4; }
+  .lastscan { margin: 0 14px 10px; background: #E7F6EF; border: 1.5px solid #9ADBBD; border-radius: 14px; padding: 10px 13px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; }
+  /* tender section */
+  .section { margin-top: 44px; }
+  .section h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 6px; }
+  .section .sub2 { color: #5B6B62; font-size: 13.5px; line-height: 1.55; max-width: 880px; margin-bottom: 18px; }
+  .tender { margin: auto 12px 12px; background: #fff; border-radius: 22px; border: 1px solid #E7E3D3; padding: 16px; box-shadow: 0 -8px 30px rgba(20,32,27,.14); }
+  .tender h4 { font-size: 12px; letter-spacing: .6px; color: #8A968E; margin-bottom: 4px; }
+  .tender .tt { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+  .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tbtn { border: 1.5px solid #D9E8DF; background: #F4FAF6; border-radius: 14px; padding: 11px 12px; }
+  .tbtn .ta { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tbtn .tc2 { font-size: 11.5px; color: #059669; font-weight: 700; }
+  .tbtn.exact { background: #059669; border-color: #059669; color: #fff; }
+  .tbtn.exact .tc2 { color: #B9F0D6; }
+  .udhaar { margin-top: 9px; width: 100%; border: 1.5px dashed #C9B458; background: #FFFBEB; color: #7A5B00; font-weight: 800; font-size: 14px; border-radius: 14px; padding: 12px; text-align: center; }
+  .changebig { text-align: center; padding: 20px 0 6px; }
+  .changebig .cl { font-size: 12px; letter-spacing: 1px; color: #8A968E; font-weight: 800; }
+  .changebig .cv { font-size: 54px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+  .foot { margin-top: 40px; font-size: 12.5px; color: #8A7F63; line-height: 1.7; max-width: 900px; }
+</style>
+</head>
+<body>
+<h1>Counter (New Bill) — realistic mockups, built for raftaar</h1>
+<p class="sub">Same job measured on every design: <b>5 items, cash, customer hands a Rs. 2,000 note for a Rs. 1,770 bill.</b> Tap counts follow the pattern the research verified across Square / Loyverse / Shopify (best flows finish this job in 8–10 taps). Times are honest estimates — no vendor publishes measured screen timings, and the research says so.</p>
+<div class="rules">
+  <span class="rule"><b>Rule 1</b> · Grid frozen by top-sellers — positions never move (muscle memory beats re-sorting)</span>
+  <span class="rule"><b>Rule 2</b> · Every target ≥ 48px, Charge + Hold in the thumb zone</span>
+  <span class="rule"><b>Rule 3</b> · Cash pre-selected — no payment-method tap</span>
+  <span class="rule"><b>Rule 4</b> · Tender shortcuts complete the sale in 1 tap</span>
+  <span class="rule"><b>Rule 5</b> · Hold in ≤ 2 taps, held badge always visible</span>
+  <span class="rule"><b>Rule 6</b> · Mistakes fixed by undo — no dialogs, no PIN before payment</span>
+</div>
+
+<div class="variants">
+  <!-- ============ VARIANT 1 : FROZEN GRID ============ -->
+  <div class="variant">
+    <div class="vname">1 · Frozen Grid</div>
+    <div class="vtag">Top-sellers sit in fixed numbered spots, set once from real sales. Bill lines + sticky bar below. Closest to how the app already works — least re-learning.</div>
+    <div class="phone">
+      <div class="phead"><span class="ptitle">New Bill</span><span class="heldbadge">⏸ Held · 2 · Rs. 3,410</span></div>
+      <div class="searchrow"><div class="search">🔍&nbsp; Search items…</div><div class="scanbtn">▦</div></div>
+      <div class="grid">
+        <div class="tile"><span class="pos">1</span><div class="ph">🥛</div><div class="nm">Olper's Milk</div><div class="pr">Rs. 350</div></div>
+        <div class="tile"><span class="pos">2</span><div class="ph">🍞</div><div class="nm">Bread</div><div class="pr">Rs. 120</div></div>
+        <div class="tile"><span class="pos">3</span><div class="ph">🫖</div><div class="nm">Tapal Tea</div><div class="pr">Rs. 450</div></div>
+        <div class="tile"><span class="pos">4</span><div class="ph">🧴</div><div class="nm">Dalda Ghee</div><div class="pr">Rs. 540</div></div>
+        <div class="tile"><span class="pos">5</span><div class="ph">🧼</div><div class="nm">Surf Excel</div><div class="pr">Rs. 270</div></div>
+        <div class="tile"><span class="pos">6</span><div class="ph">🥚</div><div class="nm">Eggs ×12</div><div class="pr">Rs. 360</div></div>
+        <div class="tile"><span class="pos">7</span><div class="ph">🧂</div><div class="nm">Shan Masala</div><div class="pr">Rs. 130</div></div>
+        <div class="tile"><span class="pos">8</span><div class="ph">🥤</div><div class="nm">Pepsi 1.5L</div><div class="pr">Rs. 180</div></div>
+      </div>
+      <div class="billcard"><h4>CURRENT BILL</h4>
+        <div class="bline"><span class="bn">Olper's Milk</span><span class="stepper"><button>−</button><span class="qv">3</span><button>+</button></span><span class="bt">Rs. 1,050</span></div>
+        <div class="bline"><span class="bn">Tapal Tea</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 450</span></div>
+        <div class="bline"><span class="bn">Surf Excel</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 270</span></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="chargebar"><span class="holdbtn">⏸ Hold</span><div class="totalbox"><div class="tc">5 ITEMS · TOTAL</div><div class="tv">Rs. 1,770</div></div><span class="chargebtn">Charge →</span></div>
+    </div>
+    <div class="info"><h3>THE JOB, TAP BY TAP</h3>
+      <div class="flow">Milk ×3 → tap tile <b>3×</b> · Tea → <b>1</b> · Surf → <b>1</b> · Charge → <b>1</b> · tap <b>Rs. 2,000</b> tender → <b>1</b> · sale done, change Rs. 230 on screen.</div>
+      <div class="budget"><div class="bchip"><div class="bv">7</div><div class="bl">TAPS TOTAL</div></div><div class="bchip"><div class="bv">~10s</div><div class="bl">SCREEN TIME (EST.)</div></div><div class="bchip"><div class="bv">0</div><div class="bl">SCROLLS / SEARCHES</div></div></div>
+      <div class="pc"><b class="g">Strong:</b> fastest learning curve — the hand memorises spots 1–8 in a week and never hunts again.<br><b class="r">Weak:</b> items outside the top grid still need search or scroll; grid must be set up once, honestly, from real sales.</div>
+    </div>
+  </div>
+
+  <!-- ============ VARIANT 2 : SCAN RAIL ============ -->
+  <div class="variant">
+    <div class="vname">2 · Scan Rail</div>
+    <div class="vtag">Camera never closes during a bill — scan, scan, scan. Last scanned item confirms big, so a wrong scan is caught instantly. Built for barcode-heavy shops.</div>
+    <div class="phone">
+      <div class="phead"><span class="ptitle">New Bill</span><span class="heldbadge">⏸ Held · 2 · Rs. 3,410</span></div>
+      <div class="scanstrip"><div class="scanframe"></div><div><div class="st">Scanner ON — keep scanning</div><div class="ss">Camera stays open for the whole bill. No button to press between items.</div></div></div>
+      <div class="lastscan"><span style="font-size:20px">🥛</span><span style="flex:1">Olper's Milk added · ×3</span><span style="color:#059669">Rs. 1,050</span></div>
+      <div class="billcard" style="margin-top:0"><h4>CURRENT BILL</h4>
+        <div class="bline"><span class="bn">Olper's Milk</span><span class="stepper"><button>−</button><span class="qv">3</span><button>+</button></span><span class="bt">Rs. 1,050</span></div>
+        <div class="bline"><span class="bn">Tapal Tea</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 450</span></div>
+        <div class="bline"><span class="bn">Surf Excel</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 270</span></div>
+      </div>
+      <div class="searchrow" style="margin-top:12px"><div class="search">🔍&nbsp; No barcode? Search or tap…</div></div>
+      <div class="grid">
+        <div class="tile"><div class="ph">🥛</div><div class="nm">Olper's Milk</div><div class="pr">Rs. 350</div></div>
+        <div class="tile"><div class="ph">🍞</div><div class="nm">Bread</div><div class="pr">Rs. 120</div></div>
+        <div class="tile"><div class="ph">🫖</div><div class="nm">Tapal Tea</div><div class="pr">Rs. 450</div></div>
+        <div class="tile"><div class="ph">🧴</div><div class="nm">Dalda Ghee</div><div class="pr">Rs. 540</div></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="chargebar"><span class="holdbtn">⏸ Hold</span><div class="totalbox"><div class="tc">5 ITEMS · TOTAL</div><div class="tv">Rs. 1,770</div></div><span class="chargebtn">Charge →</span></div>
+    </div>
+    <div class="info"><h3>THE JOB, TAP BY TAP</h3>
+      <div class="flow">Open bill → scanner already on (<b>0</b>) · scan Milk 3×, Tea, Surf (<b>0 taps</b> — re-scan raises quantity) · Charge → <b>1</b> · tap <b>Rs. 2,000</b> tender → <b>1</b> · done.</div>
+      <div class="budget"><div class="bchip"><div class="bv">2</div><div class="bl">TAPS TOTAL</div></div><div class="bchip"><div class="bv">~8s</div><div class="bl">SCREEN TIME (EST.)</div></div><div class="bchip"><div class="bv">5</div><div class="bl">SCANS (0 TAPS)</div></div></div>
+      <div class="pc"><b class="g">Strong:</b> fewest taps of any design — hands stay on the goods, not the phone.<br><b class="r">Weak:</b> only works where products carry barcodes; loose items (bread, eggs by piece) fall back to the tile row. Camera on = more battery.</div>
+    </div>
+  </div>
+
+  <!-- ============ VARIANT 3 : ALWAYS-VISIBLE BILL ============ -->
+  <div class="variant">
+    <div class="vname">3 · Bill Always Visible</div>
+    <div class="vtag">Screen split in two, permanently: bill on top, compact grid below. Nothing ever scrolls or hides — the shopkeeper verifies the bill while adding, which is where mistakes die.</div>
+    <div class="phone">
+      <div class="phead"><span class="ptitle">New Bill</span><span class="heldbadge">⏸ Held · 2 · Rs. 3,410</span></div>
+      <div class="billcard" style="margin-top:0"><h4>CURRENT BILL — NOTHING HIDDEN</h4>
+        <div class="bline"><span class="bn">Olper's Milk</span><span class="stepper"><button>−</button><span class="qv">3</span><button>+</button></span><span class="bt">Rs. 1,050</span></div>
+        <div class="bline"><span class="bn">Tapal Tea</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 450</span></div>
+        <div class="bline"><span class="bn">Surf Excel</span><span class="stepper"><button>−</button><span class="qv">1</span><button>+</button></span><span class="bt">Rs. 270</span></div>
+        <div class="bline" style="border-top:2px solid #E7E3D3"><span class="bn" style="font-weight:800">TOTAL · 5 items</span><span class="bt" style="font-size:17px">Rs. 1,770</span></div>
+      </div>
+      <div class="searchrow" style="margin-top:12px"><div class="search">🔍&nbsp; Search items…</div><div class="scanbtn">▦</div></div>
+      <div class="grid">
+        <div class="tile"><div class="ph">🥛</div><div class="nm">Olper's Milk</div><div class="pr">Rs. 350</div></div>
+        <div class="tile"><div class="ph">🍞</div><div class="nm">Bread</div><div class="pr">Rs. 120</div></div>
+        <div class="tile"><div class="ph">🫖</div><div class="nm">Tapal Tea</div><div class="pr">Rs. 450</div></div>
+        <div class="tile"><div class="ph">🧴</div><div class="nm">Dalda Ghee</div><div class="pr">Rs. 540</div></div>
+        <div class="tile"><div class="ph">🧼</div><div class="nm">Surf Excel</div><div class="pr">Rs. 270</div></div>
+        <div class="tile"><div class="ph">🥚</div><div class="nm">Eggs ×12</div><div class="pr">Rs. 360</div></div>
+        <div class="tile"><div class="ph">🧂</div><div class="nm">Shan Masala</div><div class="pr">Rs. 130</div></div>
+        <div class="tile"><div class="ph">🥤</div><div class="nm">Pepsi 1.5L</div><div class="pr">Rs. 180</div></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="chargebar"><span class="holdbtn">⏸ Hold</span><div class="totalbox"><div class="tc">READY</div><div class="tv">Rs. 1,770</div></div><span class="chargebtn">Charge →</span></div>
+    </div>
+    <div class="info"><h3>THE JOB, TAP BY TAP</h3>
+      <div class="flow">Milk ×3 → <b>3</b> · Tea → <b>1</b> · Surf → <b>1</b> — har tap ke saath bill upar foran badalta hai, ghalti wahin pakri jati hai · Charge → <b>1</b> · <b>Rs. 2,000</b> tender → <b>1</b> · done.</div>
+      <div class="budget"><div class="bchip"><div class="bv">7</div><div class="bl">TAPS TOTAL</div></div><div class="bchip"><div class="bv">~10s</div><div class="bl">SCREEN TIME (EST.)</div></div><div class="bchip"><div class="bv">0</div><div class="bl">SCROLLS / SEARCHES</div></div></div>
+      <div class="pc"><b class="g">Strong:</b> zero hidden state — total, lines and steppers are always on screen; the safest design against wrong bills.<br><b class="r">Weak:</b> grid gets half the screen, so fewer items visible at once; long bills (10+ lines) squeeze the grid further.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SHARED: TENDER MOMENT ============ -->
+<div class="section">
+  <h2>The cash moment — shared by all three designs</h2>
+  <p class="sub2">Research ka sab se wazeh saboot: tamam baray POS cash ko pehle se selected rakhte hain aur total se bane hue tender shortcuts dete hain. Pakistan ke notes (10, 20, 50, 100, 500, 1000, 5000 — Rs. 200 ka note nahi hota) ke hisaab se shortcuts total se bantay hain. <b>Ek tap = sale mukammal.</b> Phir change itna bara ke counter ke us paar se bhi parha jaye.</p>
+  <div class="variants">
+    <div class="variant">
+      <div class="vname">Charge dabate hi — tender sheet</div>
+      <div class="vtag">Cash pehle se selected. Koi method chunne ka tap nahi, koi rakam type nahi karni.</div>
+      <div class="phone" style="height:520px">
+        <div class="spacer"></div>
+        <div class="tender"><h4>CASH · TOTAL</h4><div class="tt">Rs. 1,770</div>
+          <div class="tgrid">
+            <div class="tbtn exact"><div class="ta">Exact · 1,770</div><div class="tc2">Change Rs. 0</div></div>
+            <div class="tbtn"><div class="ta">Rs. 1,800</div><div class="tc2">Change Rs. 30</div></div>
+            <div class="tbtn"><div class="ta">Rs. 2,000</div><div class="tc2">Change Rs. 230</div></div>
+            <div class="tbtn"><div class="ta">Rs. 5,000</div><div class="tc2">Change Rs. 3,230</div></div>
+          </div>
+          <div class="udhaar">📒 Udhaar — khata mein likhein (customer chunein)</div>
+        </div>
+      </div>
+    </div>
+    <div class="variant">
+      <div class="vname">Tender tap karte hi — change</div>
+      <div class="vtag">Sale usi lamhe complete. Change ki rakam sab se bari cheez screen par — boli bhi jati hai (soundbox), taake ginne ki ghalti na ho.</div>
+      <div class="phone" style="height:520px">
+        <div class="changebig"><div class="cl">CHANGE WAPAS KARNA HAI</div><div class="cv">Rs. 230</div>
+        <div style="font-size:14px;color:#5B6B62;margin-top:4px">Bill Rs. 1,770 · Diye Rs. 2,000 · Cash ✓</div></div>
+        <div class="spacer"></div>
+        <div class="chargebar"><span class="holdbtn" style="background:#fff;border-color:#E7E3D3;color:#33413A">🧾 Receipt</span><div class="totalbox"><div class="tc">AGLA CUSTOMER</div><div class="tv" style="font-size:16px">Ready</div></div><span class="chargebtn">New Bill →</span></div>
+      </div>
+    </div>
+    <div class="variant">
+      <div class="vname">Jo research NAHI dhoondh saki — seedha likha hai</div>
+      <div class="vtag">Ye khaamiyan chhupai nahi gayi hain:</div>
+      <div class="info" style="margin-top:0">
+        <div class="pc" style="font-size:13px;line-height:1.75">
+          • Held bills din mein kitni dafa hote hain — <b>koi data maujood nahi</b>, kisi source mein nahi mila. Badge ka design interruption research (dobara shuru karne mein ~4 second lagte hain) se liya gaya hai, ginay hue waqai data se nahi.<br>
+          • QSR / McDonald's ke mashhoor "seconds per order" numbers — methodology nahi mili, <b>unverified</b>.<br>
+          • State Bank Pakistan counter par cash-to-cash sales gin-ti hi nahi — is liye "Pakistan mein cash ka share X%" wala koi number yahan istemal nahi kiya gaya.<br>
+          • Screen timings (~8–10s) <b>andaazay</b> hain, tap counts par mabni — asal naap app banne ke baad real dukaan par hoga.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="foot">Demo data asal app se: Olper's Milk Rs. 350, Tapal Tea Rs. 450, Dalda Ghee Rs. 540, Dettol Rs. 490 — aur bill Rs. 1,770 wohi jo app ki screenshots mein hai. Har design mein wahi kaam (5 items, Rs. 2,000 note) naapa gaya hai taake muqabla imandari se ho.</p>
+</body>
+</html>
