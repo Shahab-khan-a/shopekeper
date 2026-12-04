@@ -1,5 +1,6 @@
-import { ProductDetailsDrawer } from '@/components/ProductDetailsDrawer';
+import { ProductActionSheet } from '@/components/ProductActionSheet';
 import { ProductImage } from '@/components/ProductImage';
+import { StockAdjustSheet } from '@/components/StockAdjustSheet';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchBar } from '@/components/ui/SearchBar';
@@ -8,9 +9,9 @@ import { useShop } from '@/context/ShopContext';
 import { Product, ProductCategory } from '@/types';
 import { productIconFor } from '@/utils/productIcon';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Platform,
   Pressable,
@@ -24,11 +25,15 @@ import {
 /**
  * Products — Concept B "Restock Queue" (locked by user 2026-12-04 from the
  * generated design image): a pale-yellow Needs Attention card on top whose
- * low/out items sit in a HORIZONTAL scroll rail, each with a one-tap
- * "+10 Add" restock button; below it, a calm 2-column tile grid exactly in
- * the image's template — photo, bold name, largest-type price, and a quiet
- * stock pill (number + word, never colour alone). No hero, no photo banner:
- * leading POS catalogues (Square/Shopify/Loyverse) never lead with one.
+ * low/out items sit in a HORIZONTAL scroll rail, each with an "Add Stock"
+ * button; below it, a calm 2-column tile grid exactly in the image's
+ * template — photo, bold name, largest-type price, and a quiet stock pill
+ * (number + word, never colour alone). No hero, no photo banner: leading
+ * POS catalogues (Square/Shopify/Loyverse) never lead with one.
+ * Tapping a tile opens the Two Doors sheet (Add Stock / Edit Product /
+ * Archive); Add Stock — from the tile sheet or the rail — opens the stock
+ * adjust sheet (stepper + live preview + reason chips + explicit Done).
+ * Nothing changes stock silently.
  */
 export const ProductsScreen: React.FC = () => {
   const {
@@ -37,7 +42,6 @@ export const ProductsScreen: React.FC = () => {
     isLoaded,
     refreshProducts,
     deleteProduct,
-    updateProduct,
     setEditingProduct,
     setIsAddProductOpen,
     settings,
@@ -55,7 +59,8 @@ export const ProductsScreen: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<ProductCategory | 'LowStock' | 'OutOfStock'>('All');
-  const [selectedProductDetails, setSelectedProductDetails] = useState<Product | null>(null);
+  const [actionProduct, setActionProduct] = useState<Product | null>(null);
+  const [stockProduct, setStockProduct] = useState<Product | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
@@ -121,11 +126,6 @@ export const ProductsScreen: React.FC = () => {
       setIsRefreshing(false);
     }
   };
-
-  const activeProduct = useMemo(() => {
-    if (!selectedProductDetails) return null;
-    return products.find((p) => p.id === selectedProductDetails.id) || selectedProductDetails;
-  }, [products, selectedProductDetails]);
 
   const thresholdOf = (p: Product) =>
     p.lowStockThreshold ?? settings.lowStockThreshold ?? 5;
@@ -194,11 +194,24 @@ export const ProductsScreen: React.FC = () => {
   const activeFilterMeta =
     filterOptions.find((f) => f.key === selectedFilter) || filterOptions[0];
 
-  const quickRestock = (p: Product) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    } catch {}
-    updateProduct(p.id, { stock: (p.stock || 0) + 10 });
+  const handleArchive = (p: Product) => {
+    Alert.alert(
+      isUrdu ? 'آئٹم آرکائیو کریں؟' : 'Archive this item?',
+      isUrdu
+        ? 'یہ آپ کی فہرست سے چلا جائے گا، لیکن اس کی فروخت کی تاریخ محفوظ رہے گی۔'
+        : 'It will leave your catalogue, but its sales history stays safe.',
+      [
+        { text: isUrdu ? 'منسوخ' : 'Cancel', style: 'cancel' },
+        {
+          text: isUrdu ? 'آرکائیو کریں' : 'Archive',
+          style: 'destructive',
+          onPress: () => {
+            setActionProduct(null);
+            deleteProduct(p.id);
+          },
+        },
+      ],
+    );
   };
 
   const stockWord = (p: Product): { label: string; bg: string; color: string } => {
@@ -362,9 +375,9 @@ export const ProductsScreen: React.FC = () => {
                         <Text style={[styles.attnStock, { color: w.color }]}>{w.label}</Text>
                       </View>
                       <Pressable
-                        onPress={() => quickRestock(p)}
+                        onPress={() => setStockProduct(p)}
                         accessibilityRole="button"
-                        accessibilityLabel={isUrdu ? 'دس مزید شامل کریں' : 'Add ten more to stock'}
+                        accessibilityLabel={isUrdu ? 'اسٹاک شامل کریں' : 'Add stock'}
                         style={({ pressed }) => [
                           styles.restockBtn,
                           pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
@@ -439,7 +452,7 @@ export const ProductsScreen: React.FC = () => {
                   return (
                     <View key={product.id} style={styles.cardContainer}>
                       <Pressable
-                        onPress={() => setSelectedProductDetails(product)}
+                        onPress={() => setActionProduct(product)}
                         style={({ pressed }) => [
                           styles.tile,
                           { backgroundColor: cardBg, borderColor: softBorder },
@@ -496,20 +509,22 @@ export const ProductsScreen: React.FC = () => {
         <Ionicons name="add" size={30} color="#FFFFFF" />
       </Pressable>
 
-      <ProductDetailsDrawer
-        visible={!!selectedProductDetails}
-        product={activeProduct}
-        onClose={() => setSelectedProductDetails(null)}
+      <ProductActionSheet
+        product={actionProduct}
+        onClose={() => setActionProduct(null)}
+        onAddStock={(p) => {
+          setActionProduct(null);
+          setStockProduct(p);
+        }}
         onEdit={(p) => {
-          setSelectedProductDetails(null);
+          setActionProduct(null);
           setEditingProduct(p);
           setIsAddProductOpen(true);
         }}
-        onDelete={(p) => {
-          setSelectedProductDetails(null);
-          deleteProduct(p.id);
-        }}
+        onArchive={handleArchive}
       />
+
+      <StockAdjustSheet product={stockProduct} onClose={() => setStockProduct(null)} />
     </View>
   );
 };
