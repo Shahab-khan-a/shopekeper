@@ -558,20 +558,6 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
             </Text>
           </View>
 
-          {cart.length > 0 && (
-            <Pressable
-              onPress={onHoldCart}
-              style={[
-                styles.holdBillBtn,
-                {
-                  backgroundColor: settings.darkMode ? 'rgba(245, 158, 11, 0.16)' : '#FEF3C7',
-                  borderColor: settings.darkMode ? 'rgba(245, 158, 11, 0.45)' : '#FDE68A',
-                },
-              ]}>
-              <Ionicons name="pause-circle" size={15} color="#D97706" />
-              <Text style={styles.holdBillBtnText}>{isUrdu ? 'ہولڈ' : 'Hold'}</Text>
-            </Pressable>
-          )}
         </View>
 
         {/* Primary CTA: Open Current Bill / Checkout Drawer */}

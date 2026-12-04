@@ -1513,21 +1513,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           {cart.length > 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Pressable
-                onPress={handleHoldCart}
-                accessibilityLabel="Hold Cart"
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.holdCartHeaderBtn,
-                  { backgroundColor: theme.primaryLight },
-                  pressed && { opacity: 0.8 },
-                ]}>
-                <Ionicons name="pause-circle-outline" size={15} color={theme.primary} />
-                <Text style={[styles.holdCartHeaderBtnText, { color: theme.primaryDark }]}>
-                  {language === 'ur' ? 'پارک کریں' : 'Hold'}
-                </Text>
-              </Pressable>
-
-              <Pressable
                 onPress={() => {
                   showAlert({
                     type: 'warning',
