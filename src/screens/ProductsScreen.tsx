@@ -48,7 +48,10 @@ export const ProductsScreen: React.FC = () => {
     t,
     language,
     lowStockProducts,
+    productsViewMode,
+    setProductsViewMode,
   } = useShop();
+  const viewMode = productsViewMode;
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isDark = settings.darkMode;
@@ -394,22 +397,56 @@ export const ProductsScreen: React.FC = () => {
           )}
         </View>
 
-        {/* Index 1: Sticky search */}
+        {/* Index 1: Sticky search + view toggle */}
         <View style={[styles.topActionBar, { backgroundColor: theme.background }]}>
-          <SearchBar
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder={
-              isUrdu ? 'نام یا بارکوڈ تلاش کریں...' : 'Search item name or barcode...'
-            }
-            height={46}
-          />
+          <View style={styles.searchRow}>
+            <View style={{ flex: 1 }}>
+              <SearchBar
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={
+                  isUrdu ? 'نام یا بارکوڈ تلاش کریں...' : 'Search item name or barcode...'
+                }
+                height={46}
+              />
+            </View>
+            <View style={[styles.viewToggle, { backgroundColor: cardBg, borderColor: softBorder }]}>
+              <Pressable
+                onPress={() => setProductsViewMode('grid')}
+                accessibilityRole="button"
+                accessibilityLabel="Grid view"
+                style={[
+                  styles.viewToggleBtn,
+                  viewMode === 'grid' && { backgroundColor: isDark ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
+                ]}>
+                <Ionicons
+                  name="grid"
+                  size={16}
+                  color={viewMode === 'grid' ? EMERALD : theme.textMuted}
+                />
+              </Pressable>
+              <Pressable
+                onPress={() => setProductsViewMode('list')}
+                accessibilityRole="button"
+                accessibilityLabel="List view"
+                style={[
+                  styles.viewToggleBtn,
+                  viewMode === 'list' && { backgroundColor: isDark ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
+                ]}>
+                <Ionicons
+                  name="list"
+                  size={17}
+                  color={viewMode === 'list' ? EMERALD : theme.textMuted}
+                />
+              </Pressable>
+            </View>
+          </View>
         </View>
 
         {/* Index 2: Section label + tile grid (image template) + Add tile */}
         <View style={styles.contentWrap}>
           {isProductsLoading || isRefreshing || (!isLoaded && products.length === 0) ? (
-            <ShopStoreLoader viewMode="grid" />
+            <ShopStoreLoader viewMode={viewMode} />
           ) : filteredProducts.length === 0 && searchQuery ? (
             <EmptyState
               icon="cube-outline"
@@ -445,6 +482,57 @@ export const ProductsScreen: React.FC = () => {
                   ? `اشیاء • ${filteredProducts.length}`
                   : `Products • ${filteredProducts.length} ${filteredProducts.length === 1 ? 'item' : 'items'}`}
               </Text>
+              {viewMode === 'list' ? (
+                <View style={styles.productsList}>
+                  {filteredProducts.map((product) => {
+                    const w = stockWord(product);
+                    const price = product.sellingPrice || product.price;
+                    return (
+                      <Pressable
+                        key={product.id}
+                        onPress={() => setActionProduct(product)}
+                        style={({ pressed }) => [
+                          styles.listRow,
+                          { backgroundColor: cardBg, borderColor: softBorder },
+                          pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+                        ]}>
+                        <View
+                          style={[
+                            styles.listThumbWrap,
+                            { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' },
+                          ]}>
+                          <ProductImage
+                            uri={product.image || product.imageUri}
+                            productId={product.id}
+                            style={styles.listThumb}
+                            resizeMode="cover"
+                            fallbackColor={EMERALD}
+                            fallbackSize={22}
+                            iconName={productIconFor(product.name, product.category)}
+                          />
+                        </View>
+                        <View style={styles.listMid}>
+                          <Text style={[styles.listName, { color: theme.text }]} numberOfLines={1}>
+                            {isUrdu && product.nameUrdu ? product.nameUrdu : product.name}
+                          </Text>
+                          <Text style={[styles.listSub, { color: theme.textMuted }]} numberOfLines={1}>
+                            {product.barcode
+                              ? `#${product.barcode}`
+                              : `${product.category} · ${product.unit}`}
+                          </Text>
+                          <View style={[styles.tilePill, styles.listPill, { backgroundColor: w.bg }]}>
+                            <Ionicons name="cube-outline" size={11} color={w.color} />
+                            <Text style={[styles.listPillText, { color: w.color }]}>{w.label}</Text>
+                          </View>
+                        </View>
+                        <Text style={[styles.listPrice, { color: theme.text }]}>
+                          {settings.currencySymbol} {price.toLocaleString()}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
               <View style={styles.productsGrid}>
                 {filteredProducts.map((product) => {
                   const w = stockWord(product);
@@ -480,7 +568,7 @@ export const ProductsScreen: React.FC = () => {
                           {settings.currencySymbol} {price.toLocaleString()}
                         </Text>
                         <View style={[styles.tilePill, { backgroundColor: w.bg }]}>
-                          <Ionicons name="cube-outline" size={11} color={w.color} />
+                          <Ionicons name="cube-outline" size={9} color={w.color} />
                           <Text style={[styles.tilePillText, { color: w.color }]}>{w.label}</Text>
                         </View>
                       </Pressable>
@@ -488,6 +576,7 @@ export const ProductsScreen: React.FC = () => {
                   );
                 })}
               </View>
+              )}
             </>
           )}
         </View>
@@ -653,51 +742,100 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionLabel: { fontSize: 13, fontWeight: '700', marginBottom: 10, marginTop: 2 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  viewToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 46,
+    borderRadius: 13,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    padding: 4,
+    gap: 2,
+  },
+  viewToggleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   productsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
     paddingBottom: 110,
   },
   cardContainer: {
-    width: Platform.select({ web: 'calc(50% - 5px)' as any, default: '48.5%' }),
+    width: Platform.select({ web: 'calc(25% - 6px)' as any, default: '23.6%' }),
   },
   tile: {
-    borderRadius: 18,
+    borderRadius: 15,
     borderCurve: 'continuous',
     borderWidth: 1,
-    padding: 11,
+    padding: 7,
     alignItems: 'center',
   },
   tileImgWrap: {
     width: '100%',
-    height: 96,
-    borderRadius: 12,
+    height: 58,
+    borderRadius: 10,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 9,
+    marginBottom: 6,
   },
   tileImg: { width: '100%', height: '100%' },
-  tileName: { fontSize: 14.5, fontWeight: '700', textAlign: 'center' },
+  tileName: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
   tilePrice: {
-    fontSize: 19,
+    fontSize: 13.5,
     fontWeight: '800',
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    marginTop: 2,
+    marginTop: 1,
   },
   tilePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
     borderRadius: BorderRadius.full,
-    marginTop: 8,
+    marginTop: 5,
   },
-  tilePillText: { fontSize: 11, fontWeight: '700' },
+  tilePillText: { fontSize: 9.5, fontWeight: '700' },
+  productsList: { gap: 8, paddingBottom: 110 },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    padding: 10,
+    minHeight: 74,
+  },
+  listThumbWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listThumb: { width: '100%', height: '100%' },
+  listMid: { flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' },
+  listName: { fontSize: 14.5, fontWeight: '700' },
+  listSub: { fontSize: 11.5, fontWeight: '500' },
+  listPill: { marginTop: 4, paddingHorizontal: 8, paddingVertical: 3.5 },
+  listPillText: { fontSize: 11, fontWeight: '700' },
+  listPrice: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.2,
+  },
   fab: {
     position: 'absolute',
     width: 58,
