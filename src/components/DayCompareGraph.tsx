@@ -256,14 +256,19 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   const targetPrev = useMemo(() => resample(data.buckets.map((b) => b.prev)), [data]);
 
   // ── Line morph state (values in data space, plus the y-scale) ──
+  // The morph runs on resampled samples; AT REST the line is drawn through the
+  // exact bucket points, so every dot sits precisely on the line.
   const [dispCur, setDispCur] = useState<number[]>(targetCur);
   const [dispPrev, setDispPrev] = useState<number[]>(targetPrev);
   const [dispMax, setDispMax] = useState<number>(targetMax);
+  const [morphing, setMorphing] = useState(false);
   const dispRef = useRef({ cur: targetCur, prev: targetPrev, max: targetMax });
   const rafRef = useRef(0);
 
   useEffect(() => {
     const from = { cur: dispRef.current.cur, prev: dispRef.current.prev, max: dispRef.current.max };
+    if (from.cur === targetCur && from.prev === targetPrev && from.max === targetMax) return;
+    setMorphing(true);
     const startT = Date.now();
     const dur = 280;
     cancelAnimationFrame(rafRef.current);
@@ -277,17 +282,21 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
       setDispCur(cur);
       setDispPrev(prev);
       setDispMax(max);
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
+      if (p < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        setMorphing(false);
+      }
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
   }, [targetCur, targetPrev, targetMax]);
 
-  // ── Dots fade-in on mode switch ──
+  // ── Dots fade in as the morph settles, so they land on the finished line ──
   const dotAnim = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     dotAnim.setValue(0);
-    Animated.timing(dotAnim, { toValue: 1, duration: 240, useNativeDriver: true }).start();
+    Animated.timing(dotAnim, { toValue: 1, duration: 220, delay: 110, useNativeDriver: true }).start();
     setSelected(null);
   }, [mode, dotAnim]);
 
@@ -329,14 +338,19 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
     };
   };
 
-  const curLinePts = toPts(dispCur);
-  const prevLinePts = toPts(dispPrev);
+  // At rest: line through the EXACT bucket points (dots sit on the line).
+  // While morphing: line through the resampled samples.
+  const exactCurPts = data.buckets.map((b, i) => bucketPt(b, i, 'cur'));
+  const exactPrevPts = data.buckets.map((b, i) => bucketPt(b, i, 'prev'));
+  const curLinePts = morphing ? toPts(dispCur) : exactCurPts;
+  const prevLinePts = morphing ? toPts(dispPrev) : exactPrevPts;
   const curPath = smoothPath(curLinePts);
   const prevPath = smoothPath(prevLinePts);
   const areaPath =
     curLinePts.length > 1
       ? `${curPath} L ${curLinePts[curLinePts.length - 1].x.toFixed(1)} ${PLOT_H - 2} L ${curLinePts[0].x.toFixed(1)} ${PLOT_H - 2} Z`
       : '';
+  const hitR = data.buckets.length > 20 ? 7 : data.buckets.length > 10 ? 12 : 15;
 
   const deltaPct =
     data.prevTotal > 0 ? Math.round(((data.curTotal - data.prevTotal) / data.prevTotal) * 100) : null;
@@ -475,7 +489,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
                     <Circle
                       cx={cp.x}
                       cy={cp.y}
-                      r={15}
+                      r={hitR}
                       fill="transparent"
                       onPress={() => setSelected(selected === i ? null : i)}
                     />
