@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Shop Keeper — Home Concepts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#EFEAE0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#12211B; padding: 34px 18px 60px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .sub { color:#5C7268; font-size: 15px; margin-top: 6px; line-height: 1.5; max-width: 860px; }
+  .shared { display:flex; flex-wrap:wrap; gap:8px; margin: 18px 0 30px; }
+  .shared span { background:#fff; border:1px solid #E7E2D4; border-radius:999px; padding:7px 13px; font-size:12.5px; font-weight:600; color:#3D554A; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; align-items:start; }
+  .concept h2 { font-size: 21px; font-weight: 800; margin: 16px 2px 2px; }
+  .concept .tag { color:#059669; font-weight:700; font-size: 13.5px; margin: 0 2px 10px; }
+  .notes { background:#fff; border:1px solid #E7E2D4; border-radius:16px; padding: 14px 16px; margin-top: 14px; }
+  .notes p { font-size: 13.5px; line-height: 1.55; color:#3D554A; margin-bottom: 7px; }
+  .notes p b { color:#12211B; }
+  .notes p:last-child { margin-bottom: 0; }
+  /* ---------- phone ---------- */
+  .phone { width: 350px; margin: 0 auto; background:#0B1512; border-radius: 46px; padding: 11px; box-shadow: 0 24px 50px rgba(18,33,27,.28); }
+  .screen { background:#F7F4EC; border-radius: 36px; overflow: hidden; height: 700px; display:flex; flex-direction:column; position:relative; }
+  .notch { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:96px; height:22px; background:#0B1512; border-radius:999px; z-index:5; }
+  .body { flex:1; overflow:hidden; padding: 44px 16px 10px; }
+  /* tab bar */
+  .tabs { height: 64px; background:#fff; border-top:1px solid #EDE8DA; display:flex; align-items:flex-start; padding: 8px 6px 0; position:relative; }
+  .tab { flex:1; text-align:center; font-size:9.5px; font-weight:600; color:#8AA096; }
+  .tab .ic { font-size:17px; display:block; margin-bottom:2px; }
+  .tab.on { color:#059669; }
+  .tab.sale { margin-top:-22px; }
+  .tab.sale .fab { width:48px; height:48px; border-radius:50%; background:#059669; color:#fff; font-size:22px; line-height:48px; margin:0 auto 1px; box-shadow:0 8px 18px rgba(5,150,105,.4); border:3px solid #F7F4EC; }
+  /* shared bits */
+  .greet { display:flex; align-items:center; gap:10px; }
+  .greet .who { flex:1; }
+  .greet .hi { font-size:16.5px; font-weight:800; }
+  .greet .date { font-size:11.5px; color:#5C7268; margin-top:1px; }
+  .bell { width:34px; height:34px; border-radius:50%; background:#fff; border:1px solid #E7E2D4; text-align:center; line-height:34px; font-size:15px; }
+  .hero { margin-top:14px; border-radius:22px; padding:18px; color:#fff; background:linear-gradient(135deg,#04362A,#065F46 60%,#059669); position:relative; overflow:hidden; }
+  .hero .ring { position:absolute; border:1.5px solid rgba(167,243,208,.22); border-radius:50%; }
+  .hero .lbl { font-size:11px; font-weight:700; letter-spacing:1.2px; color:#A7F3D0; text-transform:uppercase; }
+  .hero .amt { font-size:37px; font-weight:800; letter-spacing:-0.5px; margin-top:3px; font-variant-numeric: tabular-nums; }
+  .hero .meta { font-size:12px; color:#D1FAE5; margin-top:2px; }
+  .goalbar { height:9px; border-radius:99px; background:rgba(255,255,255,.22); margin-top:13px; overflow:hidden; }
+  .goalbar i { display:block; height:100%; width:64%; border-radius:99px; background:linear-gradient(90deg,#F5B841,#FFD97A); }
+  .goalrow { display:flex; justify-content:space-between; font-size:11px; color:#D1FAE5; margin-top:6px; }
+  .goalrow b { color:#FFD97A; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-size:11.5px; font-weight:700; border-radius:999px; padding:6px 11px; margin-top:12px; }
+  .card { background:#fff; border:1px solid #E7E2D4; border-radius:18px; padding:14px 15px; margin-top:12px; box-shadow:0 3px 10px rgba(18,33,27,.05); }
+  .card .row { display:flex; align-items:center; gap:10px; }
+  .card .grow { flex:1; }
+  .card .t { font-size:14.5px; font-weight:800; }
+  .card .s { font-size:12px; color:#5C7268; margin-top:2px; line-height:1.45; }
+  .card .big { font-size:21px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .pill { font-size:10.5px; font-weight:800; border-radius:999px; padding:4px 9px; }
+  .pill.amber { background:#FEF3C7; color:#92400E; }
+  .pill.red { background:#FEE2E2; color:#991B1B; }
+  .pill.green { background:#ECFDF5; color:#065F46; }
+  /* concept B */
+  .bigbill { margin-top:14px; border-radius:22px; background:linear-gradient(135deg,#059669,#065F46); color:#fff; padding:20px 18px; display:flex; align-items:center; gap:14px; box-shadow:0 14px 28px rgba(5,95,70,.35); }
+  .bigbill .plus { width:52px; height:52px; border-radius:16px; background:rgba(255,255,255,.18); font-size:30px; text-align:center; line-height:52px; font-weight:300; }
+  .bigbill .bt { font-size:21px; font-weight:800; }
+  .bigbill .bs { font-size:12.5px; color:#D1FAE5; margin-top:2px; }
+  .strip { display:flex; gap:9px; margin-top:12px; }
+  .strip .mini { flex:1; background:#fff; border:1px solid #E7E2D4; border-radius:16px; padding:11px 12px; }
+  .strip .mini .v { font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .strip .mini .k { font-size:10.5px; color:#5C7268; font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+  .secttl { font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:#5C7268; margin:16px 2px 4px; }
+  .billrow { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid #EFEAD9; }
+  .billrow:last-child { border-bottom:none; }
+  .billrow .n { flex:1; font-size:13.5px; font-weight:700; }
+  .billrow .w { font-size:11.5px; color:#5C7268; }
+  .billrow .a { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  /* concept C */
+  .timeline { position:relative; margin-top:16px; padding-left:26px; }
+  .timeline:before { content:''; position:absolute; left:9px; top:8px; bottom:8px; width:2.5px; border-radius:2px; background:linear-gradient(#059669,#F5B841,#43302E); opacity:.5; }
+  .tl { position:relative; margin-bottom:14px; }
+  .tl:before { content:''; position:absolute; left:-23px; top:16px; width:11px; height:11px; border-radius:50%; background:#059669; border:2.5px solid #F7F4EC; box-shadow:0 0 0 2px #A7F3D0; }
+  .tl.gold:before { background:#F5B841; box-shadow:0 0 0 2px #FDE68A; }
+  .tl.dusk:before { background:#43302E; box-shadow:0 0 0 2px #D6C9C4; }
+  .tl .card { margin-top:0; }
+  .ringwrap { display:flex; align-items:center; gap:12px; }
+  .goalring { width:58px; height:58px; border-radius:50%; background:conic-gradient(#F5B841 0 64%, #E7E2D4 64% 100%); display:flex; align-items:center; justify-content:center; }
+  .goalring i { width:44px; height:44px; border-radius:50%; background:#fff; font-style:normal; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .duskcard { background:linear-gradient(135deg,#2A1A12,#43302E); color:#FFF7ED; border:none; }
+  .duskcard .s { color:#E7CDBB; }
+  .foot { text-align:center; color:#8AA096; font-size:12px; margin-top:34px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Home Screen — 3 Concepts</h1>
+  <p class="sub">Same app, same tab bar, same Parchi rules, same emerald + gold language in all three. The difference is what Home <b>is for</b>. Pick the philosophy — the details follow your pick. Demo data is the same everywhere: Ahmed Bhai, Khan General Store, aaj ki sale Rs. 7,710, goal 64%, khata Rs. 6,120.</p>
+  <div class="shared">
+    <span>Tabs: Home · Products · Sale · Khata · History</span>
+    <span>Parchi greets on Home — never on the counter</span>
+    <span>Gold sirf paisay walay moments par</span>
+    <span>Money hamesha tabular numerals mein</span>
+  </div>
+
+  <div class="grid">
+
+    <!-- ============ CONCEPT A ============ -->
+    <div class="concept">
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <div class="body">
+          <div class="greet">
+            <svg width="52" height="58" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="6"/><path d="M70 304 l16 18 16-18 16 18 16-18 16 18 16-18 16 18 16-18 16 18 16-18 16 18 16-18 14 16" fill="none" stroke="#D8D2BE" stroke-width="6" stroke-linejoin="round"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><path d="M103 82 a20 20 0 0 1 33-8 l-2 22-33 0z" fill="#fff"/><path d="M170 70 a20 20 0 0 1 34 4 l-2 22-34 0z" fill="#fff"/><path d="M237 74 a20 20 0 0 1 33 8 l-3 14-32 0z" fill="#fff"/><circle cx="132" cy="180" r="13" fill="#12211B"/><circle cx="208" cy="180" r="13" fill="#12211B"/><circle cx="137" cy="175" r="4.5" fill="#fff"/><circle cx="213" cy="175" r="4.5" fill="#fff"/><path d="M140 224 q30 26 60 0" fill="none" stroke="#12211B" stroke-width="9" stroke-linecap="round"/><path d="M70 190 q-34 6-40-34" fill="none" stroke="#12211B" stroke-width="10" stroke-linecap="round"/><path d="M270 200 q36 10 44-22" fill="none" stroke="#12211B" stroke-width="10" stroke-linecap="round"/><text x="170" y="292" text-anchor="middle" font-size="37" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+            <div class="who"><div class="hi">Assalam-o-Alaikum, Ahmed Bhai</div><div class="date">Jumma, 3 December · Khan General Store</div></div>
+            <div class="bell">🔔</div>
+          </div>
+
+          <div class="hero">
+            <div class="ring" style="width:210px;height:210px;top:-90px;right:-60px"></div>
+            <div class="lbl">Aaj ki sale</div>
+            <div class="amt">Rs. 7,710</div>
+            <div class="meta">23 bills · munafa Rs. 800 · kal se +12%</div>
+            <div class="goalbar"><i></i></div>
+            <div class="goalrow"><span>Roj ka goal <b>Rs. 12,000</b></span><span><b>64%</b> ho gaya</span></div>
+          </div>
+          <span class="chip">✓ Pehli bohani ho gayi — din shuru!</span>
+
+          <div class="card"><div class="row">
+            <div class="grow"><div class="t">Khata — lena hai</div><div class="s">9 gaahak · Bilal ke 26 din ho gaye, narmi se yaad dilayein</div></div>
+            <div class="big">Rs. 6,120</div>
+          </div></div>
+
+          <div class="card"><div class="row">
+            <svg width="34" height="38" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="10"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><circle cx="132" cy="185" r="16" fill="#12211B"/><circle cx="208" cy="185" r="16" fill="#12211B"/><path d="M146 240 h48" stroke="#12211B" stroke-width="12" stroke-linecap="round"/><text x="170" y="300" text-anchor="middle" font-size="44" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+            <div class="grow"><div class="t">Stock khatam honay wala hai</div><div class="s">Chai ki patti sirf 2 bachi · doodh kal subah chahiye</div></div>
+            <span class="pill amber">2 bachi</span>
+          </div></div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span class="ic">⌂</span>Home</div>
+          <div class="tab"><span class="ic">▦</span>Products</div>
+          <div class="tab sale"><div class="fab">+</div>Sale</div>
+          <div class="tab"><span class="ic">▤</span>Khata</div>
+          <div class="tab"><span class="ic">↺</span>History</div>
+        </div>
+      </div></div>
+      <h2>A · Subah Brief</h2>
+      <p class="tag">Home = din ki pehli jhalak, 5 second mein poori dukaan</p>
+      <div class="notes">
+        <p><b>Premium kyun:</b> ek hi emerald hero, baaki sab shaant cards — akhbaar ke front page jaisa sukoon.</p>
+        <p><b>Yaadgar kya:</b> Parchi roz subah salaam karta hai, goal bar roz bharti hai — dukaan kholna ek chhoti si rasm ban jata hai.</p>
+        <p><b>Trade-off:</b> Naya Bill hero ke neechay hai — counter tak ek extra nazar, ek extra tap nahi.</p>
+      </div>
+    </div>
+
+    <!-- ============ CONCEPT B ============ -->
+    <div class="concept">
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <div class="body">
+          <div class="greet">
+            <div class="who"><div class="hi">Khan General Store</div><div class="date">Jumma, 3 December · dukaan khuli hui hai</div></div>
+            <svg width="40" height="45" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="7"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><circle cx="132" cy="180" r="14" fill="#12211B"/><circle cx="208" cy="180" r="14" fill="#12211B"/><path d="M142 222 q28 24 56 0" fill="none" stroke="#12211B" stroke-width="10" stroke-linecap="round"/><text x="170" y="295" text-anchor="middle" font-size="40" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+          </div>
+
+          <div class="bigbill">
+            <div class="plus">+</div>
+            <div><div class="bt">Naya Bill</div><div class="bs">Counter kholein — scan, tap, sold</div></div>
+          </div>
+
+          <div class="strip">
+            <div class="mini"><div class="v">Rs. 7,710</div><div class="k">Aaj ki sale</div></div>
+            <div class="mini"><div class="v">Rs. 6,120</div><div class="k">Khata lena</div></div>
+            <div class="mini"><div class="v" style="color:#B45309">2 items</div><div class="k">Stock alert</div></div>
+          </div>
+
+          <div class="secttl">Aakhri bills</div>
+          <div class="card" style="margin-top:6px; padding:6px 15px;">
+            <div class="billrow"><div class="n">Bill #0231 <span class="w">· Ahmed (cash)</span></div><div class="a">Rs. 1,770</div></div>
+            <div class="billrow"><div class="n">Bill #0230 <span class="w">· Bilal (khata)</span></div><div class="a">Rs. 940</div></div>
+            <div class="billrow"><div class="n">Bill #0229 <span class="w">· cash</span></div><div class="a">Rs. 385</div></div>
+          </div>
+
+          <div class="card"><div class="row">
+            <div class="grow"><div class="t">Din ka goal</div><div class="s">Rs. 12,000 mein se 64% — shaam tak ho jayega, inshaAllah</div></div>
+            <span class="pill green">64%</span>
+          </div>
+          <div class="goalbar" style="background:#E7E2D4"><i></i></div></div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span class="ic">⌂</span>Home</div>
+          <div class="tab"><span class="ic">▦</span>Products</div>
+          <div class="tab sale"><div class="fab">+</div>Sale</div>
+          <div class="tab"><span class="ic">▦</span>Khata</div>
+          <div class="tab"><span class="ic">↺</span>History</div>
+        </div>
+      </div></div>
+      <h2>B · Counter Ready</h2>
+      <p class="tag">Home = launchpad — sab se bara button wohi jo paisa banata hai</p>
+      <div class="notes">
+        <p><b>Premium kyun:</b> sab se kam cheezein screen par — jo hai, wohi kaam ki. Square aur Loyverse isi discipline se premium lagte hain.</p>
+        <p><b>Yaadgar kya:</b> speed khud yaadgar hai — app khola, bill bana, koi sochna nahi. Parchi yahan chhota rehta hai, kaam pehle.</p>
+        <p><b>Trade-off:</b> subah wali warmth aur goal ki kahani kam — ye Home dil se nahi, haath se dost hai.</p>
+      </div>
+    </div>
+
+    <!-- ============ CONCEPT C ============ -->
+    <div class="concept">
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <div class="body">
+          <div class="greet">
+            <div class="who"><div class="hi">Ahmed Bhai, aaj ka din</div><div class="date">Jumma, 3 December · Khan General Store</div></div>
+            <div class="bell">🔔</div>
+          </div>
+
+          <div class="timeline">
+            <div class="tl"><div class="card"><div class="ringwrap">
+              <div class="goalring"><i>64%</i></div>
+              <div class="grow"><div class="t">Subah ka goal</div><div class="s">Rs. 12,000 ka target · abhi Rs. 7,710 ho gaye. Shabash, isi raftaar se!</div></div>
+              <svg width="36" height="40" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="9"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><path d="M112 178 q20-16 40 0 M188 178 q20-16 40 0" fill="none" stroke="#12211B" stroke-width="11" stroke-linecap="round"/><path d="M140 226 q30 28 60 0" fill="none" stroke="#12211B" stroke-width="10" stroke-linecap="round"/><text x="170" y="298" text-anchor="middle" font-size="42" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+            </div></div></div>
+
+            <div class="tl gold"><div class="card">
+              <div class="row"><div class="grow"><div class="t">Abhi tak</div><div class="s">23 bills · aakhri bill Rs. 1,770 (cash) · khata mein Rs. 6,120 lena hai</div></div><div class="big">Rs. 7,710</div></div>
+              <span class="chip" style="margin-top:10px">✓ Pehli bohani subah 8:12 par hui</span>
+            </div></div>
+
+            <div class="tl dusk"><div class="card duskcard"><div class="row">
+              <div class="grow"><div class="t">Shaam ko</div><div class="s">Din ka hisaab, munafa aur kal ki tayyari — dukaan band karne se pehle, ek minute mein.</div></div>
+              <svg width="36" height="40" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="9"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><path d="M114 182 h36 M190 182 h36" stroke="#12211B" stroke-width="11" stroke-linecap="round"/><path d="M148 232 q22 14 44 0" fill="none" stroke="#12211B" stroke-width="10" stroke-linecap="round"/><text x="170" y="298" text-anchor="middle" font-size="42" font-weight="800" fill="#059669" font-family="Arial">Rs.</text><text x="262" y="120" font-size="52" font-weight="800" fill="#F5B841" font-family="Arial">z</text><text x="288" y="92" font-size="38" font-weight="800" fill="#F5B841" font-family="Arial">z</text></g></svg>
+            </div>
+            <div style="margin-top:11px; background:rgba(255,255,255,.14); border-radius:12px; text-align:center; padding:10px; font-weight:800; font-size:13.5px;">Din ka hisaab dekhein →</div>
+            </div></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span class="ic">⌂</span>Home</div>
+          <div class="tab"><span class="ic">▦</span>Products</div>
+          <div class="tab sale"><div class="fab">+</div>Sale</div>
+          <div class="tab"><span class="ic">▤</span>Khata</div>
+          <div class="tab"><span class="ic">↺</span>History</div>
+        </div>
+      </div></div>
+      <h2>C · Din ki Kahani</h2>
+      <p class="tag">Home = aaj ke din ki kahani — subah, abhi, shaam</p>
+      <div class="notes">
+        <p><b>Premium kyun:</b> timeline ek mehenga, socha-samjha pattern hai — har cheez apni jagah, apne waqt par.</p>
+        <p><b>Yaadgar kya:</b> sab se zyada emotional — goal ki subah, din ki raftaar, aur shaam ko Parchi ke saath dukaan band karne ki rasm. Duolingo wali aadat yahin banti hai.</p>
+        <p><b>Trade-off:</b> sab se zyada scroll aur sab se zyada banane ka kaam — aur rush hour mein kahani kabhi kabhi raaste mein aayegi.</p>
+      </div>
+    </div>
+
+  </div>
+  <p class="foot">Teeno mein tab bar, rang aur Parchi ke usool ek jaisay hain — farq sirf Home ke kaam ka hai.<br/>A, B ya C bolein — phir usi ko detail mein bana kar dunga, pehle design, phir app.</p>
+</div>
+</body>
+</html>
