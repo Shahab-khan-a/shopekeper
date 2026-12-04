@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { Ionicons } from '@expo/vector-icons';
 import { Sale } from '@/types';
 
 /**
@@ -135,7 +136,10 @@ function buildModes(sales: Sale[], businessHours: string | undefined, isUrdu: bo
     const d = new Date(dayStart);
     weeklyBuckets.push({
       title: d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' }),
-      short: d.toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3),
+      // Never slice Urdu script (breaks joined letters) — only trim English.
+      short: isUrdu
+        ? d.toLocaleDateString(locale, { weekday: 'short' })
+        : d.toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3),
       cur,
       prev,
     });
@@ -239,7 +243,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   const [width, setWidth] = useState(0);
   const [mode, setMode] = useState<Mode>('daily');
   const [selected, setSelected] = useState<number | null>(null);
-  const [segW, setSegW] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const ink = darkMode ? '#F8FAFC' : '#14201B';
   const muted = darkMode ? '#94A3B8' : '#7A8A81';
@@ -299,19 +303,6 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
     Animated.timing(dotAnim, { toValue: 1, duration: 220, delay: 110, useNativeDriver: true }).start();
     setSelected(null);
   }, [mode, dotAnim]);
-
-  // ── Segmented toggle sliding pill ──
-  const slide = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.spring(slide, {
-      toValue: MODES.indexOf(mode),
-      useNativeDriver: true,
-      stiffness: 340,
-      damping: 30,
-      mass: 0.7,
-    }).start();
-  }, [mode, slide]);
-  const pillX = slide.interpolate({ inputRange: [0, 1, 2], outputRange: [0, segW, segW * 2] });
 
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -380,40 +371,15 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
 
   return (
     <View>
-      {/* Toggle + delta chip */}
+      {/* Dropdown selector + delta chip */}
       <View style={styles.headerRow}>
-        <View
-          style={[styles.seg, { backgroundColor: segBg }]}
-          onLayout={(e) => {
-            const w = Math.round(e.nativeEvent.layout.width);
-            if (w > 0) setSegW(Math.floor((w - 6) / 3));
-          }}
+        <Pressable
+          style={[styles.ddBtn, { backgroundColor: segBg }]}
+          onPress={() => setMenuOpen((o) => !o)}
         >
-          {segW > 0 && (
-            <Animated.View
-              style={[
-                styles.segPill,
-                { width: segW, backgroundColor: emerald, transform: [{ translateX: pillX }] },
-              ]}
-            />
-          )}
-          {MODES.map((md) => {
-            const active = md === mode;
-            return (
-              <Pressable key={md} style={styles.segBtn} onPress={() => setMode(md)}>
-                <Text
-                  style={[
-                    styles.segText,
-                    { color: active ? '#FFFFFF' : muted },
-                    active && styles.segTextActive,
-                  ]}
-                >
-                  {modeLabel(md)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+          <Text style={[styles.ddBtnText, { color: ink }]}>{modeLabel(mode)}</Text>
+          <Ionicons name={menuOpen ? 'chevron-up' : 'chevron-down'} size={15} color={muted} />
+        </Pressable>
         {deltaPct !== null ? (
           <View
             style={[
@@ -571,34 +537,104 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
           {isUrdu ? 'نقطہ دبائیں — تفصیل' : 'Tap a point for details'}
         </Text>
       </View>
+
+      {/* Dropdown menu (overlays the plot; backdrop tap closes it) */}
+      {menuOpen && (
+        <>
+          <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} />
+          <View
+            style={[
+              styles.ddMenu,
+              {
+                backgroundColor: darkMode ? '#1E293B' : '#FFFFFF',
+                borderColor: darkMode ? '#334155' : '#E7E3D3',
+              },
+            ]}
+          >
+            {MODES.map((md) => {
+              const active = md === mode;
+              const mdData = modes[md];
+              return (
+                <Pressable
+                  key={md}
+                  style={[
+                    styles.ddRow,
+                    active && { backgroundColor: darkMode ? '#064E3B' : '#ECFDF5' },
+                  ]}
+                  onPress={() => {
+                    setMode(md);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.ddRowTitle, { color: active ? emerald : ink }]}>
+                      {modeLabel(md)}
+                    </Text>
+                    <Text style={[styles.ddRowSub, { color: muted }]}>
+                      {mdData.curName} vs {mdData.prevName} · {fmtRs(mdData.curTotal)}
+                    </Text>
+                  </View>
+                  {active && <Ionicons name="checkmark" size={17} color={emerald} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  seg: {
-    flex: 1,
+  headerRow: {
     flexDirection: 'row',
-    borderRadius: 999,
-    padding: 3,
-    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 8,
+    zIndex: 40,
   },
-  segPill: {
+  ddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+  },
+  ddBtnText: { fontSize: 13, fontWeight: '800' },
+  menuBackdrop: {
     position: 'absolute',
-    top: 3,
-    left: 3,
-    bottom: 3,
-    borderRadius: 999,
-    shadowColor: '#059669',
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
   },
-  segBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, zIndex: 1 },
-  segText: { fontSize: 12, fontWeight: '700' },
-  segTextActive: { fontWeight: '800' },
+  ddMenu: {
+    position: 'absolute',
+    top: 42,
+    left: 0,
+    width: 208,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 4,
+    zIndex: 30,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  ddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  ddRowTitle: { fontSize: 13.5, fontWeight: '800' },
+  ddRowSub: { fontSize: 11, fontWeight: '600', marginTop: 1, fontVariant: ['tabular-nums'] },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   chipText: { fontSize: 11.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
   noPrev: { fontSize: 11, fontWeight: '600' },
