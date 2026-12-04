@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Shop Keeper — Home Concepts v2 (research-built)</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#E9E5D9; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#14201B; padding:34px 18px 60px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font-size:30px; font-weight:800; letter-spacing:-.5px; }
+  .sub { color:#54655D; font-size:15px; margin-top:6px; line-height:1.55; max-width:900px; }
+  .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin:20px 0 34px; }
+  .rule { background:#fff; border:1px solid #E3DECF; border-radius:14px; padding:12px 14px; font-size:13px; line-height:1.5; color:#3D4F47; }
+  .rule b { color:#14201B; display:block; font-size:13.5px; margin-bottom:2px; }
+  .rule .src { color:#059669; font-weight:700; font-size:11.5px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:34px; align-items:start; }
+  .concept h2 { font-size:21px; font-weight:800; margin:16px 2px 2px; }
+  .concept .tag { color:#059669; font-weight:700; font-size:13.5px; margin:0 2px 10px; }
+  .notes { background:#fff; border:1px solid #E3DECF; border-radius:16px; padding:14px 16px; margin-top:14px; }
+  .notes p { font-size:13.5px; line-height:1.55; color:#3D4F47; margin-bottom:7px; }
+  .notes p b { color:#14201B; }
+  .notes p:last-child { margin-bottom:0; }
+  /* phone */
+  .phone { width:352px; margin:0 auto; background:#0B1512; border-radius:46px; padding:11px; box-shadow:0 24px 50px rgba(20,32,27,.28); }
+  .screen { background:#F7F6F2; border-radius:36px; overflow:hidden; height:704px; display:flex; flex-direction:column; position:relative; }
+  .notch { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:96px; height:22px; background:#0B1512; border-radius:999px; z-index:6; }
+  .body { flex:1; overflow:hidden; padding:42px 16px 8px; position:relative; }
+  .tabs { height:64px; background:#fff; border-top:1px solid #EAE6D8; display:flex; align-items:flex-start; padding:8px 6px 0; }
+  .tab { flex:1; text-align:center; font-size:9.5px; font-weight:600; color:#93A69B; }
+  .tab .ic { font-size:17px; display:block; margin-bottom:2px; }
+  .tab.on { color:#059669; }
+  .tab.sale { margin-top:-22px; }
+  .tab.sale .fab { width:48px; height:48px; border-radius:50%; background:#059669; color:#fff; font-size:22px; line-height:44px; margin:0 auto 1px; box-shadow:0 8px 18px rgba(5,150,105,.4); border:3px solid #F7F6F2; }
+  .rs { font-size:55%; opacity:.6; font-weight:700; }
+  /* ---- Concept 1: the receipt ---- */
+  .receipt { background:#fff; border-radius:6px 6px 0 0; margin-top:26px; padding:20px 18px 16px; position:relative; box-shadow:0 14px 30px rgba(20,32,27,.13); }
+  .receipt:before { content:''; position:absolute; top:-9px; left:0; right:0; height:10px; background:linear-gradient(-45deg, transparent 8px, #fff 0) 0 0/16px 16px, linear-gradient(45deg, transparent 8px, #fff 0) 8px 0/16px 16px; }
+  .receipt:after { content:''; position:absolute; bottom:-9px; left:0; right:0; height:10px; background:linear-gradient(-45deg, #fff 8px, transparent 0) 0 0/16px 16px, linear-gradient(45deg, #fff 8px, transparent 0) 8px 0/16px 16px; }
+  .peek { position:absolute; top:-38px; right:22px; z-index:2; }
+  .rshop { text-align:center; font-weight:800; letter-spacing:2.5px; font-size:14.5px; }
+  .rdate { text-align:center; font-size:11px; color:#7A8A81; margin-top:3px; letter-spacing:.6px; }
+  .dash { border-top:2px dashed #D9D4C3; margin:13px 0; }
+  .rlbl { font-size:10.5px; font-weight:800; letter-spacing:1.6px; color:#7A8A81; text-transform:uppercase; }
+  .rbig { font-size:44px; font-weight:700; letter-spacing:-1px; line-height:1.02; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .rrow { display:flex; align-items:baseline; font-size:13.5px; padding:5px 0; }
+  .rrow .dots { flex:1; border-bottom:2px dotted #CFC9B4; margin:0 8px; transform:translateY(-3px); }
+  .rrow .v { font-weight:700; font-variant-numeric:tabular-nums; }
+  .rrow .k { color:#3D4F47; }
+  .delta { display:inline-block; background:#ECFDF5; color:#065F46; font-size:11px; font-weight:800; border-radius:999px; padding:3px 9px; }
+  .stamp { position:absolute; top:118px; right:14px; width:86px; height:86px; border-radius:50%; border:3px solid #F5B841; color:#B45309; transform:rotate(10deg); display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(255,251,235,.75); }
+  .stamp .p { font-size:21px; font-weight:800; line-height:1; }
+  .stamp .t { font-size:8.5px; font-weight:800; letter-spacing:1.2px; margin-top:2px; }
+  .sev { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:7px; }
+  .billbar { margin:14px 16px 4px; background:#059669; color:#fff; border-radius:999px; text-align:center; padding:13px; font-weight:800; font-size:15px; box-shadow:0 10px 22px rgba(5,150,105,.35); }
+  /* ---- Concept 2: calm ring ---- */
+  .greet { display:flex; align-items:center; gap:10px; }
+  .greet .who { flex:1; }
+  .greet .hi { font-size:16px; font-weight:800; }
+  .greet .date { font-size:11.5px; color:#7A8A81; margin-top:1px; }
+  .herozone { display:flex; align-items:center; gap:14px; margin-top:22px; }
+  .heronum { flex:1; }
+  .heronum .lbl { font-size:10.5px; font-weight:800; letter-spacing:1.6px; color:#7A8A81; text-transform:uppercase; }
+  .heronum .amt { font-size:45px; font-weight:700; letter-spacing:-1px; line-height:1.03; font-variant-numeric:tabular-nums; }
+  .heronum .sub2 { font-size:12px; color:#54655D; margin-top:4px; }
+  .ringbox { text-align:center; }
+  .goalring { width:92px; height:92px; border-radius:50%; background:conic-gradient(#F5B841 0 64%, #E7E3D3 64% 100%); display:flex; align-items:center; justify-content:center; }
+  .goalring i { width:72px; height:72px; border-radius:50%; background:#F7F6F2; font-style:normal; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .goalring .p { font-size:17px; font-weight:800; line-height:1; }
+  .goalring .g { font-size:8.5px; font-weight:800; letter-spacing:1px; color:#7A8A81; }
+  .ringcap { font-size:10.5px; color:#7A8A81; margin-top:6px; font-weight:600; }
+  .spark { background:#fff; border-radius:16px; padding:14px 15px 10px; margin-top:16px; box-shadow:0 4px 14px rgba(101,84,32,.08); }
+  .spark .row { display:flex; justify-content:space-between; align-items:center; }
+  .spark .t { font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:#7A8A81; }
+  .listcard { background:#fff; border-radius:16px; margin-top:12px; padding:4px 15px; box-shadow:0 4px 14px rgba(101,84,32,.08); }
+  .lrow { display:flex; align-items:center; gap:10px; padding:13px 0; border-bottom:1px solid #F0EBDB; }
+  .lrow:last-child { border-bottom:none; }
+  .lrow .grow { flex:1; }
+  .lrow .t { font-size:14.5px; font-weight:700; }
+  .lrow .s { font-size:11.5px; color:#7A8A81; margin-top:1px; }
+  .lrow .a { font-size:15.5px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .lrow .chev { color:#B9C2B4; font-size:16px; }
+  .bohani { font-size:11.5px; color:#B45309; font-weight:700; margin-top:7px; }
+  .foot { text-align:center; color:#7A8A81; font-size:12.5px; margin-top:36px; line-height:1.65; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Home Concepts v2 — research se banaye gaye</h1>
+  <p class="sub">Pehle wale 3 concepts card-stack ki reshuffle thay — reject sahi tha. Ye do concepts duniya ki top apps par ki gayi research se nikle hain. Neeche wo usool hain jo is dafa design ko chalate hain — har usool ke saath us app ka naam jahan se aaya.</p>
+
+  <div class="rules">
+    <div class="rule"><b>50+ dafa roz khulta hai — motion wahan nahi</b>Jo screen din mein darjanon dafa khulay, wahan sajawat wali animation premium nahi, thakan hai. Delight sirf pehle bill aur goal pura honay par. <span class="src">Apple HIG · Duolingo ke A/B tests</span></div>
+    <div class="rule"><b>Bara number hi hero hai</b>44px+, tabular numerals, "Rs" chhota aur halka. Number count-up hoga — lekin pichli value se, zero se nahi. <span class="src">Revolut · Cash App</span></div>
+    <div class="rule"><b>Ek chart, zyada nahi</b>Goal ring + aaj-vs-kal ki chhoti sparkline + ek delta chip. Is se zyada data Home par bojh hai. <span class="src">Shopify mobile</span></div>
+    <div class="rule"><b>Jo aglay ghantay ka faisla na badlay, wo Home par nahi</b>Reports, settings, promos — sab andar. Home sirf: aaj ka paisa, goal, khata, stock alert, naya bill. <span class="src">Square · PhonePe Business · Clover</span></div>
+    <div class="rule"><b>Streak ka dabao nahi, maafi wala goal</b>Band dukaan = rest day, streak kabhi nahi tootta. Duolingo ke apne tests: freezes ne retention barhaya, saza ne nahi. <span class="src">Duolingo · Apple Rings</span></div>
+    <div class="rule"><b>Character = 3 shaklein, bare jazbaat</b>Parchi pehle se isi usool par hai — bare aankhein emotions bolti hain. Poses kam, matlab saaf. <span class="src">Duolingo ki shape language</span></div>
+  </div>
+
+  <div class="grid">
+
+    <!-- ======= CONCEPT 1 : THE RECEIPT ======= -->
+    <div class="concept">
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <div class="body">
+          <div class="receipt">
+            <svg class="peek" width="46" height="52" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="7"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><path d="M103 82 a20 20 0 0 1 33-8 l-2 22-33 0z" fill="#fff"/><path d="M170 70 a20 20 0 0 1 34 4 l-2 22-34 0z" fill="#fff"/><path d="M237 74 a20 20 0 0 1 33 8 l-3 14-32 0z" fill="#fff"/><circle cx="132" cy="180" r="14" fill="#14201B"/><circle cx="208" cy="180" r="14" fill="#14201B"/><path d="M140 224 q30 26 60 0" fill="none" stroke="#14201B" stroke-width="10" stroke-linecap="round"/><path d="M270 200 q36 10 44-22" fill="none" stroke="#14201B" stroke-width="10" stroke-linecap="round"/><text x="170" y="292" text-anchor="middle" font-size="40" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+            <div class="rshop">KHAN GENERAL STORE</div>
+            <div class="rdate">JUMMA · 3 DECEMBER · AHMED BHAI KI DUKAAN</div>
+            <div class="dash"></div>
+            <div class="rlbl">Aaj ki sale</div>
+            <div class="rbig"><span class="rs">Rs</span> 7,710</div>
+            <div style="margin-top:6px"><span class="delta">▲ 12% kal se zyada</span></div>
+            <div class="stamp"><div class="p">64%</div><div class="t">GOAL · 12,000</div></div>
+            <div class="dash"></div>
+            <div class="rrow"><span class="k">Bills aaj</span><span class="dots"></span><span class="v">23</span></div>
+            <div class="rrow"><span class="k">Munafa</span><span class="dots"></span><span class="v">Rs. 800</span></div>
+            <div class="rrow"><span class="k">Pehli bohani</span><span class="dots"></span><span class="v">8:12 AM ✓</span></div>
+            <div class="dash"></div>
+            <div class="rrow"><span class="k"><span class="sev" style="background:#059669"></span>Khata — 9 gaahak</span><span class="dots"></span><span class="v">Rs. 6,120</span></div>
+            <div class="rrow"><span class="k"><span class="sev" style="background:#F59E0B"></span>Chai patti — sirf 2 bachi</span><span class="dots"></span><span class="v">Order?</span></div>
+            <div class="dash"></div>
+            <div style="text-align:center; font-size:12px; color:#7A8A81; letter-spacing:1px;">· SHUKRIYA · KAL PHIR MILENGE ·</div>
+          </div>
+          <div class="billbar">+ Naya Bill</div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span class="ic">⌂</span>Home</div>
+          <div class="tab"><span class="ic">▦</span>Products</div>
+          <div class="tab sale"><div class="fab">+</div>Sale</div>
+          <div class="tab"><span class="ic">▤</span>Khata</div>
+          <div class="tab"><span class="ic">↺</span>History</div>
+        </div>
+      </div></div>
+      <h2>1 · The Receipt — "Parchi ki duniya"</h2>
+      <p class="tag">Poora Home ek zinda parchi (receipt) hai — koi aur POS aisa nahi lagta</p>
+      <div class="notes">
+        <p><b>Memorable kyun:</b> identity system hi yaadgar hai — zigzag kinare, dashed lines, dotted leader rows, aur goal ki sunehri <b>stamp</b>. Parchi khud ek receipt hai, to Home usi ki body hai. Screenshot dekh kar log app pehchanenge.</p>
+        <p><b>Premium kyun:</b> ek hi material (paper), ek hi shadow, number 44px tabular — baaki sab khamosh. Gold sirf goal stamp par, kahin aur nahi.</p>
+        <p><b>Research applied:</b> receipt motif = ownable identity (Duolingo ki shape language wali soch) · stamp sirf achievement par · line-items = aglay ghantay ke faislay hi (Square rule).</p>
+        <p><b>Trade-off:</b> sab se alag, is liye sab se zyada custom kaam — aur kuch logon ko pehli nazar mein zyada "playful" lag sakta hai.</p>
+      </div>
+    </div>
+
+    <!-- ======= CONCEPT 2 : CALM RING ======= -->
+    <div class="concept">
+      <div class="phone"><div class="screen"><div class="notch"></div>
+        <div class="body">
+          <div class="greet">
+            <svg width="40" height="45" viewBox="0 0 340 390"><g><rect x="70" y="90" width="200" height="240" rx="26" fill="#fff" stroke="#D8D2BE" stroke-width="7"/><path d="M70 96 a20 20 0 0 1 33-14 a20 20 0 0 1 33-8 a20 20 0 0 1 34-4 a20 20 0 0 1 34 4 a20 20 0 0 1 33 8 a20 20 0 0 1 33 14 z" fill="#059669"/><circle cx="132" cy="180" r="14" fill="#14201B"/><circle cx="208" cy="180" r="14" fill="#14201B"/><path d="M142 222 q28 24 56 0" fill="none" stroke="#14201B" stroke-width="10" stroke-linecap="round"/><text x="170" y="295" text-anchor="middle" font-size="40" font-weight="800" fill="#059669" font-family="Arial">Rs.</text></g></svg>
+            <div class="who"><div class="hi">Assalam-o-Alaikum, Ahmed Bhai</div><div class="date">Jumma, 3 December · Khan General Store</div></div>
+          </div>
+
+          <div class="herozone">
+            <div class="heronum">
+              <div class="lbl">Aaj ki sale</div>
+              <div class="amt"><span class="rs">Rs</span> 7,710</div>
+              <div class="sub2">23 bills · munafa Rs. 800</div>
+              <div class="bohani">✓ Pehli bohani 8:12 AM — din shuru</div>
+            </div>
+            <div class="ringbox">
+              <div class="goalring"><i><span class="p">64%</span><span class="g">GOAL</span></i></div>
+              <div class="ringcap">Rs. 12,000 roz ka</div>
+            </div>
+          </div>
+
+          <div class="spark">
+            <div class="row"><span class="t">Aaj vs kal</span><span class="delta">▲ 12%</span></div>
+            <svg width="100%" height="64" viewBox="0 0 300 64" preserveAspectRatio="none" style="margin-top:8px">
+              <path d="M0 46 C30 44, 45 38, 70 39 S115 30, 140 31 S195 20, 220 21 S275 10, 300 8" fill="none" stroke="#C9C2A8" stroke-width="2" stroke-dasharray="5 5"/>
+              <path d="M0 50 C30 48, 45 40, 70 38 S115 26, 140 24 S195 14, 220 12 S275 5, 300 3" fill="none" stroke="#059669" stroke-width="2.6"/>
+              <circle cx="300" cy="3" r="4" fill="#059669"/>
+            </svg>
+            <div class="row" style="font-size:10.5px; color:#7A8A81;"><span>— aaj</span><span>- - kal</span></div>
+          </div>
+
+          <div class="listcard">
+            <div class="lrow"><span class="sev" style="background:#059669"></span><div class="grow"><div class="t">Khata</div><div class="s">9 gaahak · Bilal 26 din — narmi se reminder</div></div><div class="a">Rs. 6,120</div><span class="chev">›</span></div>
+            <div class="lrow"><span class="sev" style="background:#F59E0B"></span><div class="grow"><div class="t">Stock alert</div><div class="s">Chai patti sirf 2 bachi</div></div><div class="a" style="color:#B45309">2 left</div><span class="chev">›</span></div>
+            <div class="lrow"><span class="sev" style="background:#B9C2B4"></span><div class="grow"><div class="t">Aakhri bill</div><div class="s">Cash · 2 minute pehle</div></div><div class="a">Rs. 1,770</div><span class="chev">›</span></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><span class="ic">⌂</span>Home</div>
+          <div class="tab"><span class="ic">▦</span>Products</div>
+          <div class="tab sale"><div class="fab">+</div>Sale</div>
+          <div class="tab"><span class="ic">▤</span>Khata</div>
+          <div class="tab"><span class="ic">↺</span>History</div>
+        </div>
+      </div></div>
+      <h2>2 · Calm Ring — "Revolut wali khamoshi"</h2>
+      <p class="tag">Koi hero card nahi — number khuli hawa mein, goal ring saath, baaki sab ek shaant list</p>
+      <div class="notes">
+        <p><b>Premium kyun:</b> premium aksar "kam" hota hai — zero heavy shadows, depth sirf surface ke farq se, hawa (whitespace) hi luxury hai. Ye Revolut/Linear wali discipline hai.</p>
+        <p><b>Memorable kyun:</b> gold goal ring roz bharta hai — band karna ek chhoti jeet. Aur sparkline roz apni kahani bolti hai: aaj kal se aage hai ya peeche.</p>
+        <p><b>Research applied:</b> Shopify ka pattern (number + delta + aaj-vs-kal graph) · Apple Rings ka forgiving goal · ek chart se zyada nahi · jo faisla na badlay wo Home par nahi.</p>
+        <p><b>Trade-off:</b> sab se "safe" premium — pehli nazar mein wow kam, lekin 50 dafa roz dekhne par yahi sukoon jeet-ta hai.</p>
+      </div>
+    </div>
+
+  </div>
+  <p class="foot">Dono mein motion ke usool ek hain: number count-up pichli value se (~400ms), ring sweep sirf khulne par, press par halka sa 0.97 dabna, bill save par ek success haptic — aur dukaan mein sound default band.<br/>1 ya 2 bolein — phir usi ko pehle detail design, phir app mein banaunga.</p>
+</div>
+</body>
+</html>
