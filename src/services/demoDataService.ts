@@ -455,11 +455,13 @@ export const SAMPLE_SHOP_SETTINGS: Partial<ShopSettings> = {
 };
 
 /**
- * Generates an authentic sequence of sales spanning the last 6 previous days.
+ * Generates an authentic sequence of sales spanning today + the last 6 previous days.
  * Ensures:
- * 1. TODAY'S SALES = 0 (Today's card on home shows Rs. 0 and 0 bills, fresh for a new day).
+ * 1. TODAY'S SALES ≈ Rs. 14,340 across 6 bills spread over today's hours so far —
+ *    the Calm Ring Home number, goal ring (Rs. 12,000 goal → full) and the
+ *    Aaj-vs-Kal graph all show live data. Yesterday totals Rs. 13,710 (delta ≈ +5%).
  * 2. 7-Day sales trend chart has 6 strong historical bars with clear weekday peaks and distributions.
- * 3. Business Report shows substantial lifetime earnings (~Rs. 89,800), profit (~Rs. 12,200), and 25 bills.
+ * 3. Business Report shows substantial lifetime earnings (~Rs. 104,000) and 31 bills.
  * 4. Customers' Khata balances are preserved cleanly (3 unsettled, 3 settled).
  */
 export function generateDemoSalesInputs(products: Product[]): CompleteSaleInput[] {
@@ -476,14 +478,88 @@ export function generateDemoSalesInputs(products: Product[]): CompleteSaleInput[
   const pSurf = products.find((p) => p.id === 'prod_surf_excel') || products[10];
   const pGhee = products.find((p) => p.id === 'prod_dalda_ghee') || products[11];
   const pRice = products.find((p) => p.id === 'prod_super_basmati') || products[15];
+  const pDettol = products.find((p) => p.id === 'prod_dettol_liquid') || products[14];
 
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const DAY = 86400000;
   const HOUR = 3600000;
 
+  // Today's bills are placed at fractions of the time elapsed since the shop
+  // opened (9:15 AM), so they always sit in the past and inside the Home
+  // graph's hour window, whatever time the demo is loaded.
+  const dayOpen = todayMidnight + HOUR * 9.25;
+  const elapsed = Math.max(HOUR * 0.75, now.getTime() - dayOpen);
+  const at = (f: number) => Math.round(dayOpen + elapsed * f);
+
   return [
-    // ── YESTERDAY (DAY 1 AGO - 6 Sales, Total ~Rs. 18,900) ──
+    // ── TODAY (6 Sales, Total Rs. 14,340 — fills the Rs. 12,000 goal ring) ──
+    {
+      items: [
+        { product: pOlpers, quantity: 3, unitPrice: pOlpers.price, total: pOlpers.price * 3 },
+        { product: pBread, quantity: 2, unitPrice: pBread.price, total: pBread.price * 2 },
+      ],
+      paymentMethod: 'cash',
+      tenderedCash: 1500,
+      customerName: 'Walk-in Customer',
+      createdAt: at(0.02), // bohani — just after opening
+    },
+    {
+      items: [
+        { product: pTea, quantity: 1, unitPrice: pTea.price, total: pTea.price },
+        { product: pShan, quantity: 2, unitPrice: pShan.price, total: pShan.price * 2 },
+      ],
+      paymentMethod: 'cash',
+      tenderedCash: 2000,
+      customerName: 'Zubair Ahmed',
+      customerPhone: '0301-4455667',
+      createdAt: at(0.22),
+    },
+    {
+      items: [
+        { product: pOil, quantity: 2, unitPrice: pOil.price, total: pOil.price * 2 },
+        { product: pRice, quantity: 1, unitPrice: pRice.price, total: pRice.price },
+      ],
+      paymentMethod: 'cash',
+      tenderedCash: 8000,
+      customerName: 'Haji Abdul Rehman',
+      createdAt: at(0.45), // the day's big basket — the graph's peak
+    },
+    {
+      items: [
+        { product: pSurf, quantity: 1, unitPrice: pSurf.price, total: pSurf.price },
+        { product: pDettol, quantity: 1, unitPrice: pDettol.price, total: pDettol.price },
+        { product: pLux, quantity: 2, unitPrice: pLux.price, total: pLux.price * 2 },
+      ],
+      paymentMethod: 'online',
+      customerName: 'Mrs. Farhan',
+      customerPhone: '0322-8899001',
+      createdAt: at(0.62),
+    },
+    {
+      items: [
+        { product: pGhee, quantity: 2, unitPrice: pGhee.price, total: pGhee.price * 2 },
+        { product: pKetchup, quantity: 1, unitPrice: pKetchup.price, total: pKetchup.price },
+      ],
+      paymentMethod: 'cash',
+      tenderedCash: 1500,
+      customerName: 'Rashid Minhas',
+      customerPhone: '0334-1122334',
+      createdAt: at(0.8),
+    },
+    {
+      items: [
+        { product: pPepsi, quantity: 2, unitPrice: pPepsi.price, total: pPepsi.price * 2 },
+        { product: pLays, quantity: 3, unitPrice: pLays.price, total: pLays.price * 3 },
+        { product: pRooh, quantity: 1, unitPrice: pRooh.price, total: pRooh.price },
+      ],
+      paymentMethod: 'cash',
+      tenderedCash: 1100,
+      customerName: 'Adnan Ali',
+      createdAt: at(0.96), // most recent — the "Last bill" row
+    },
+
+    // ── YESTERDAY (DAY 1 AGO - 6 Sales, Total Rs. 13,710) ──
     {
       items: [
         { product: pOlpers, quantity: 2, unitPrice: pOlpers.price, total: pOlpers.price * 2 },

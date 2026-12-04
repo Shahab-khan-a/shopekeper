@@ -1153,7 +1153,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // 3. Complete 20 sales spanning today and last 6 days
+      // 3. Complete 26 sales spanning today and last 6 days
       const demoSales = generateDemoSalesInputs(SAMPLE_PRODUCTS);
       for (const s of demoSales) {
         await SaleRepository.completeSaleTransaction(s);
