@@ -489,7 +489,8 @@ export function generateDemoSalesInputs(products: Product[]): CompleteSaleInput[
   // opened (9:15 AM), so they always sit in the past and inside the Home
   // graph's hour window, whatever time the demo is loaded.
   const dayOpen = todayMidnight + HOUR * 9.25;
-  const elapsed = Math.max(HOUR * 0.75, now.getTime() - dayOpen);
+  const cappedNow = Math.min(now.getTime(), todayMidnight + HOUR * 21.75);
+  const elapsed = Math.max(HOUR * 0.75, cappedNow - dayOpen);
   const at = (f: number) => Math.round(dayOpen + elapsed * f);
 
   return [

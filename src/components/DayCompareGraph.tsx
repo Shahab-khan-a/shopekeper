@@ -99,20 +99,28 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
     const startYesterday = new Date(startToday.getTime() - 86400000);
     const endToday = startToday.getTime() + 86400000;
 
+    let fullToday = 0;
+    let fullYesterday = 0;
     for (const s of sales) {
       if (s.status === 'refunded' || s.status === 'cancelled') continue;
       const t = new Date(s.date).getTime();
       if (Number.isNaN(t)) continue;
       const amount = s.grandTotal ?? s.total ?? 0;
+      const isToday = t >= startToday.getTime() && t < endToday;
+      const isYesterday = t >= startYesterday.getTime() && t < startToday.getTime();
+      // Full-day totals (any hour) drive the delta chip — the buckets below
+      // only cover the shop's opening window.
+      if (isToday) fullToday += amount;
+      else if (isYesterday) fullYesterday += amount;
       const hour = new Date(t).getHours();
       const idx = hours.indexOf(hour);
       if (idx === -1) continue;
-      if (t >= startToday.getTime() && t < endToday) today[idx] += amount;
-      else if (t >= startYesterday.getTime() && t < startToday.getTime()) yesterday[idx] += amount;
+      if (isToday) today[idx] += amount;
+      else if (isYesterday) yesterday[idx] += amount;
     }
 
-    const todayTotal = today.reduce((a, b) => a + b, 0);
-    const yesterdayTotal = yesterday.reduce((a, b) => a + b, 0);
+    const todayTotal = fullToday;
+    const yesterdayTotal = fullYesterday;
     const max = Math.max(1, ...today, ...yesterday);
     return { hours, today, yesterday, todayTotal, yesterdayTotal, max };
   }, [sales, businessHours]);
