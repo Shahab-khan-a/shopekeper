@@ -1,13 +1,24 @@
-import React, { useMemo, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Sale } from '@/types';
 
 /**
  * DayCompareGraph — the Calm Ring home graph (custom-built, premium finish).
- * Aaj (today, solid emerald) vs Kal (yesterday, dashed warm grey), one smooth
- * line per day over the shop's opening hours, hourly points. Pressing a point
- * opens a small popup next to it with that hour's exact Aaj / Kal sales.
+ * Three instant views behind one segmented toggle:
+ *   Daily   — Aaj vs Kal, hourly over the shop's opening window
+ *   Weekly  — Is hafta (last 7 days) vs Pichla hafta, per weekday
+ *   Monthly — Is mahina (month-to-date) vs Pichla mahina, per day
+ * Switching morphs the lines into their new shape (~280ms, interruptible) —
+ * all data is already on the phone, so there is never any loading.
+ * Pressing a point opens a small popup next to it with exact values.
  */
 
 interface DayCompareGraphProps {
@@ -17,9 +28,14 @@ interface DayCompareGraphProps {
   darkMode: boolean;
 }
 
+type Mode = 'daily' | 'weekly' | 'monthly';
+const MODES: Mode[] = ['daily', 'weekly', 'monthly'];
+
 const PLOT_H = 118;
 const LABEL_H = 18;
-const POPUP_W = 138;
+const POPUP_W = 142;
+const SAMPLES = 48;
+const DAY = 86400000;
 
 const fmtRs = (n: number) => `Rs. ${Math.round(n).toLocaleString('en-US')}`;
 
@@ -41,11 +57,139 @@ function parseWindow(businessHours?: string): { open: number; close: number } {
       };
       const open = to24(matches[0]);
       let close = to24(matches[1]);
-      if (close <= open) close += 24; // overnight shop
+      if (close <= open) close += 24;
       return { open, close };
     }
   }
   return { open: 8, close: 22 };
+}
+
+interface Bucket {
+  title: string;
+  short: string;
+  cur: number;
+  prev: number;
+}
+interface ModeData {
+  buckets: Bucket[];
+  curName: string;
+  prevName: string;
+  curTotal: number;
+  prevTotal: number;
+  labelEvery: number;
+}
+
+function buildModes(sales: Sale[], businessHours: string | undefined, isUrdu: boolean): Record<Mode, ModeData> {
+  const locale = isUrdu ? 'ur-PK' : 'en-US';
+  const valid = sales.filter((s) => s.status !== 'refunded' && s.status !== 'cancelled');
+  const amountOf = (s: Sale) => s.grandTotal ?? s.total ?? 0;
+
+  const startToday = new Date();
+  startToday.setHours(0, 0, 0, 0);
+  const t0 = startToday.getTime();
+
+  const sumDay = (dayStart: number) => {
+    let sum = 0;
+    for (const s of valid) {
+      const t = new Date(s.date).getTime();
+      if (t >= dayStart && t < dayStart + DAY) sum += amountOf(s);
+    }
+    return sum;
+  };
+
+  // ── Daily: hourly over the shop window, full-day totals for the chip ──
+  const { open, close } = parseWindow(businessHours);
+  const span = Math.max(4, Math.min(16, close - open));
+  const dailyBuckets: Bucket[] = [];
+  for (let i = 0; i < span; i++) {
+    const h = (open + i) % 24;
+    let cur = 0;
+    let prev = 0;
+    for (const s of valid) {
+      const d = new Date(s.date);
+      const t = d.getTime();
+      if (Number.isNaN(t) || d.getHours() !== h) continue;
+      if (t >= t0 && t < t0 + DAY) cur += amountOf(s);
+      else if (t >= t0 - DAY && t < t0) prev += amountOf(s);
+    }
+    dailyBuckets.push({
+      title: `${fmtHour(h)} – ${fmtHour((h + 1) % 24)}`,
+      short: fmtHour(h).replace(' ', ''),
+      cur,
+      prev,
+    });
+  }
+  const dCurTotal = sumDay(t0);
+  const dPrevTotal = sumDay(t0 - DAY);
+
+  // ── Weekly: last 7 days vs the 7 before, oldest → today ──
+  const weeklyBuckets: Bucket[] = [];
+  let wCur = 0;
+  let wPrev = 0;
+  for (let back = 6; back >= 0; back--) {
+    const dayStart = t0 - back * DAY;
+    const cur = sumDay(dayStart);
+    const prev = sumDay(dayStart - 7 * DAY);
+    wCur += cur;
+    wPrev += prev;
+    const d = new Date(dayStart);
+    weeklyBuckets.push({
+      title: d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' }),
+      short: d.toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3),
+      cur,
+      prev,
+    });
+  }
+
+  // ── Monthly: month-to-date vs same days last month ──
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const todayDate = now.getDate();
+  const monthlyBuckets: Bucket[] = [];
+  let mCur = 0;
+  let mPrev = 0;
+  for (let dnum = 1; dnum <= todayDate; dnum++) {
+    const cur = sumDay(new Date(y, m, dnum).getTime());
+    const prevDate = new Date(y, m - 1, dnum);
+    const prevValid = prevDate.getDate() === dnum; // e.g. no Feb 31
+    const prev = prevValid ? sumDay(prevDate.getTime()) : 0;
+    mCur += cur;
+    mPrev += prev;
+    monthlyBuckets.push({
+      title: new Date(y, m, dnum).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
+      short: `${dnum}`,
+      cur,
+      prev,
+    });
+  }
+
+  return {
+    daily: {
+      buckets: dailyBuckets,
+      curName: isUrdu ? 'آج' : 'Aaj',
+      prevName: isUrdu ? 'کل' : 'Kal',
+      curTotal: dCurTotal,
+      prevTotal: dPrevTotal,
+      labelEvery: 3,
+    },
+    weekly: {
+      buckets: weeklyBuckets,
+      curName: isUrdu ? 'اس ہفتہ' : 'Is hafta',
+      prevName: isUrdu ? 'پچھلا ہفتہ' : 'Pichla hafta',
+      curTotal: wCur,
+      prevTotal: wPrev,
+      labelEvery: 1,
+    },
+    monthly: {
+      buckets: monthlyBuckets,
+      curName: isUrdu ? 'اس مہینہ' : 'Is mahina',
+      prevName: isUrdu ? 'پچھلا مہینہ' : 'Pichla mahina',
+      curTotal: mCur,
+      prevTotal: mPrev,
+      labelEvery: 5,
+    },
+  };
 }
 
 interface Pt {
@@ -70,6 +214,22 @@ function smoothPath(pts: Pt[]): string {
   return d;
 }
 
+/** Resample a bucket series to SAMPLES points (linear) for smooth morphing. */
+function resample(vals: number[]): number[] {
+  if (vals.length === 0) return new Array(SAMPLES).fill(0);
+  if (vals.length === 1) return new Array(SAMPLES).fill(vals[0]);
+  const out: number[] = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    const pos = (i / (SAMPLES - 1)) * (vals.length - 1);
+    const lo = Math.floor(pos);
+    const hi = Math.min(vals.length - 1, lo + 1);
+    out.push(vals[lo] + (vals[hi] - vals[lo]) * (pos - lo));
+  }
+  return out;
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
 export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   sales,
   businessHours,
@@ -77,101 +237,169 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   darkMode,
 }) => {
   const [width, setWidth] = useState(0);
+  const [mode, setMode] = useState<Mode>('daily');
   const [selected, setSelected] = useState<number | null>(null);
+  const [segW, setSegW] = useState(0);
 
   const ink = darkMode ? '#F8FAFC' : '#14201B';
   const muted = darkMode ? '#94A3B8' : '#7A8A81';
   const emerald = darkMode ? '#34D399' : '#059669';
   const yLine = darkMode ? '#64748B' : '#C9C2A8';
   const popupBg = darkMode ? '#1E293B' : '#14201B';
+  const segBg = darkMode ? '#1E293B' : '#EFECE1';
 
-  const data = useMemo(() => {
-    const { open, close } = parseWindow(businessHours);
-    const span = Math.max(4, Math.min(16, close - open));
-    const hours: number[] = [];
-    for (let i = 0; i < span; i++) hours.push((open + i) % 24);
+  const modes = useMemo(() => buildModes(sales, businessHours, isUrdu), [sales, businessHours, isUrdu]);
+  const data = modes[mode];
 
-    const today = new Array(span).fill(0) as number[];
-    const yesterday = new Array(span).fill(0) as number[];
+  const targetMax = Math.max(1, ...data.buckets.map((b) => Math.max(b.cur, b.prev)));
+  const targetCur = useMemo(() => resample(data.buckets.map((b) => b.cur)), [data]);
+  const targetPrev = useMemo(() => resample(data.buckets.map((b) => b.prev)), [data]);
 
-    const startToday = new Date();
-    startToday.setHours(0, 0, 0, 0);
-    const startYesterday = new Date(startToday.getTime() - 86400000);
-    const endToday = startToday.getTime() + 86400000;
+  // ── Line morph state (values in data space, plus the y-scale) ──
+  const [dispCur, setDispCur] = useState<number[]>(targetCur);
+  const [dispPrev, setDispPrev] = useState<number[]>(targetPrev);
+  const [dispMax, setDispMax] = useState<number>(targetMax);
+  const dispRef = useRef({ cur: targetCur, prev: targetPrev, max: targetMax });
+  const rafRef = useRef(0);
 
-    let fullToday = 0;
-    let fullYesterday = 0;
-    for (const s of sales) {
-      if (s.status === 'refunded' || s.status === 'cancelled') continue;
-      const t = new Date(s.date).getTime();
-      if (Number.isNaN(t)) continue;
-      const amount = s.grandTotal ?? s.total ?? 0;
-      const isToday = t >= startToday.getTime() && t < endToday;
-      const isYesterday = t >= startYesterday.getTime() && t < startToday.getTime();
-      // Full-day totals (any hour) drive the delta chip — the buckets below
-      // only cover the shop's opening window.
-      if (isToday) fullToday += amount;
-      else if (isYesterday) fullYesterday += amount;
-      const hour = new Date(t).getHours();
-      const idx = hours.indexOf(hour);
-      if (idx === -1) continue;
-      if (isToday) today[idx] += amount;
-      else if (isYesterday) yesterday[idx] += amount;
-    }
+  useEffect(() => {
+    const from = { cur: dispRef.current.cur, prev: dispRef.current.prev, max: dispRef.current.max };
+    const startT = Date.now();
+    const dur = 280;
+    cancelAnimationFrame(rafRef.current);
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - startT) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      const cur = from.cur.map((v, i) => lerp(v, targetCur[i], e));
+      const prev = from.prev.map((v, i) => lerp(v, targetPrev[i], e));
+      const max = lerp(from.max, targetMax, e);
+      dispRef.current = { cur, prev, max };
+      setDispCur(cur);
+      setDispPrev(prev);
+      setDispMax(max);
+      if (p < 1) rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [targetCur, targetPrev, targetMax]);
 
-    const todayTotal = fullToday;
-    const yesterdayTotal = fullYesterday;
-    const max = Math.max(1, ...today, ...yesterday);
-    return { hours, today, yesterday, todayTotal, yesterdayTotal, max };
-  }, [sales, businessHours]);
+  // ── Dots fade-in on mode switch ──
+  const dotAnim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    dotAnim.setValue(0);
+    Animated.timing(dotAnim, { toValue: 1, duration: 240, useNativeDriver: true }).start();
+    setSelected(null);
+  }, [mode, dotAnim]);
+
+  // ── Segmented toggle sliding pill ──
+  const slide = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(slide, {
+      toValue: MODES.indexOf(mode),
+      useNativeDriver: true,
+      stiffness: 340,
+      damping: 30,
+      mass: 0.7,
+    }).start();
+  }, [mode, slide]);
+  const pillX = slide.interpolate({ inputRange: [0, 1, 2], outputRange: [0, segW, segW * 2] });
 
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
     if (w !== width) setWidth(w);
   };
 
-  const deltaPct =
-    data.yesterdayTotal > 0
-      ? Math.round(((data.todayTotal - data.yesterdayTotal) / data.yesterdayTotal) * 100)
-      : null;
-
   const padX = 8;
   const topPad = 12;
   const plotH = PLOT_H - topPad - 8;
-  const pts = (vals: number[]): Pt[] => {
+  const toPts = (samples: number[]): Pt[] => {
     if (width <= 0) return [];
     const innerW = width - padX * 2;
-    return vals.map((v, i) => ({
-      x: padX + (innerW * i) / Math.max(1, vals.length - 1),
-      y: topPad + (1 - v / data.max) * plotH,
+    return samples.map((v, i) => ({
+      x: padX + (innerW * i) / (SAMPLES - 1),
+      y: topPad + (1 - v / dispMax) * plotH,
     }));
   };
-  const todayPts = pts(data.today);
-  const yestPts = pts(data.yesterday);
-  const todayPath = smoothPath(todayPts);
-  const yestPath = smoothPath(yestPts);
+  const bucketPt = (b: Bucket, i: number, which: 'cur' | 'prev'): Pt => {
+    const innerW = width - padX * 2;
+    const n = data.buckets.length;
+    return {
+      x: padX + (innerW * i) / Math.max(1, n - 1),
+      y: topPad + (1 - b[which] / targetMax) * plotH,
+    };
+  };
+
+  const curLinePts = toPts(dispCur);
+  const prevLinePts = toPts(dispPrev);
+  const curPath = smoothPath(curLinePts);
+  const prevPath = smoothPath(prevLinePts);
   const areaPath =
-    todayPts.length > 1
-      ? `${todayPath} L ${todayPts[todayPts.length - 1].x.toFixed(1)} ${PLOT_H - 2} L ${todayPts[0].x.toFixed(1)} ${PLOT_H - 2} Z`
+    curLinePts.length > 1
+      ? `${curPath} L ${curLinePts[curLinePts.length - 1].x.toFixed(1)} ${PLOT_H - 2} L ${curLinePts[0].x.toFixed(1)} ${PLOT_H - 2} Z`
       : '';
 
-  // Last hour that has a sale today — gets the "live" halo dot.
-  const lastActiveIdx = useMemo(() => {
-    for (let i = data.today.length - 1; i >= 0; i--) if (data.today[i] > 0) return i;
-    return -1;
-  }, [data.today]);
+  const deltaPct =
+    data.prevTotal > 0 ? Math.round(((data.curTotal - data.prevTotal) / data.prevTotal) * 100) : null;
 
-  const selPt = selected !== null && todayPts[selected] ? todayPts[selected] : null;
+  const lastActiveIdx = useMemo(() => {
+    for (let i = data.buckets.length - 1; i >= 0; i--) if (data.buckets[i].cur > 0) return i;
+    return -1;
+  }, [data]);
+
+  const selBucket = selected !== null ? data.buckets[selected] : null;
+  const selPt = selBucket && selected !== null ? bucketPt(selBucket, selected, 'cur') : null;
   const popupLeft = selPt ? Math.max(0, Math.min(width - POPUP_W, selPt.x - POPUP_W / 2)) : 0;
   const popupAbove = selPt ? selPt.y > 74 : true;
 
+  const modeLabel = (md: Mode) =>
+    md === 'daily'
+      ? isUrdu
+        ? 'روزانہ'
+        : 'Daily'
+      : md === 'weekly'
+        ? isUrdu
+          ? 'ہفتہ وار'
+          : 'Weekly'
+        : isUrdu
+          ? 'ماہانہ'
+          : 'Monthly';
+
   return (
     <View>
-      {/* Header: title + delta chip */}
+      {/* Toggle + delta chip */}
       <View style={styles.headerRow}>
-        <Text style={[styles.title, { color: muted }]}>
-          {isUrdu ? 'آج بمقابلہ کل' : 'AAJ VS KAL'}
-        </Text>
+        <View
+          style={[styles.seg, { backgroundColor: segBg }]}
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            if (w > 0) setSegW(Math.floor((w - 6) / 3));
+          }}
+        >
+          {segW > 0 && (
+            <Animated.View
+              style={[
+                styles.segPill,
+                { width: segW, backgroundColor: emerald, transform: [{ translateX: pillX }] },
+              ]}
+            />
+          )}
+          {MODES.map((md) => {
+            const active = md === mode;
+            return (
+              <Pressable key={md} style={styles.segBtn} onPress={() => setMode(md)}>
+                <Text
+                  style={[
+                    styles.segText,
+                    { color: active ? '#FFFFFF' : muted },
+                    active && styles.segTextActive,
+                  ]}
+                >
+                  {modeLabel(md)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         {deltaPct !== null ? (
           <View
             style={[
@@ -180,14 +408,24 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
             ]}
           >
             <Text style={[styles.chipText, { color: deltaPct >= 0 ? emerald : '#DC2626' }]}>
-              {deltaPct >= 0 ? '▲' : '▼'} {Math.abs(deltaPct)}% {isUrdu ? 'کل سے' : ''}
+              {deltaPct >= 0 ? '▲' : '▼'} {Math.abs(deltaPct)}%
             </Text>
           </View>
         ) : (
-          <Text style={[styles.noYest, { color: muted }]}>
-            {isUrdu ? 'کل کا ڈیٹا نہیں' : 'No sales yesterday'}
+          <Text style={[styles.noPrev, { color: muted }]}>
+            {isUrdu ? 'پچھلا ڈیٹا نہیں' : 'No earlier data'}
           </Text>
         )}
+      </View>
+
+      {/* Period totals line */}
+      <View style={styles.totalsRow}>
+        <Text style={[styles.totalsText, { color: ink }]}>
+          {data.curName}: <Text style={styles.totalsVal}>{fmtRs(data.curTotal)}</Text>
+        </Text>
+        <Text style={[styles.totalsText, { color: muted }]}>
+          {data.prevName}: {fmtRs(data.prevTotal)}
+        </Text>
       </View>
 
       {/* Plot */}
@@ -195,66 +433,79 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
         {width > 0 && (
           <Svg width={width} height={PLOT_H}>
             <Defs>
-              <LinearGradient id="todayFill" x1="0" y1="0" x2="0" y2="1">
+              <LinearGradient id="curFill" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={emerald} stopOpacity={darkMode ? 0.28 : 0.16} />
                 <Stop offset="1" stopColor={emerald} stopOpacity={0} />
               </LinearGradient>
             </Defs>
-            {areaPath ? <Path d={areaPath} fill="url(#todayFill)" /> : null}
-            {yestPath ? (
-              <Path d={yestPath} stroke={yLine} strokeWidth={2} strokeDasharray="5 5" fill="none" strokeLinecap="round" />
+            {areaPath ? <Path d={areaPath} fill="url(#curFill)" /> : null}
+            {prevPath ? (
+              <Path d={prevPath} stroke={yLine} strokeWidth={2} strokeDasharray="5 5" fill="none" strokeLinecap="round" />
             ) : null}
-            {todayPath ? (
-              <Path d={todayPath} stroke={emerald} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+            {curPath ? (
+              <Path d={curPath} stroke={emerald} strokeWidth={2.6} fill="none" strokeLinecap="round" />
             ) : null}
-
-            {yestPts.map((p, i) => (
-              <Circle key={`y${i}`} cx={p.x} cy={p.y} r={2.6} fill={darkMode ? '#0A0F1E' : '#FFFFFF'} stroke={yLine} strokeWidth={1.6} />
-            ))}
-            {todayPts.map((p, i) => (
-              <React.Fragment key={`t${i}`}>
-                {i === lastActiveIdx && selected !== i && (
-                  <Circle cx={p.x} cy={p.y} r={10} fill={emerald} opacity={0.18} />
-                )}
-                {selected === i && <Circle cx={p.x} cy={p.y} r={11} fill={emerald} opacity={0.2} />}
-                <Circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={selected === i ? 5.5 : 4}
-                  fill={darkMode ? '#0A0F1E' : '#FFFFFF'}
-                  stroke={emerald}
-                  strokeWidth={2.4}
-                />
-                {/* generous invisible hit target */}
-                <Circle cx={p.x} cy={p.y} r={16} fill="transparent" onPress={() => setSelected(selected === i ? null : i)} />
-              </React.Fragment>
-            ))}
           </Svg>
+        )}
+
+        {/* Dots + hit targets (final positions; fade in while lines morph) */}
+        {width > 0 && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: dotAnim }]} pointerEvents="box-none">
+            <Svg width={width} height={PLOT_H}>
+              {data.buckets.map((b, i) => {
+                const pp = bucketPt(b, i, 'prev');
+                return <Circle key={`p${i}`} cx={pp.x} cy={pp.y} r={2.6} fill={darkMode ? '#0A0F1E' : '#FFFFFF'} stroke={yLine} strokeWidth={1.6} />;
+              })}
+              {data.buckets.map((b, i) => {
+                const cp = bucketPt(b, i, 'cur');
+                return (
+                  <React.Fragment key={`c${i}`}>
+                    {i === lastActiveIdx && selected !== i && (
+                      <Circle cx={cp.x} cy={cp.y} r={10} fill={emerald} opacity={0.18} />
+                    )}
+                    {selected === i && <Circle cx={cp.x} cy={cp.y} r={11} fill={emerald} opacity={0.2} />}
+                    <Circle
+                      cx={cp.x}
+                      cy={cp.y}
+                      r={selected === i ? 5.5 : 4}
+                      fill={darkMode ? '#0A0F1E' : '#FFFFFF'}
+                      stroke={emerald}
+                      strokeWidth={2.4}
+                    />
+                    <Circle
+                      cx={cp.x}
+                      cy={cp.y}
+                      r={15}
+                      fill="transparent"
+                      onPress={() => setSelected(selected === i ? null : i)}
+                    />
+                  </React.Fragment>
+                );
+              })}
+            </Svg>
+          </Animated.View>
         )}
 
         {/* X labels */}
         {width > 0 &&
-          todayPts.map((p, i) =>
-            i % 3 === 0 || i === todayPts.length - 1 ? (
+          data.buckets.map((b, i) => {
+            if (i % data.labelEvery !== 0 && i !== data.buckets.length - 1) return null;
+            const p = bucketPt(b, i, 'cur');
+            return (
               <Text
                 key={`lbl${i}`}
-                style={[
-                  styles.xLabel,
-                  { color: muted, left: Math.max(0, Math.min(width - 34, p.x - 17)), top: PLOT_H + 2 },
-                ]}
+                style={[styles.xLabel, { color: muted, left: Math.max(0, Math.min(width - 34, p.x - 17)), top: PLOT_H + 2 }]}
               >
-                {fmtHour(data.hours[i]).replace(' ', '')}
+                {b.short}
               </Text>
-            ) : null
-          )}
+            );
+          })}
 
-        {/* Tap-away layer (only while a popup is open) */}
-        {selected !== null && (
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />
-        )}
+        {/* Tap-away layer */}
+        {selected !== null && <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />}
 
         {/* Point popup */}
-        {selPt && selected !== null && (
+        {selPt && selBucket && (
           <View
             pointerEvents="none"
             style={[
@@ -263,24 +514,20 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
                 backgroundColor: popupBg,
                 width: POPUP_W,
                 left: popupLeft,
-                ...(popupAbove
-                  ? { bottom: PLOT_H + LABEL_H - selPt.y + 12 }
-                  : { top: selPt.y + 14 }),
+                ...(popupAbove ? { bottom: PLOT_H + LABEL_H - selPt.y + 12 } : { top: selPt.y + 14 }),
               },
             ]}
           >
-            <Text style={styles.popupHour}>
-              {fmtHour(data.hours[selected])} – {fmtHour((data.hours[selected] + 1) % 24)}
-            </Text>
+            <Text style={styles.popupTitle}>{selBucket.title}</Text>
             <View style={styles.popupRow}>
               <View style={[styles.dot, { backgroundColor: emerald }]} />
-              <Text style={styles.popupLbl}>{isUrdu ? 'آج' : 'Aaj'}</Text>
-              <Text style={styles.popupVal}>{fmtRs(data.today[selected])}</Text>
+              <Text style={styles.popupLbl}>{data.curName}</Text>
+              <Text style={styles.popupVal}>{fmtRs(selBucket.cur)}</Text>
             </View>
             <View style={styles.popupRow}>
               <View style={[styles.dot, { backgroundColor: yLine }]} />
-              <Text style={styles.popupLbl}>{isUrdu ? 'کل' : 'Kal'}</Text>
-              <Text style={[styles.popupVal, { opacity: 0.75 }]}>{fmtRs(data.yesterday[selected])}</Text>
+              <Text style={styles.popupLbl}>{data.prevName}</Text>
+              <Text style={[styles.popupVal, { opacity: 0.75 }]}>{fmtRs(selBucket.prev)}</Text>
             </View>
             <View
               style={[
@@ -300,11 +547,11 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendLine, { backgroundColor: emerald }]} />
-          <Text style={[styles.legendText, { color: muted }]}>{isUrdu ? 'آج' : 'Aaj'}</Text>
+          <Text style={[styles.legendText, { color: muted }]}>{data.curName}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendLine, { backgroundColor: yLine }]} />
-          <Text style={[styles.legendText, { color: muted }]}>{isUrdu ? 'کل' : 'Kal'}</Text>
+          <Text style={[styles.legendText, { color: muted }]}>{data.prevName}</Text>
         </View>
         <Text style={[styles.legendText, { color: muted, marginLeft: 'auto' }]}>
           {isUrdu ? 'نقطہ دبائیں — تفصیل' : 'Tap a point for details'}
@@ -315,16 +562,35 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
 };
 
 const styles = StyleSheet.create({
-  headerRow: {
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  seg: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    borderRadius: 999,
+    padding: 3,
+    position: 'relative',
   },
-  title: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  chipText: { fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  noYest: { fontSize: 11, fontWeight: '600' },
+  segPill: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    bottom: 3,
+    borderRadius: 999,
+    shadowColor: '#059669',
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  segBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, zIndex: 1 },
+  segText: { fontSize: 12, fontWeight: '700' },
+  segTextActive: { fontWeight: '800' },
+  chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  chipText: { fontSize: 11.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  noPrev: { fontSize: 11, fontWeight: '600' },
+  totalsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
+  totalsText: { fontSize: 12, fontWeight: '600' },
+  totalsVal: { fontWeight: '800', fontVariant: ['tabular-nums'] },
   xLabel: {
     position: 'absolute',
     width: 34,
@@ -345,24 +611,19 @@ const styles = StyleSheet.create({
     elevation: 8,
     zIndex: 10,
   },
-  popupHour: {
+  popupTitle: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.4,
+    letterSpacing: 0.3,
     marginBottom: 5,
     fontVariant: ['tabular-nums'],
   },
   popupRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 1.5 },
   dot: { width: 7, height: 7, borderRadius: 4, marginRight: 6 },
-  popupLbl: { color: '#FFFFFF', opacity: 0.7, fontSize: 11.5, fontWeight: '600', width: 26 },
+  popupLbl: { color: '#FFFFFF', opacity: 0.7, fontSize: 11.5, fontWeight: '600', flex: 1 },
   popupVal: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  caret: {
-    position: 'absolute',
-    width: 10,
-    height: 10,
-    transform: [{ rotate: '45deg' }],
-  },
+  caret: { position: 'absolute', width: 10, height: 10, transform: [{ rotate: '45deg' }] },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendLine: { width: 16, height: 2.6, borderRadius: 2 },
