@@ -15,6 +15,7 @@ The queue is still behind them. Target: udhaar decided and written in **≤ 4 ta
 
 - Charge sheet → **Udhaar** (the gold button / the Udhaar segment) opens the Udhaar sheet.
 - Udhaar is chosen at Charge time only (v1). A completed cash sale is never converted afterwards.
+- **V2 revision (user, 2026-12-04):** the Charge screen itself is now ONE typed amount input ("Customer ne diye") with a live result zone, replacing the 4 tender buttons. If the typed amount is LESS than the total, an amber panel appears — "Rs. X KAM HAI" + "Baqi Rs. X — Udhaar Mein Likhein" — tapping it opens this sheet with the split PRE-FILLED (cash = typed amount, udhaar = shortfall); only the customer still needs selecting. Small chips (Exact / 500 / 1,000 / 2,000 / 5,000) fill the input only — they never complete the bill. Full udhaar still enters via the gold Udhaar door (or an empty/zero input).
 
 ## The sheet (3 blocks, one screen, no steps)
 
