@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khata Screen — HTML Design Mockups</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #EFEAE0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #12211B; padding: 28px 18px 48px; }
+  h1 { font-size: 26px; font-weight: 800; text-align: center; }
+  .sub { text-align: center; color: #5B6B62; font-size: 14px; margin: 6px auto 4px; max-width: 740px; line-height: 1.55; }
+  .rule { text-align: center; color: #065F46; font-weight: 700; font-size: 13.5px; margin-bottom: 26px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 34px 26px; justify-content: center; max-width: 1180px; margin: 0 auto; }
+  .cell { width: 300px; }
+  .cap { margin-top: 12px; text-align: center; }
+  .cap b { font-size: 15.5px; }
+  .cap span { display: block; color: #5B6B62; font-size: 12.5px; margin-top: 3px; line-height: 1.45; }
+  .rec { display: inline-block; background: #065F46; color: #fff; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; margin-left: 6px; letter-spacing: .4px; }
+  .phone { width: 300px; height: 600px; background: #FFFBF4; border: 3px solid #1C2B24; border-radius: 34px; overflow: hidden; position: relative; box-shadow: 0 14px 30px rgba(18,33,27,.18); display: flex; flex-direction: column; }
+  .notch { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 86px; height: 17px; background: #1C2B24; border-radius: 999px; z-index: 5; }
+  .scr { flex: 1; display: flex; flex-direction: column; padding: 32px 15px 14px; overflow: hidden; }
+  .hdr { display: flex; align-items: center; gap: 9px; }
+  .hdr b { font-size: 19px; }
+  .hdr small { display: block; color: #5B6B62; font-size: 11.5px; }
+  .hero { background: linear-gradient(135deg, #065F46, #059669); color: #fff; border-radius: 18px; padding: 15px 16px; margin-top: 13px; }
+  .hero .lab { font-size: 10.5px; font-weight: 700; letter-spacing: 2px; opacity: .8; }
+  .hero .val { font-size: 33px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .hero .sub2 { font-size: 12px; opacity: .85; margin-top: 2px; }
+  .search { background: #fff; border: 1px solid #E7E3D3; border-radius: 12px; color: #8A968E; font-size: 13px; padding: 10px 12px; margin-top: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #EFEAD9; border-radius: 14px; padding: 11px 12px; margin-top: 9px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: #ECFDF5; color: #065F46; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .row b { font-size: 14px; display: block; }
+  .row small { color: #8A968E; font-size: 11.5px; }
+  .amt { margin-left: auto; text-align: right; }
+  .amt b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .days { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-top: 3px; background: #F1EFE6; color: #5B6B62; }
+  .days.hot { background: #FEF2F2; color: #B91C1C; }
+  .sect { display: flex; justify-content: space-between; align-items: baseline; margin-top: 15px; }
+  .sect b { font-size: 13px; }
+  .sect span { font-size: 12px; color: #5B6B62; font-variant-numeric: tabular-nums; }
+  .sect.hot b { color: #B91C1C; }
+  .wa { background: #25D366; color: #fff; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 7px 11px; flex: none; }
+  .ask { background: #FFFBEB; border: 1px solid #F2D57E; border-radius: 16px; padding: 12px 13px; margin-top: 13px; }
+  .ask h3 { font-size: 14.5px; color: #92400E; }
+  .ask .row { background: #fff; }
+  .ledger { background: #FFFDF6; border: 1px solid #E7E3D3; border-radius: 6px; margin-top: 13px; padding: 6px 0 2px; background-image: repeating-linear-gradient(#fffdf6, #fffdf6 43px, #EDE8D6 44px); position: relative; }
+  .ledger:before { content: ''; position: absolute; top: 0; bottom: 0; left: 44px; width: 1.5px; background: #F3B4B4; }
+  .lrow { display: flex; align-items: center; height: 44px; padding: 0 12px 0 56px; position: relative; }
+  .lrow .nm { font-size: 13.5px; font-weight: 600; }
+  .lrow .nm small { display: block; font-weight: 400; color: #8A968E; font-size: 10.5px; line-height: 1.1; }
+  .lrow .am { margin-left: auto; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .lrow .am.red { color: #B91C1C; }
+  .foot-note { max-width: 760px; margin: 34px auto 0; background: #fff; border: 1px solid #E7E3D3; border-radius: 14px; padding: 14px 18px; font-size: 13.5px; line-height: 1.6; color: #374151; }
+  .foot-note b { color: #065F46; }
+</style>
+</head>
+<body>
+<h1>Khata Screen — Design Mockups</h1>
+<p class="sub">Wohi demo data har design mein: <b>lena hai Rs. 18,450 · 7 customers</b>. Sab se purana udhaar: Haji Abdul Rehman, 40 din, Rs. 2,300.</p>
+<p class="rule">Charge screen aakhir ke liye rakha hai — pehle Khata.</p>
+
+<div class="grid">
+
+  <!-- 1 · CALM LIST -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr">
+        <svg width="34" height="40" viewBox="0 0 340 390"><rect x="60" y="70" width="220" height="270" rx="26" fill="#FFFFFF" stroke="#D8D2BE" stroke-width="7"/><path d="M60 96 a36 30 0 0 1 36-30 a36 30 0 0 1 36 30 a36 30 0 0 1 36-30 a36 30 0 0 1 36 30 a36 30 0 0 1 36-30 a36 30 0 0 1 40 30 z" fill="#059669"/><circle cx="135" cy="185" r="13" fill="#12211B"/><circle cx="205" cy="185" r="13" fill="#12211B"/><path d="M140 235 q30 22 60 0" stroke="#12211B" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M85 340 l20-16 20 16 20-16 20 16 20-16 20 16 20-16 20 16 20-16 15 12" stroke="#D8D2BE" stroke-width="7" fill="none"/></svg>
+        <div><b>Khata</b><small>Udhaar ki kitab</small></div>
+      </div>
+      <div class="hero"><div class="lab">TOTAL LENA HAI</div><div class="val">Rs. 18,450</div><div class="sub2">7 customers · sab se purana 40 din</div></div>
+      <div class="search">⌕ &nbsp;Customer dhundein…</div>
+      <div class="row"><div class="avatar">HR</div><div><b>Haji Abdul Rehman</b><small>Aakhri bill · 40 din pehle</small></div><div class="amt"><b>Rs. 2,300</b><br><span class="days hot">40 din — zyada ho gaya</span></div></div>
+      <div class="row"><div class="avatar">BA</div><div><b>Bilal Ahmed</b><small>Aakhri bill · 26 din pehle</small></div><div class="amt"><b>Rs. 3,480</b><br><span class="days hot">26 din — zyada ho gaya</span></div></div>
+      <div class="row"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>Aakhri bill · 12 din pehle</small></div><div class="amt"><b>Rs. 6,120</b><br><span class="days">12 din</span></div></div>
+      <div class="row"><div class="avatar">RM</div><div><b>Rashid Mehmood</b><small>Aakhri bill · 8 din pehle</small></div><div class="amt"><b>Rs. 2,640</b><br><span class="days">8 din</span></div></div>
+      <div class="row"><div class="avatar">MA</div><div><b>Muhammad Ali</b><small>Aakhri bill · 5 din pehle</small></div><div class="amt"><b>Rs. 1,820</b><br><span class="days">5 din</span></div></div>
+    </div></div>
+    <div class="cap"><b>1 · Sukoon Wali List</b><span>Sab se purana sab se upar. Dinon wala chip batata hai kis ka waqt zyada ho gaya. Parchi sirf header mein salaam karta hai — qaraz wali satron par koi character nahi.</span></div>
+  </div>
+
+  <!-- 2 · AGING BUCKETS -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><div><b>Khata</b><small>Udhaar ki kitab</small></div></div>
+      <div class="hero"><div class="lab">TOTAL LENA HAI</div><div class="val">Rs. 18,450</div><div class="sub2">7 customers</div></div>
+      <div class="sect hot"><b>Zyada purana · 30+ din</b><span>Rs. 2,300</span></div>
+      <div class="row"><div class="avatar">HR</div><div><b>Haji Abdul Rehman</b><small>40 din</small></div><div class="amt"><b>Rs. 2,300</b></div></div>
+      <div class="sect hot"><b>15–30 din</b><span>Rs. 3,480</span></div>
+      <div class="row"><div class="avatar">BA</div><div><b>Bilal Ahmed</b><small>26 din</small></div><div class="amt"><b>Rs. 3,480</b></div></div>
+      <div class="sect"><b>8–14 din</b><span>Rs. 8,760</span></div>
+      <div class="row"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>12 din</small></div><div class="amt"><b>Rs. 6,120</b></div></div>
+      <div class="row"><div class="avatar">RM</div><div><b>Rashid Mehmood</b><small>8 din</small></div><div class="amt"><b>Rs. 2,640</b></div></div>
+      <div class="sect"><b>Is hafte · 7 din ke andar</b><span>Rs. 3,910</span></div>
+      <div class="row"><div class="avatar">MA</div><div><b>Muhammad Ali</b><small>5 din</small></div><div class="amt"><b>Rs. 1,820</b></div></div>
+    </div></div>
+    <div class="cap"><b>2 · Umar Ke Hisse</b><span>Udhaar ko umar ke hisaab se baanta gaya — har hisse ka apna total. Dukaandaar ek nazar mein dekhta hai kitna paisa purana ho raha hai. List lambi ho to ye sab se saaf rehta hai.</span></div>
+  </div>
+
+  <!-- 3 · AAJ WASOOL -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><div><b>Khata</b><small>Udhaar ki kitab</small></div></div>
+      <div class="hero"><div class="lab">TOTAL LENA HAI</div><div class="val">Rs. 18,450</div><div class="sub2">7 customers · sab se purana 40 din</div></div>
+      <div class="ask"><h3>Aaj kis se mangna hai?</h3>
+        <div class="row"><div class="avatar">HR</div><div><b>Haji Abdul Rehman</b><small>Rs. 2,300 · 40 din ho gaye</small></div><span class="wa">WhatsApp Yaad-Dehani</span></div>
+        <div class="row"><div class="avatar">BA</div><div><b>Bilal Ahmed</b><small>Rs. 3,480 · 26 din ho gaye</small></div><span class="wa">WhatsApp Yaad-Dehani</span></div>
+      </div>
+      <div class="sect"><b>Baaki customers</b><span>Rs. 12,670</span></div>
+      <div class="row"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>12 din</small></div><div class="amt"><b>Rs. 6,120</b></div></div>
+      <div class="row"><div class="avatar">RM</div><div><b>Rashid Mehmood</b><small>8 din</small></div><div class="amt"><b>Rs. 2,640</b></div></div>
+      <div class="row"><div class="avatar">MA</div><div><b>Muhammad Ali</b><small>5 din</small></div><div class="amt"><b>Rs. 1,820</b></div></div>
+      <div class="row"><div class="avatar">FB</div><div><b>Fatima Bibi</b><small>3 din</small></div><div class="amt"><b>Rs. 1,240</b></div></div>
+    </div></div>
+    <div class="cap"><b>3 · Aaj Wasool</b><span class="rec">MERI SIFARISH</span><span>Screen pehle woh batati hai jo aaj karna hai: sab se purane 2 qaraz, ek tap par WhatsApp yaad-dehani (pehle se likha hua paighaam). Baaki list neeche sukoon se.</span></div>
+  </div>
+
+  <!-- 4 · KHATA BOOK -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr" style="background:#F7F4EC">
+      <div class="hdr"><div><b>Khata Book</b><small>Jaise purani wali kitab</small></div></div>
+      <div style="text-align:center;margin-top:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:2px;color:#8A968E">TOTAL LENA HAI</div><div style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums">Rs. 18,450</div><div style="font-size:12px;color:#5B6B62">7 customers ke naam</div></div>
+      <div class="ledger">
+        <div class="lrow"><div class="nm">Haji Abdul Rehman<small>40 din</small></div><div class="am red">2,300</div></div>
+        <div class="lrow"><div class="nm">Bilal Ahmed<small>26 din</small></div><div class="am red">3,480</div></div>
+        <div class="lrow"><div class="nm">Ahmed Raza<small>12 din</small></div><div class="am">6,120</div></div>
+        <div class="lrow"><div class="nm">Rashid Mehmood<small>8 din</small></div><div class="am">2,640</div></div>
+        <div class="lrow"><div class="nm">Muhammad Ali<small>5 din</small></div><div class="am">1,820</div></div>
+        <div class="lrow"><div class="nm">Fatima Bibi<small>3 din</small></div><div class="am">1,240</div></div>
+        <div class="lrow"><div class="nm">Choudhry Usman<small>2 din</small></div><div class="am">850</div></div>
+        <div class="lrow"><div class="nm" style="color:#8A968E">— kitab khatam —</div></div>
+      </div>
+      <p style="text-align:center;color:#8A968E;font-size:11.5px;margin-top:10px">Lakeer wali kitab, laal margin — purane hisaab wali pehchan</p>
+    </div></div>
+    <div class="cap"><b>4 · Purani Kitab</b><span>Wohi lakeer-daar register jis par dukaandaar barson se likhta aaya hai — laal margin, purane qaraz laal rakam mein. Sab se zyada pehchan, sab se kam "app" wali feeling.</span></div>
+  </div>
+
+</div>
+
+<div class="foot-note"><b>Note:</b> Chaaron designs mein phone number kahin nahi dikhta (privacy), aur qaraz wali satron par Parchi nahi aata — research yehi kehti hai: qaraz ke lamhe mein character trust kam karta hai. Jo design pasand aaye us ka number bata dein, main Khata screen usi par bana doon ga. Us ke baad History + Day-End, phir Settings — aur Charge sab se aakhir mein.</div>
+</body>
+</html>
