@@ -16,6 +16,7 @@ import { SAMPLE_ACTIVE_CART, SAMPLE_HELD_CARTS } from '@/services/demoDataServic
 import { formatCompactPrice } from '@/utils/formatters';
 import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
+import { BillSavedSheet } from '@/components/BillSavedSheet';
 import { announceBoltaGalla } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { Ionicons } from '@expo/vector-icons';
@@ -101,6 +102,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     khata,
     sales,
     completeSale,
+    refundSale,
     settings,
     t,
     language,
@@ -1032,10 +1034,31 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       });
     }
 
+    // The Bill Saved sheet stays until the keeper dismisses it (no auto-hide).
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => {
+  };
+
+  const handleUndoLastSale = async () => {
+    if (!lastCompletedSale) return;
+    const res = await refundSale(lastCompletedSale.id, 'Undo — Bill Saved sheet');
+    if (res.success) {
       setShowSuccessToast(false);
-    }, wasBohani ? 14000 : 8000);
+      setLastCompletedSale(null);
+      showAlert({
+        type: 'success',
+        title: language === 'ur' ? 'بل واپس ہو گیا' : 'Bill Undone',
+        message:
+          language === 'ur'
+            ? 'بل واپس کر دیا گیا ہے — اسٹاک اور کھاتہ بحال ہو گیا۔'
+            : 'The bill was reversed — stock and khata are restored.',
+      });
+    } else {
+      showAlert({
+        type: 'error',
+        title: language === 'ur' ? 'خرابی' : 'Error',
+        message: res.error || 'Could not undo this bill',
+      });
+    }
   };
 
   const buildCounterCartItem = (
@@ -2664,121 +2687,16 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         </View>
       )}
 
-      {/* ── Micro-Friction Eraser (MF-04): Post-Sale Success & Instant WhatsApp Banner ── */}
-      {showSuccessToast && lastCompletedSale && (
-        <View
-          style={[
-            styles.postSaleToast,
-            !isWideScreen && { top: 112, bottom: undefined },
-            lastCompletedSale.isBohani
-              ? {
-                  backgroundColor: '#064E3B',
-                  borderColor: '#F59E0B',
-                  borderWidth: 2,
-                  paddingVertical: 12,
-                }
-              : { backgroundColor: '#064E3B', borderColor: '#10B981' },
-          ]}>
-          <View style={styles.postSaleToastLeft}>
-            <View
-              style={[
-                styles.postSaleCheckCircle,
-                lastCompletedSale.isBohani && { backgroundColor: '#F59E0B' },
-              ]}>
-              <Ionicons
-                name={lastCompletedSale.isBohani ? 'sparkles' : 'checkmark'}
-                size={16}
-                color={lastCompletedSale.isBohani ? '#064E3B' : '#FFFFFF'}
-              />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                style={[
-                  styles.postSaleToastTitle,
-                  lastCompletedSale.isBohani && { color: '#FDE68A', fontWeight: '800' },
-                ]}
-                numberOfLines={1}>
-                {lastCompletedSale.isBohani
-                  ? (language === 'ur' ? '🎉 مبارک ہو! پہلی بوہنی مکمل ہوئی' : '🎉 Pehli Bohani Mubarak!')
-                  : (language === 'ur' ? 'بل مکمل ہو گیا!' : 'Sale Completed!')}
-              </Text>
-              <Text style={styles.postSaleToastSub} numberOfLines={1}>
-                {lastCompletedSale.isBohani
-                  ? (language === 'ur' ? 'یا اللہ رزق میں برکت و وسعت عطا فرما (آمین)' : 'May Allah bless your trade with abundance & barakah')
-                  : `${lastCompletedSale.billNumber ? `#${lastCompletedSale.billNumber} • ` : ''}${settings.currencySymbol}${lastCompletedSale.grandTotal.toLocaleString()}${lastCompletedSale.customerName ? ` • ${lastCompletedSale.customerName}` : ''}`}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.postSaleToastActions}>
-            {/* VU-01: WhatsApp Status Share Button for Pehli Bohani */}
-            {lastCompletedSale.isBohani && (
-              <Pressable
-                onPress={() => {
-                  const bohaniText = buildBohaniShareText({
-                    shopName: settings.shopName || (user?.displayName ? `${user.displayName}'s Store` : 'My Store'),
-                    shopNameUrdu: settings.shopNameUrdu,
-                    amount: lastCompletedSale.grandTotal,
-                    currencySymbol: settings.currencySymbol,
-                    isUrdu: language === 'ur',
-                  });
-                  openWhatsAppWithMessage(undefined, bohaniText);
-                }}
-                style={({ pressed }) => [
-                  styles.toastActionBtn,
-                  { backgroundColor: '#F59E0B' },
-                  pressed && { opacity: 0.8 },
-                ]}>
-                <Ionicons name="sparkles" size={13} color="#064E3B" />
-                <Text style={[styles.toastActionBtnText, { color: '#064E3B', fontWeight: '800' }]}>
-                  {language === 'ur' ? 'بوہنی اسٹیٹس' : 'Status'}
-                </Text>
-              </Pressable>
-            )}
-
-            {/* View Receipt Button */}
-            <Pressable
-              onPress={() => {
-                setActiveReceipt(lastCompletedSale);
-                setShowSuccessToast(false);
-              }}
-              style={({ pressed }) => [
-                styles.toastActionBtn,
-                { backgroundColor: 'rgba(255, 255, 255, 0.2)' },
-                pressed && { opacity: 0.8 },
-              ]}>
-              <Ionicons name="receipt-outline" size={13} color="#FFFFFF" />
-              <Text style={styles.toastActionBtnText}>
-                {language === 'ur' ? 'رسید' : 'Receipt'}
-              </Text>
-            </Pressable>
-
-            {/* Direct WhatsApp Share Button */}
-            <Pressable
-              onPress={() => {
-                openWhatsAppReceipt(lastCompletedSale, settings, language);
-              }}
-              style={({ pressed }) => [
-                styles.toastActionBtn,
-                { backgroundColor: '#25D366' },
-                pressed && { opacity: 0.8 },
-              ]}>
-              <Ionicons name="logo-whatsapp" size={13} color="#FFFFFF" />
-              <Text style={[styles.toastActionBtnText, { color: '#FFFFFF' }]}>
-                {language === 'ur' ? 'واٹس ایپ' : 'WhatsApp'}
-              </Text>
-            </Pressable>
-
-            {/* Dismiss Button */}
-            <Pressable
-              onPress={() => setShowSuccessToast(false)}
-              hitSlop={8}
-              style={{ padding: 4 }}>
-              <Ionicons name="close" size={18} color="rgba(255, 255, 255, 0.7)" />
-            </Pressable>
-          </View>
-        </View>
-      )}
+      {/* ── Bill Saved sheet (Receipt Unfurl) — replaces the old success toast ── */}
+      <BillSavedSheet
+        sale={lastCompletedSale}
+        visible={showSuccessToast && !!lastCompletedSale}
+        onClose={() => {
+          setShowSuccessToast(false);
+          setLastCompletedSale(null);
+        }}
+        onUndo={handleUndoLastSale}
+      />
     </KeyboardAvoidingView>
   );
 };
