@@ -45,6 +45,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const NOTE_GREEN = require('../../assets/notes/note-green-500.jpg');
 const NOTE_GOLD = require('../../assets/notes/note-gold-5000.jpg');
 
+// Charge notes-transfer (design C · Counter Beech Mein): PKR denominations,
+// greedy breakdown of an amount into notes, and a pile diff keyed by
+// denomination + occurrence so transfers can be paired note-for-note.
+const NOTE_DENOMS = [5000, 1000, 500, 100, 50, 20, 10];
+const NOTE_W = 60;
+const NOTE_H = 42;
+const NOTE_GAP = 5;
+const MAX_PILE_NOTES = 5;
+const noteBreakdown = (amount: number): number[] => {
+  const out: number[] = [];
+  let rest = Math.max(0, Math.floor(amount));
+  for (const d of NOTE_DENOMS) {
+    while (rest >= d) {
+      out.push(d);
+      rest -= d;
+    }
+  }
+  return out;
+};
+const diffDenoms = (oldArr: number[], newArr: number[]) => {
+  const key = (d: number, i: number) => d + '#' + i;
+  const newKeys = new Set(newArr.map(key));
+  const oldKeys = new Set(oldArr.map(key));
+  return {
+    exits: oldArr.filter((d, i) => !newKeys.has(key(d, i))),
+    enters: newArr.filter((d, i) => !oldKeys.has(key(d, i))),
+  };
+};
+
 const CASH_DENOMINATIONS = [100, 500, 1000, 5000];
 const DISCOUNT_SHORTCUTS = [10, 20, 50, 100];
 
@@ -124,7 +153,15 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
   const [barWidth, setBarWidth] = useState(0);
-  const [notesW, setNotesW] = useState(0);
+  // Notes-transfer piles actually on screen (they chase the split one
+  // flight at a time) + the single in-flight note + measured row positions.
+  const [dispNotes, setDispNotes] = useState<{ cash: number[]; udhaar: number[] }>({ cash: [], udhaar: [] });
+  const [flight, setFlight] = useState<{ denom: number; enterDenom: number | null; from: 'cash' | 'udhaar' } | null>(null);
+  const flightAnim = useRef(new Animated.Value(0)).current;
+  const [cashSectPos, setCashSectPos] = useState<{ x: number; y: number } | null>(null);
+  const [cashRowPos, setCashRowPos] = useState<{ x: number; y: number } | null>(null);
+  const [udhaarSectPos, setUdhaarSectPos] = useState<{ x: number; y: number } | null>(null);
+  const [udhaarRowPos, setUdhaarRowPos] = useState<{ x: number; y: number } | null>(null);
   const [isUdhaarSheetOpen, setIsUdhaarSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -1504,6 +1541,71 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     );
   };
 
+  // ——— Charge notes-transfer engine ———
+  // The displayed piles chase the split (payAmt vs grandTotal): exactly one
+  // note flies at a time, each flight removes the note from its pile at
+  // lift-off and lands it in the other pile. Section sums are always
+  // computed from the split maths, never from counting piles, so the
+  // numbers are exact at every moment. If the BILL total itself changes
+  // (items added/removed), the piles snap instantly — notes never fly
+  // because the cart changed.
+  const chargeCashTarget = Math.min(payAmt === null ? grandTotal : payAmt, grandTotal);
+  const chargeUdhaarTarget = Math.max(0, grandTotal - chargeCashTarget);
+  const prevChargeTotalRef = useRef(grandTotal);
+  useEffect(() => {
+    const target = { cash: noteBreakdown(chargeCashTarget), udhaar: noteBreakdown(chargeUdhaarTarget) };
+    if (prevChargeTotalRef.current !== grandTotal) {
+      prevChargeTotalRef.current = grandTotal;
+      setFlight(null);
+      setDispNotes(target);
+      return;
+    }
+    if (flight) return;
+    const dC = diffDenoms(dispNotes.cash, target.cash);
+    const dU = diffDenoms(dispNotes.udhaar, target.udhaar);
+    let step: { denom: number; enterDenom: number | null; from: 'cash' | 'udhaar' } | null = null;
+    if (dC.exits.length > 0 && dU.enters.length > 0)
+      step = { denom: dC.exits[0], enterDenom: dU.enters[0], from: 'cash' };
+    else if (dU.exits.length > 0 && dC.enters.length > 0)
+      step = { denom: dU.exits[0], enterDenom: dC.enters[0], from: 'udhaar' };
+    if (!step) {
+      // Only re-denomination residue (or nothing) — settle instantly.
+      if (dC.exits.length || dC.enters.length || dU.exits.length || dU.enters.length) setDispNotes(target);
+      return;
+    }
+    if (!cashSectPos || !udhaarSectPos) {
+      // Rows not measured yet (first paint) — snap instead of flying blind.
+      setDispNotes(target);
+      return;
+    }
+    const st = step;
+    setDispNotes((prev) => {
+      const cash = prev.cash.slice();
+      const udhaar = prev.udhaar.slice();
+      const srcPile = st.from === 'cash' ? cash : udhaar;
+      const ix = srcPile.indexOf(st.denom);
+      if (ix >= 0) srcPile.splice(ix, 1);
+      return { cash, udhaar };
+    });
+    setFlight(st);
+    flightAnim.setValue(0);
+    Animated.timing(flightAnim, {
+      toValue: 1,
+      duration: 380,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      setDispNotes((prev) => {
+        const cash = prev.cash.slice();
+        const udhaar = prev.udhaar.slice();
+        if (st.enterDenom !== null) (st.from === 'cash' ? udhaar : cash).push(st.enterDenom);
+        return { cash, udhaar };
+      });
+      setFlight(null);
+    });
+  }, [chargeCashTarget, chargeUdhaarTarget, grandTotal, dispNotes, flight]);
+
   const renderCheckoutContent = () => {
     const total = grandTotal;
     const pay = payAmt === null ? total : payAmt;
@@ -1518,10 +1620,81 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       selectedKhataCustomer?.name || customerName.trim() || '';
     const sym = settings.currencySymbol;
     const sliderPct = total > 0 ? cashPart / total : 0;
-    const cashShare = total > 0 ? cashPart / total : 1;
-    const udhaarShare = total > 0 ? udhaarPart / total : 0;
-    const amtFontCash = cashShare >= 0.55 ? 30 : cashShare >= 0.35 ? 23 : 17;
-    const amtFontUdhaar = udhaarShare >= 0.55 ? 30 : udhaarShare >= 0.35 ? 23 : 17;
+    const cashPileTarget = noteBreakdown(cashPart);
+    const udhaarPileTarget = noteBreakdown(udhaarPart);
+
+    const stepPay = (delta: number) => {
+      const v = Math.max(0, Math.round((pay + delta) / 10) * 10);
+      setPayAmt(v);
+      setPayText(null);
+    };
+
+    // One denomination pile: note images with the amount band drawn by the
+    // app (the artwork itself carries no printed price). Beyond
+    // MAX_PILE_NOTES the rest collapse into one aggregate chip.
+    const renderPile = (denoms: number[], img: any) => {
+      const showChip = denoms.length > MAX_PILE_NOTES;
+      const visible = showChip ? denoms.slice(0, MAX_PILE_NOTES - 1) : denoms;
+      const rest = showChip ? denoms.slice(MAX_PILE_NOTES - 1) : [];
+      const restSum = rest.reduce((a, b) => a + b, 0);
+      return (
+        <>
+          {visible.map((d, i) => (
+            <View key={i} style={{ width: NOTE_W, height: NOTE_H, borderRadius: 7, overflow: 'hidden' }}>
+              <Image source={img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+                  {sym} {d.toLocaleString()}
+                </Text>
+              </View>
+            </View>
+          ))}
+          {showChip && (
+            <View
+              style={{
+                width: NOTE_W + 16,
+                height: NOTE_H,
+                borderRadius: 7,
+                borderWidth: 1.5,
+                borderStyle: 'dashed',
+                borderColor: theme.textMuted,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 4,
+              }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} notes</Text>
+              <Text style={{ fontSize: 9.5, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                {sym} {restSum.toLocaleString()}
+              </Text>
+            </View>
+          )}
+          {denoms.length === 0 && (
+            <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textMuted, alignSelf: 'center' }}>
+              {language === 'ur' ? 'کوئی نوٹ نہیں' : 'Koi note nahi'}
+            </Text>
+          )}
+        </>
+      );
+    };
+
+    // Flight geometry — absolute positions of the two note rows inside the
+    // card body (section position + row position inside the section).
+    const cashRowAbs =
+      cashSectPos && cashRowPos ? { x: cashSectPos.x + cashRowPos.x, y: cashSectPos.y + cashRowPos.y } : null;
+    const udhaarRowAbs =
+      udhaarSectPos && udhaarRowPos ? { x: udhaarSectPos.x + udhaarRowPos.x, y: udhaarSectPos.y + udhaarRowPos.y } : null;
+    let flightGeom: { startX: number; startY: number; dx: number; dy: number } | null = null;
+    if (flight && cashRowAbs && udhaarRowAbs) {
+      const srcAbs = flight.from === 'cash' ? cashRowAbs : udhaarRowAbs;
+      const dstAbs = flight.from === 'cash' ? udhaarRowAbs : cashRowAbs;
+      const srcLen = flight.from === 'cash' ? dispNotes.cash.length : dispNotes.udhaar.length;
+      const dstLen = flight.from === 'cash' ? dispNotes.udhaar.length : dispNotes.cash.length;
+      const startX = srcAbs.x + Math.min(srcLen, MAX_PILE_NOTES - 1) * (NOTE_W + NOTE_GAP);
+      const endX = dstAbs.x + Math.min(dstLen, MAX_PILE_NOTES - 1) * (NOTE_W + NOTE_GAP);
+      flightGeom = { startX, startY: srcAbs.y, dx: endX - startX, dy: dstAbs.y - srcAbs.y };
+    }
+    const flightTX = flightAnim.interpolate({ inputRange: [0, 1], outputRange: [0, flightGeom ? flightGeom.dx : 0] });
+    const flightTY = flightAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -26, flightGeom ? flightGeom.dy : 0] });
 
     const setPayFromX = (x: number) => {
       if (barWidth <= 40 || total <= 0) return;
@@ -1602,238 +1775,496 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </Text>
         </View>
 
-        {/* Do Note card — total lives inside; two notes split by the slider; amounts sit on the notes */}
+        {/* Counter Beech Mein card (user pick, design C) — Cash section on
+            top, the dark counter strip with the typed amount in the middle,
+            Udhaar section below with the customer picker living INSIDE it.
+            Notes are denomination piles; one note flies at a time. */}
         <View
           style={{
             backgroundColor: theme.card,
             borderColor: theme.border,
             borderWidth: 1,
-            borderRadius: 24,
-            padding: 14,
+            borderRadius: 26,
+            overflow: 'hidden',
           }}>
-          <Text
-            style={{
-              textAlign: 'center',
-              fontSize: 13,
-              fontWeight: '700',
-              letterSpacing: 1.5,
-              color: theme.textMuted,
-              fontVariant: ['tabular-nums'],
-            }}>
-            TOTAL {sym} {total.toLocaleString()}
-          </Text>
-          {parsedDiscount > 0 && (
-            <Text style={{ textAlign: 'center', fontSize: 12, color: theme.textMuted, marginTop: 2 }}>
-              {language === 'ur'
-                ? `رعایت شامل ہے − ${sym} ${parsedDiscount.toLocaleString()}`
-                : `Discount applied − ${sym} ${parsedDiscount.toLocaleString()}`}
-            </Text>
-          )}
-          <View style={{ height: 1, backgroundColor: theme.border, marginTop: 10 }} />
-
-          {/* The two notes — full-size notes FLOW with the slider: the green
-              note slides out to the left, the gold note flows in from the
-              right. Each note's visible area expands/shrinks with its share;
-              the notes themselves are never squeezed. The amount bands ride
-              on top, their widths following the split. */}
-          <View
-            onLayout={(e) => setNotesW(e.nativeEvent.layout.width)}
-            style={{
-              marginTop: 12,
-              height: 208,
-              borderRadius: 14,
-              overflow: 'hidden',
-              position: 'relative',
-              backgroundColor: '#0B3D2C',
-            }}>
-            <View
+          {/* Head band — the total lives here, never re-typed */}
+          <View style={{ backgroundColor: '#065F46', paddingVertical: 13, paddingHorizontal: 16 }}>
+            <Text
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: notesW > 0 ? notesW : '100%',
-                height: 208,
-                transform: [{ translateX: -udhaarShare * notesW }],
+                textAlign: 'center',
+                fontSize: 11,
+                fontWeight: '800',
+                letterSpacing: 2.5,
+                color: '#E7C873',
               }}>
-              <Image source={NOTE_GREEN} style={{ width: '100%', height: 208 }} resizeMode="cover" />
-            </View>
-            {udhaarPart > 0 && (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: notesW > 0 ? notesW : '100%',
-                  height: 208,
-                  transform: [{ translateX: cashShare * notesW }],
-                }}>
-                <Image source={NOTE_GOLD} style={{ width: '100%', height: 208 }} resizeMode="cover" />
+              {language === 'ur' ? 'ادائیگی' : 'SHOP KEEPER · PAYMENT'}
+            </Text>
+            <Text
+              style={{
+                textAlign: 'center',
+                color: '#FFFFFF',
+                fontSize: 16,
+                fontWeight: '800',
+                marginTop: 3,
+                fontVariant: ['tabular-nums'],
+              }}>
+              {language === 'ur'
+                ? `کل بل — ${sym} ${total.toLocaleString()}`
+                : `Total Bill — ${sym} ${total.toLocaleString()}`}
+            </Text>
+            {parsedDiscount > 0 && (
+              <Text style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>
+                {language === 'ur'
+                  ? `رعایت شامل ہے − ${sym} ${parsedDiscount.toLocaleString()}`
+                  : `Discount applied − ${sym} ${parsedDiscount.toLocaleString()}`}
+              </Text>
+            )}
+          </View>
+
+          {/* Card body — the flight overlay positions itself over this view */}
+          <View style={{ padding: 14, gap: 12, position: 'relative' }}>
+            {/* CASH section */}
+            <View
+              onLayout={(e) => setCashSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+              style={{
+                backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.10)' : '#F0FDF6',
+                borderColor: settings.darkMode ? 'rgba(5,150,105,0.45)' : '#A7F3D0',
+                borderWidth: 1.5,
+                borderRadius: 16,
+                padding: 12,
+              }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#34D399' : '#065F46' }}>
+                  {language === 'ur' ? 'ابھی ملا · نقد' : 'ABHI MILA · CASH'}
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                  {cashPileTarget.length} {language === 'ur' ? 'نوٹ' : cashPileTarget.length === 1 ? 'note' : 'notes'}
+                </Text>
               </View>
-            )}
-            {cashPart > 0 && udhaarPart > 0 && notesW > 0 && (
+              <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
+                {sym} {cashPart.toLocaleString()}
+              </Text>
               <View
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  left: cashShare * notesW - 1.5,
-                  width: 3,
-                  backgroundColor: 'rgba(255,255,255,0.9)',
-                }}
-              />
-            )}
-            {/* Amount bands — widths follow the split */}
-            <View style={{ position: 'absolute', left: 8, right: 8, bottom: 10, flexDirection: 'row', gap: 8 }}>
-              {(cashPart > 0 || total === 0) && (
+                onLayout={(e) => setCashRowPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+                style={{ flexDirection: 'row', gap: NOTE_GAP, marginTop: 9, minHeight: NOTE_H }}>
+                {renderPile(dispNotes.cash, NOTE_GREEN)}
+              </View>
+            </View>
+
+            {/* COUNTER strip — type the amount here */}
+            <View style={{ backgroundColor: '#12211B', borderRadius: 18, padding: 14, gap: 7 }}>
+              <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#C8A44D' }}>
+                {language === 'ur' ? 'ابھی کتنا ملا؟ — یہاں لکھیں' : 'ABHI KITNA MILA? — TYPE KARO'}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                <Pressable
+                  onPress={() => stepPay(-100)}
+                  style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(200,164,77,0.55)', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#E7C873', fontSize: 23, fontWeight: '700', lineHeight: 26 }}>−</Text>
+                </Pressable>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, borderBottomWidth: 2.5, borderBottomColor: '#C8A44D', paddingHorizontal: 6, paddingBottom: 2 }}>
+                  <Text style={{ color: '#C8A44D', fontSize: 20, fontWeight: '800' }}>{sym}</Text>
+                  <TextInput
+                    style={{
+                      minWidth: 0,
+                      width: 148,
+                      fontSize: 34,
+                      fontWeight: '800',
+                      color: '#FFFDF4',
+                      fontVariant: ['tabular-nums'],
+                      textAlign: 'center',
+                      padding: 0,
+                    }}
+                    keyboardType="numeric"
+                    value={payText !== null ? payText : pay.toLocaleString()}
+                    onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
+                    onChangeText={(txt) => {
+                      const digits = txt.replace(/[^0-9]/g, '');
+                      setPayText(digits);
+                      setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
+                    }}
+                    onBlur={() => setPayText(null)}
+                    selectTextOnFocus
+                    // @ts-ignore web-only: stop the focus outline overflowing the card
+                    outlineStyle="none"
+                  />
+                </View>
+                <Pressable
+                  onPress={() => stepPay(100)}
+                  style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(200,164,77,0.55)', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#E7C873', fontSize: 23, fontWeight: '700', lineHeight: 26 }}>+</Text>
+                </Pressable>
+              </View>
+              {wapasi > 0 && (
                 <View
                   style={{
-                    flex: Math.max(1, cashPart),
-                    backgroundColor: 'rgba(4,47,35,0.88)',
-                    borderRadius: 12,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
+                    alignSelf: 'center',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 7,
+                    borderWidth: 1.5,
+                    borderColor: '#C8A44D',
+                    backgroundColor: 'rgba(200,164,77,0.16)',
+                    borderRadius: 999,
+                    paddingHorizontal: 14,
+                    paddingVertical: 6,
                   }}>
-                  {cashShare >= 0.22 ? (
-                    <>
-                      <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-                        {language === 'ur' ? 'ابھی ملا' : 'ABHI MILA'}
-                      </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: amtFontCash, fontWeight: '800' }}>{sym}</Text>
-                        <TextInput
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            fontSize: amtFontCash,
-                            fontWeight: '800',
-                            color: '#FFFFFF',
-                            fontVariant: ['tabular-nums'],
-                            padding: 0,
-                          }}
-                          keyboardType="numeric"
-                          value={payText !== null ? payText : pay.toLocaleString()}
-                          onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
-                          onChangeText={(txt) => {
-                            const digits = txt.replace(/[^0-9]/g, '');
-                            setPayText(digits);
-                            setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
-                          }}
-                          onBlur={() => setPayText(null)}
-                          selectTextOnFocus
-                          // @ts-ignore web-only: stop the focus outline overflowing the card
-                          outlineStyle="none"
-                        />
-                        {cashShare >= 0.5 && <Ionicons name="create-outline" size={15} color="#FFFFFF" />}
-                      </View>
-                    </>
-                  ) : (
-                    <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                      {sym} {cashPart.toLocaleString()}
+                  <Ionicons name="checkmark-circle" size={16} color="#F3D98B" />
+                  <Text style={{ color: '#F3D98B', fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                    {language === 'ur'
+                      ? `واپس کرنا ہے · ${sym} ${wapasi.toLocaleString()}`
+                      : `WAPAS KARNA HAI · ${sym} ${wapasi.toLocaleString()}`}
+                  </Text>
+                </View>
+              )}
+              {udhaarPart === 0 && total > 0 ? (
+                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#4ADE80' }}>
+                  {language === 'ur' ? 'پورا نقد — کوئی ادھار نہیں' : 'POORA CASH — koi udhaar nahi'}
+                </Text>
+              ) : cashPart === 0 && total > 0 ? (
+                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#F3D98B' }}>
+                  {language === 'ur' ? 'پورا ادھار — ابھی کچھ نہیں ملا' : 'POORA UDHAAR — abhi kuch nahi mila'}
+                </Text>
+              ) : total > 0 ? (
+                <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,0.75)', fontVariant: ['tabular-nums'] }}>
+                  {sym} {cashPart.toLocaleString()} Cash · {sym} {udhaarPart.toLocaleString()} Udhaar
+                </Text>
+              ) : null}
+            </View>
+
+            {/* UDHAAR section — the customer picker lives inside this section */}
+            <View
+              onLayout={(e) => setUdhaarSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+              style={{
+                backgroundColor: settings.darkMode ? 'rgba(217,119,6,0.10)' : '#FFF7E0',
+                borderColor: settings.darkMode ? 'rgba(217,119,6,0.45)' : '#FDE68A',
+                borderWidth: 1.5,
+                borderRadius: 16,
+                padding: 12,
+              }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
+                  {language === 'ur' ? 'ادھار' : 'UDHAAR'}
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                  {udhaarPileTarget.length} {language === 'ur' ? 'نوٹ' : udhaarPileTarget.length === 1 ? 'note' : 'notes'}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
+                {sym} {udhaarPart.toLocaleString()}
+              </Text>
+              <View
+                onLayout={(e) => setUdhaarRowPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+                style={{ flexDirection: 'row', gap: NOTE_GAP, marginTop: 9, minHeight: NOTE_H }}>
+                {renderPile(dispNotes.udhaar, NOTE_GOLD)}
+              </View>
+
+              {/* Customer — appears inside the udhaar section, only when there
+                  is an udhaar part. One-tap quick-pick for the last customer,
+                  search + chips otherwise; collapses to one row once chosen. */}
+              {udhaarPart > 0 && (
+                <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: settings.darkMode ? 'rgba(217,119,6,0.35)' : '#FDE68A', paddingTop: 11, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="person-outline" size={14} color={settings.darkMode ? '#FBBF24' : '#92400E'} />
+                    <Text style={{ fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
+                      {selectedKhataCustomer || customerName.trim()
+                        ? language === 'ur'
+                          ? 'ادھار اس کے نام'
+                          : 'UDHAAR IS KE NAAM'
+                        : language === 'ur'
+                        ? 'گاہک منتخب کریں — ادھار کس کے نام؟'
+                        : 'CUSTOMER SELECT KAREIN — UDHAAR KIS KE NAAM?'}
                     </Text>
+                  </View>
+
+                  {selectedKhataCustomer ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        backgroundColor: settings.darkMode ? theme.surfaceSubtle : 'rgba(255,255,255,0.65)',
+                        borderColor: theme.border,
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        padding: 10,
+                      }}>
+                      <View
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: 21,
+                          backgroundColor: '#D97706',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
+                          {selectedKhataCustomer.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((w) => w.charAt(0).toUpperCase())
+                            .join('')}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                          {selectedKhataCustomer.name}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                          {language === 'ur'
+                            ? `پہلے باقی ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} ← نیا باقی ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`
+                            : `Pehle baqi ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} → Naya baqi ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
+                        </Text>
+                      </View>
+                      <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
+                          {language === 'ur' ? 'بدلیں' : 'Badlein'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : isAddingNewCustomer ? (
+                    <View style={{ gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
+                          {language === 'ur' ? 'نیا گاہک' : 'New customer'}
+                        </Text>
+                        <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
+                          <Text style={{ fontSize: 11, color: theme.textMuted }}>
+                            {language === 'ur' ? 'تلاش' : 'Search'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <TextInput
+                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
+                        placeholder={language === 'ur' ? 'نام *' : 'Name *'}
+                        placeholderTextColor={theme.textMuted}
+                        value={customerName}
+                        onChangeText={setCustomerName}
+                        autoFocus
+                      />
+                      <TextInput
+                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
+                        placeholder={language === 'ur' ? 'فون / واٹس ایپ' : 'Phone / WhatsApp'}
+                        placeholderTextColor={theme.textMuted}
+                        keyboardType="phone-pad"
+                        value={customerPhone}
+                        onChangeText={setCustomerPhone}
+                      />
+                    </View>
+                  ) : (
+                    <View style={{ gap: 8 }}>
+                      {recentKhataCustomers.length > 0 && customerSearchQuery.trim().length === 0 && (
+                        <Pressable
+                          onPress={() => handleSelectKhataCustomer(recentKhataCustomers[0])}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            backgroundColor: '#D97706',
+                            borderRadius: 12,
+                            paddingVertical: 9,
+                            paddingHorizontal: 12,
+                          }}>
+                          <Ionicons name="flash" size={15} color="#FFFFFF" />
+                          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' }} numberOfLines={1}>
+                            {recentKhataCustomers[0].name}
+                            {recentKhataCustomers[0].totalDebt > 0
+                              ? ` · ${language === 'ur' ? 'باقی' : 'baqi'} ${sym} ${recentKhataCustomers[0].totalDebt.toLocaleString()}`
+                              : ''}
+                          </Text>
+                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                            {language === 'ur' ? '1 ٹیپ · منتخب' : 'Select · 1 tap'}
+                          </Text>
+                        </Pressable>
+                      )}
+                      <View style={[styles.customerSearchWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                        <Ionicons name="search-outline" size={16} color={theme.textMuted} />
+                        <TextInput
+                          style={[styles.customerSearchInput, { color: theme.text }]}
+                          placeholder={language === 'ur' ? 'نام یا فون تلاش کریں...' : 'Search name or phone...'}
+                          placeholderTextColor={theme.textMuted}
+                          value={customerSearchQuery}
+                          onChangeText={setCustomerSearchQuery}
+                        />
+                        {customerSearchQuery.length > 0 && (
+                          <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
+                            <Ionicons name="close-circle" size={16} color={theme.textMuted} />
+                          </Pressable>
+                        )}
+                      </View>
+                      {customerSearchQuery.trim().length > 0 ? (
+                        <View style={[styles.suggestionsList, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                          {matchingKhataCustomers.map((cust) => (
+                            <Pressable
+                              key={cust.id}
+                              onPress={() => handleSelectKhataCustomer(cust)}
+                              style={[styles.suggestionRow, { borderBottomColor: theme.border }]}>
+                              <View style={{ flex: 1 }}>
+                                <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
+                                <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
+                                  {cust.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
+                                </Text>
+                              </View>
+                              {cust.totalDebt > 0 && (
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: theme.danger }}>
+                                  {sym}
+                                  {cust.totalDebt}
+                                </Text>
+                              )}
+                            </Pressable>
+                          ))}
+                          <Pressable
+                            onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
+                            style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
+                            <Ionicons name="person-add" size={15} color={theme.primary} />
+                            <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
+                              {language === 'ur'
+                                ? `نیا گاہک: "${customerSearchQuery.trim()}"`
+                                : `Add "${customerSearchQuery.trim()}"`}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          nestedScrollEnabled
+                          contentContainerStyle={styles.khataChipsContent}>
+                          <Pressable
+                            onPress={() => handleStartNewCustomer('')}
+                            style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
+                            <Ionicons name="person-add" size={13} color="#FFFFFF" />
+                            <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
+                              {language === 'ur' ? '+ نیا' : '+ New'}
+                            </Text>
+                          </Pressable>
+                          {recentKhataCustomers
+                            .filter((cust) => cust.id !== recentKhataCustomers[0]?.id)
+                            .map((cust) => (
+                              <Pressable
+                                key={cust.id}
+                                onPress={() => handleSelectKhataCustomer(cust)}
+                                style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                                <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
+                                {cust.totalDebt > 0 && (
+                                  <Text style={{ fontSize: 10, color: theme.danger, fontWeight: '700' }}>
+                                    {sym}
+                                    {cust.totalDebt}
+                                  </Text>
+                                )}
+                              </Pressable>
+                            ))}
+                        </ScrollView>
+                      )}
+                    </View>
                   )}
                 </View>
               )}
-              {udhaarPart > 0 && udhaarShare >= 0.22 && (
+            </View>
+
+            {/* Slider — drag or tap; the notes fly one at a time */}
+            <View
+              onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+              onStartShouldSetResponder={() => true}
+              onResponderGrant={(e) => setPayFromX(e.nativeEvent.locationX)}
+              onResponderMove={(e) => setPayFromX(e.nativeEvent.locationX)}
+              onResponderRelease={(e) => setPayFromX(e.nativeEvent.locationX)}
+              style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
+              <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#E7DFC8', marginHorizontal: 20 }} />
+              {total > 0 && (
                 <View
+                  pointerEvents="none"
                   style={{
-                    flex: Math.max(1, udhaarPart),
-                    backgroundColor: 'rgba(69,42,4,0.88)',
-                    borderRadius: 12,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                  }}>
-                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-                    {language === 'ur' ? 'ادھار' : 'UDHAAR'}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={{ color: '#FFFFFF', fontSize: amtFontUdhaar, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                    {sym} {udhaarPart.toLocaleString()}
-                  </Text>
-                </View>
+                    position: 'absolute',
+                    top: 2,
+                    left: sliderPct * Math.max(0, barWidth - 40),
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 3,
+                    borderColor: '#D97706',
+                    shadowColor: '#000',
+                    shadowOpacity: 0.22,
+                    shadowRadius: 4,
+                    shadowOffset: { width: 0, height: 1 },
+                    elevation: 3,
+                  }}
+                />
               )}
             </View>
-          </View>
-
-          {udhaarPart > 0 && udhaarShare < 0.22 && (
-            <View style={{ alignSelf: 'center', marginTop: 10, backgroundColor: '#D97706', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                {language === 'ur' ? 'ادھار' : 'UDHAAR'} {sym} {udhaarPart.toLocaleString()}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20, marginTop: -6 }}>
+              <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                {language === 'ur' ? 'سب ادھار' : 'Sab Udhaar'}
+              </Text>
+              <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                {language === 'ur' ? 'پورا نقد' : 'Poora Cash'}
               </Text>
             </View>
-          )}
 
-          {udhaarPart === 0 && total > 0 ? (
-            <Text style={{ textAlign: 'center', marginTop: 10, fontSize: 14, fontWeight: '800', color: '#059669' }}>
-              {language === 'ur' ? 'پورا نقد — کوئی ادھار نہیں' : 'POORA CASH — koi udhaar nahi'}
-            </Text>
-          ) : cashPart === 0 && total > 0 ? (
-            <Text style={{ textAlign: 'center', marginTop: 10, fontSize: 14, fontWeight: '800', color: '#B45309' }}>
-              {language === 'ur' ? 'پورا ادھار — ابھی کچھ نہیں ملا' : 'POORA UDHAAR — abhi kuch nahi mila'}
-            </Text>
-          ) : null}
+            {/* Presets */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[
+                { label: language === 'ur' ? 'پورا نقد' : 'Poora Cash', value: total, active: pay === total && total > 0 },
+                { label: language === 'ur' ? 'آدھا / آدھا' : 'Aadha / Aadha', value: Math.round(total / 2 / 10) * 10, active: total > 0 && pay === Math.round(total / 2 / 10) * 10 && pay !== total && pay !== 0 },
+                { label: language === 'ur' ? 'پورا ادھار' : 'Poora Udhaar', value: 0, active: pay === 0 && total > 0 },
+              ].map((p) => (
+                <Pressable
+                  key={p.label}
+                  onPress={() => {
+                    setPayAmt(p.value);
+                    setPayText(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    borderWidth: 1.5,
+                    borderColor: p.active ? '#059669' : theme.border,
+                    backgroundColor: p.active ? (settings.darkMode ? 'rgba(5,150,105,0.15)' : '#ECFDF5') : theme.card,
+                    borderRadius: 999,
+                    paddingVertical: 8,
+                    alignItems: 'center',
+                  }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: p.active ? '#059669' : theme.text }}>{p.label}</Text>
+                </Pressable>
+              ))}
+            </View>
 
-          {/* Slider — drag or tap; the notes and their amounts follow */}
-          <View
-            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-            onStartShouldSetResponder={() => true}
-            onResponderGrant={(e) => setPayFromX(e.nativeEvent.locationX)}
-            onResponderMove={(e) => setPayFromX(e.nativeEvent.locationX)}
-            onResponderRelease={(e) => setPayFromX(e.nativeEvent.locationX)}
-            style={{ height: 44, justifyContent: 'center', marginTop: 8, position: 'relative' }}>
-            <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#E7DFC8', marginHorizontal: 20 }} />
-            {total > 0 && (
-              <View
+            {/* The one flying note — only ever one in the air */}
+            {flight && flightGeom && (
+              <Animated.View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  top: 2,
-                  left: sliderPct * Math.max(0, barWidth - 40),
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 3,
-                  borderColor: '#D97706',
+                  left: flightGeom.startX,
+                  top: flightGeom.startY,
+                  width: NOTE_W,
+                  height: NOTE_H,
+                  borderRadius: 7,
+                  overflow: 'hidden',
+                  zIndex: 50,
+                  transform: [{ translateX: flightTX }, { translateY: flightTY }],
                   shadowColor: '#000',
-                  shadowOpacity: 0.22,
-                  shadowRadius: 4,
-                  shadowOffset: { width: 0, height: 1 },
-                  elevation: 3,
-                }}
-              />
+                  shadowOpacity: 0.3,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 3 },
+                  elevation: 6,
+                }}>
+                <Image
+                  source={flight.from === 'cash' ? NOTE_GREEN : NOTE_GOLD}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
+                <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+                    {sym} {flight.denom.toLocaleString()}
+                  </Text>
+                </View>
+              </Animated.View>
             )}
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20 }}>
-            <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-              {sym} 0
-            </Text>
-            <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-              {sym} {total.toLocaleString()}
-            </Text>
           </View>
         </View>
 
-        {/* Wapasi band — only when the customer handed over more than the total */}
-        {wapasi > 0 && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              backgroundColor: '#059669',
-              borderRadius: 16,
-              paddingVertical: 14,
-              paddingHorizontal: 16,
-            }}>
-            <Ionicons name="checkmark-circle" size={24} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-              {language === 'ur'
-                ? `واپس کرنا ہے · ${sym} ${wapasi.toLocaleString()}`
-                : `WAPAS KARNA HAI · ${sym} ${wapasi.toLocaleString()}`}
-            </Text>
-          </View>
-        )}
         {/* Online — quiet line */}
         <Pressable
           onPress={() => completeCharge('online', total)}
@@ -1845,183 +2276,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               : 'Online mila? JazzCash / EasyPaisa'}
           </Text>
         </Pressable>
-
-        {/* Customer — only when udhaar > 0 */}
-        {udhaarPart > 0 &&
-          (selectedKhataCustomer ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
-                borderWidth: 1,
-                borderRadius: 16,
-                padding: 14,
-              }}>
-              <View
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 23,
-                  backgroundColor: '#D97706',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>
-                  {selectedKhataCustomer.name
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((w) => w.charAt(0).toUpperCase())
-                    .join('')}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }} numberOfLines={1}>
-                  {selectedKhataCustomer.name}
-                </Text>
-                <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {language === 'ur'
-                    ? `پہلے باقی ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} ← نیا باقی ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`
-                    : `Pehle baqi ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} → Naya baqi ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
-                </Text>
-              </View>
-              <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
-                  {language === 'ur' ? 'بدلیں' : 'Badlein'}
-                </Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View
-              style={{
-                backgroundColor: theme.card,
-                borderColor: theme.border,
-                borderWidth: 1,
-                borderRadius: 16,
-                padding: 14,
-                gap: 8,
-              }}>
-              <Text style={[styles.sheetSectionLabel, { color: '#DC2626', marginBottom: 0 }]}>
-                {language === 'ur'
-                  ? `گاہک کا کھاتہ * (باقی ${sym} ${udhaarPart.toLocaleString()} کے لیے لازمی)`
-                  : `Customer Khata * (required for ${sym} ${udhaarPart.toLocaleString()} udhaar)`}
-              </Text>
-
-              {isAddingNewCustomer ? (
-                <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
-                      {language === 'ur' ? 'نیا گاہک' : 'New customer'}
-                    </Text>
-                    <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
-                      <Text style={{ fontSize: 11, color: theme.textMuted }}>
-                        {language === 'ur' ? 'تلاش' : 'Search'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                  <TextInput
-                    style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                    placeholder={language === 'ur' ? 'نام *' : 'Name *'}
-                    placeholderTextColor={theme.textMuted}
-                    value={customerName}
-                    onChangeText={setCustomerName}
-                    autoFocus
-                  />
-                  <TextInput
-                    style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                    placeholder={language === 'ur' ? 'فون / واٹس ایپ' : 'Phone / WhatsApp'}
-                    placeholderTextColor={theme.textMuted}
-                    keyboardType="phone-pad"
-                    value={customerPhone}
-                    onChangeText={setCustomerPhone}
-                  />
-                </View>
-              ) : (
-                <View style={{ gap: 8 }}>
-                  <View style={[styles.customerSearchWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <Ionicons name="search-outline" size={16} color={theme.textMuted} />
-                    <TextInput
-                      style={[styles.customerSearchInput, { color: theme.text }]}
-                      placeholder={language === 'ur' ? 'نام یا فون تلاش کریں...' : 'Search name or phone...'}
-                      placeholderTextColor={theme.textMuted}
-                      value={customerSearchQuery}
-                      onChangeText={setCustomerSearchQuery}
-                    />
-                    {customerSearchQuery.length > 0 && (
-                      <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
-                        <Ionicons name="close-circle" size={16} color={theme.textMuted} />
-                      </Pressable>
-                    )}
-                  </View>
-                  {customerSearchQuery.trim().length > 0 ? (
-                    <View style={[styles.suggestionsList, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                      {matchingKhataCustomers.map((cust) => (
-                        <Pressable
-                          key={cust.id}
-                          onPress={() => handleSelectKhataCustomer(cust)}
-                          style={[styles.suggestionRow, { borderBottomColor: theme.border }]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
-                            <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
-                              {cust.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
-                            </Text>
-                          </View>
-                          {cust.totalDebt > 0 && (
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: theme.danger }}>
-                              {sym}
-                              {cust.totalDebt}
-                            </Text>
-                          )}
-                        </Pressable>
-                      ))}
-                      <Pressable
-                        onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
-                        style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
-                        <Ionicons name="person-add" size={15} color={theme.primary} />
-                        <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
-                          {language === 'ur'
-                            ? `نیا گاہک: "${customerSearchQuery.trim()}"`
-                            : `Add "${customerSearchQuery.trim()}"`}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      nestedScrollEnabled
-                      contentContainerStyle={styles.khataChipsContent}>
-                      <Pressable
-                        onPress={() => handleStartNewCustomer('')}
-                        style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-                        <Ionicons name="person-add" size={13} color="#FFFFFF" />
-                        <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
-                          {language === 'ur' ? '+ نیا' : '+ New'}
-                        </Text>
-                      </Pressable>
-                      {recentKhataCustomers.map((cust) => (
-                        <Pressable
-                          key={cust.id}
-                          onPress={() => handleSelectKhataCustomer(cust)}
-                          style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                          <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
-                          {cust.totalDebt > 0 && (
-                            <Text style={{ fontSize: 10, color: theme.danger, fontWeight: '700' }}>
-                              {sym}
-                              {cust.totalDebt}
-                            </Text>
-                          )}
-                        </Pressable>
-                      ))}
-                    </ScrollView>
-                  )}
-                </View>
-              )}
-            </View>
-          ))}
 
         {/* Discount — compact, optional */}
         <View
