@@ -1631,7 +1631,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           <View style={{ height: 1, backgroundColor: theme.border, marginTop: 10 }} />
 
           {/* The two notes — their widths follow the split */}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
             {(cashPart > 0 || total === 0) && (
               <View
                 style={{
