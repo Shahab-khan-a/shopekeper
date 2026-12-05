@@ -1636,6 +1636,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             <TextInput
               style={{
                 flex: 1,
+                minWidth: 0,
                 fontSize: 42,
                 fontWeight: '800',
                 color: theme.text,
@@ -1652,6 +1653,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               }}
               onBlur={() => setPayText(null)}
               selectTextOnFocus
+              // @ts-ignore web-only: stop the focus outline overflowing the card
+              outlineStyle="none"
             />
             <Ionicons name="create-outline" size={24} color="#059669" />
           </View>
@@ -1662,8 +1665,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             onStartShouldSetResponder={() => true}
             onResponderGrant={(e) => setPayFromX(e.nativeEvent.locationX)}
             onResponderMove={(e) => setPayFromX(e.nativeEvent.locationX)}
+            onResponderRelease={(e) => setPayFromX(e.nativeEvent.locationX)}
             style={{ height: 40, justifyContent: 'center', marginTop: 16, position: 'relative' }}>
             <View
+              pointerEvents="none"
               style={{
                 flexDirection: 'row',
                 height: 30,
