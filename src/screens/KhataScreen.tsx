@@ -7,23 +7,31 @@ import {
   Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { CustomerKhata } from '@/types';
 import { useShop } from '@/context/ShopContext';
 import { KhataModal } from '@/components/KhataModal';
-import { CustomerKhataCard } from '@/components/CustomerKhataCard';
 import { CustomerActionSheet } from '@/components/CustomerActionSheet';
 import { CustomerModal, CustomerModalMode } from '@/components/CustomerModal';
-import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { Parchi } from '@/components/Parchi';
-import { formatCompactPrice } from '@/utils/formatters';
 import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+/**
+ * Khata — B · Wasool Cards (user lock 2026-12-04).
+ * Emerald hero with the total receivable; every debtor is a card whose
+ * AGE METER fills and reddens the older the debt gets, oldest first.
+ * No "AGE METER" text label (that was a concept-image slip) — the bar plus
+ * the days pill carry it. Tap a card → the existing CustomerActionSheet.
+ * No character on debt rows (research rule); Parchi nods in the header only.
+ */
+
 type KhataFilter = 'all' | 'pending' | 'overdue' | 'settled';
 
 const OVERDUE_DAYS = 7;
+const METER_FULL_DAYS = 45;
 
 const daysSince = (isoOrMs?: string | number) => {
   if (!isoOrMs) return 0;
@@ -47,6 +55,25 @@ const isOverdueCustomer = (c: CustomerKhata) => {
   return daysSince(getLastActivityDate(c)) >= OVERDUE_DAYS;
 };
 
+type AgeBand = { avatar: string; fill: string; pillBg: string; pillText: string };
+const ageBand = (days: number): AgeBand => {
+  if (days >= 30)
+    return { avatar: '#991B1B', fill: '#DC2626', pillBg: '#FEF3C7', pillText: '#92400E' };
+  if (days >= 15)
+    return { avatar: '#EA580C', fill: '#F97316', pillBg: '#FEF3C7', pillText: '#92400E' };
+  if (days >= OVERDUE_DAYS)
+    return { avatar: '#D97706', fill: '#F59E0B', pillBg: '#FEF3C7', pillText: '#92400E' };
+  return { avatar: '#059669', fill: '#059669', pillBg: '#DCFCE7', pillText: '#166534' };
+};
+
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('') || '?';
+
 export const KhataScreen: React.FC = () => {
   const {
     khata,
@@ -61,6 +88,7 @@ export const KhataScreen: React.FC = () => {
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
+  const sym = settings.currencySymbol;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<KhataFilter>('all');
@@ -74,26 +102,16 @@ export const KhataScreen: React.FC = () => {
     [khata, actionSheetCustomerId]
   );
 
-
-
   const pendingCount = useMemo(() => khata.filter((c) => c.totalDebt > 0).length, [khata]);
   const settledCount = useMemo(() => khata.filter((c) => c.totalDebt <= 0).length, [khata]);
   const overdueCustomers = useMemo(() => khata.filter(isOverdueCustomer), [khata]);
-
-  const recoveredThisMonth = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    let sum = 0;
-    khata.forEach((c) => {
-      c.transactions?.forEach((tx) => {
-        if (tx.type !== 'payment_received' && tx.type !== 'payment') return;
-        const d = new Date(tx.date);
-        if (d.getFullYear() === y && d.getMonth() === m) sum += tx.amount;
-      });
-    });
-    return sum;
-  }, [khata]);
+  const oldestDays = useMemo(
+    () =>
+      khata
+        .filter((c) => c.totalDebt > 0)
+        .reduce((max, c) => Math.max(max, daysSince(getLastActivityDate(c))), 0),
+    [khata]
+  );
 
   const filteredCustomers = useMemo(() => {
     const list = khata.filter((c) => {
@@ -114,24 +132,21 @@ export const KhataScreen: React.FC = () => {
 
     return [...list].sort((a, b) => {
       if (selectedFilter === 'settled') return a.name.localeCompare(b.name);
-      return (b.totalDebt || 0) - (a.totalDebt || 0);
+      const aDebt = a.totalDebt > 0;
+      const bDebt = b.totalDebt > 0;
+      if (aDebt && bDebt) {
+        // Oldest debt first — the Wasool Cards order.
+        return daysSince(getLastActivityDate(b)) - daysSince(getLastActivityDate(a)) || b.totalDebt - a.totalDebt;
+      }
+      if (aDebt) return -1;
+      if (bDebt) return 1;
+      return a.name.localeCompare(b.name);
     });
   }, [khata, searchQuery, selectedFilter]);
-
-  const handleRecordPayment = (customer: CustomerKhata) => {
-    setSelectedCustomer(customer);
-    setIsPaymentModalOpen(true);
-  };
 
   const handleOpenAddCustomer = () => {
     setSelectedCustomer(null);
     setCustomerModalMode('add_customer');
-    setIsCustomerModalOpen(true);
-  };
-
-  const handleOpenAddCredit = (customer: CustomerKhata) => {
-    setSelectedCustomer(customer);
-    setCustomerModalMode('add_credit');
     setIsCustomerModalOpen(true);
   };
 
@@ -175,8 +190,8 @@ export const KhataScreen: React.FC = () => {
         type: 'success',
         title: isUrdu ? 'ادھار درج ہو گیا' : 'Credit Recorded',
         message: isUrdu
-          ? `${settings.currencySymbol}${amount.toLocaleString()} کا نیا ادھار درج کر دیا گیا۔`
-          : `Added ${settings.currencySymbol}${amount.toLocaleString()} credit entry.`,
+          ? `${sym}${amount.toLocaleString()} کا نیا ادھار درج کر دیا گیا۔`
+          : `Added ${sym}${amount.toLocaleString()} credit entry.`,
       });
     } catch (err) {
       console.error('[KhataScreen] Error recording credit:', err);
@@ -188,6 +203,82 @@ export const KhataScreen: React.FC = () => {
     }
   };
 
+  const filterChips: { key: KhataFilter; label: string }[] = [
+    { key: 'all', label: isUrdu ? `تمام (${khata.length})` : `All (${khata.length})` },
+    { key: 'pending', label: isUrdu ? `باقی (${pendingCount})` : `Due (${pendingCount})` },
+    { key: 'overdue', label: isUrdu ? `تاخیر (${overdueCustomers.length})` : `Overdue (${overdueCustomers.length})` },
+    { key: 'settled', label: isUrdu ? `صاف (${settledCount})` : `Settled (${settledCount})` },
+  ];
+
+  const renderCard = (customer: CustomerKhata) => {
+    const days = daysSince(getLastActivityDate(customer));
+    const settled = customer.totalDebt <= 0;
+    const band = ageBand(days);
+    const fillPct = settled ? 0 : Math.min(100, Math.max(4, (days / METER_FULL_DAYS) * 100));
+    return (
+      <Pressable
+        key={customer.id}
+        onPress={() => setActionSheetCustomerId(customer.id)}
+        style={({ pressed }) => [
+          styles.card,
+          {
+            backgroundColor: theme.card,
+            borderColor: theme.border,
+            opacity: pressed ? 0.92 : 1,
+            transform: [{ scale: pressed ? 0.99 : 1 }],
+          },
+        ]}>
+        <View style={styles.cardTop}>
+          <View
+            style={[
+              styles.avatar,
+              { backgroundColor: settled ? '#94A3B8' : band.avatar },
+            ]}>
+            <Text style={styles.avatarText}>{initialsOf(customer.name)}</Text>
+          </View>
+          <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>
+            {customer.name}
+          </Text>
+          <Text style={[styles.cardAmount, { color: settled ? theme.textMuted : theme.text }]}>
+            {sym} {Math.abs(customer.totalDebt).toLocaleString()}
+          </Text>
+        </View>
+        <View style={styles.meterRow}>
+          <View style={[styles.meterTrack, { backgroundColor: settings.darkMode ? '#334155' : '#EDEAE0' }]}>
+            {!settled && (
+              <View style={[styles.meterFill, { width: `${fillPct}%`, backgroundColor: band.fill }]} />
+            )}
+          </View>
+          <View
+            style={[
+              styles.daysPill,
+              {
+                backgroundColor: settled
+                  ? settings.darkMode
+                    ? '#334155'
+                    : '#F1F5F9'
+                  : band.pillBg,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.daysPillText,
+                { color: settled ? theme.textMuted : band.pillText },
+              ]}>
+              {settled
+                ? isUrdu
+                  ? 'صاف ہے'
+                  : 'Settled'
+                : isUrdu
+                  ? `${days} دن`
+                  : `${days} din`}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <SubScreenHeader
@@ -197,82 +288,38 @@ export const KhataScreen: React.FC = () => {
         rightElement={<Parchi mood="nod" size={40} animated />}
       />
       <ScrollView
-        style={styles.khataMainScroll}
+        style={styles.mainScroll}
         stickyHeaderIndices={[1]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.khataScrollContent}>
-        {/* Index 0: Executive Hero Ledger Summary Card */}
+        contentContainerStyle={styles.scrollContent}>
+        {/* Index 0: emerald hero */}
         <View style={styles.topSection}>
-          <View style={styles.heroCardShadowWrap}>
-            <HeroStatsCard
-              bgImage={require('../../assets/images/khata-card-bg.jpg')}
-              isDark={settings.darkMode}
-              tone="rich"
-              fallbackBg={settings.darkMode ? '#4C0519' : '#9F1239'}
-              borderColor={
-                settings.darkMode
-                  ? 'rgba(251, 113, 133, 0.28)'
-                  : 'rgba(190, 18, 60, 0.24)'
-              }
-              scrimColor={
-                settings.darkMode
-                  ? 'rgba(15, 23, 42, 0.42)'
-                  : 'rgba(69, 10, 26, 0.22)'
-              }
-              dotColor={totalUdhaarReceivable > 0 ? '#FDE047' : '#4ADE80'}
-              eyebrow={isUrdu ? 'کل واجب الادا ادھار' : 'UDHAAR RECEIVABLE'}
-              eyebrowColor="#FFE4E6"
-              pillText={
-                pendingCount === 0
-                  ? isUrdu
-                    ? 'تمام صاف ✓'
-                    : 'All Clear ✓'
-                  : isUrdu
-                    ? `${pendingCount} ادھار کھاتے`
-                    : `${pendingCount} ${pendingCount === 1 ? 'due account' : 'due accounts'}`
-              }
-              pillBg="rgba(15, 23, 42, 0.34)"
-              pillBorder="rgba(255, 255, 255, 0.28)"
-              pillTextColor="#FFFFFF"
-              currencySymbol={settings.currencySymbol}
-              currencyColor="#FECDD3"
-              heroValue={totalUdhaarReceivable.toLocaleString()}
-              heroValueColor="#FFFFFF"
-              dividerColor="rgba(255, 255, 255, 0.2)"
-              metrics={[
-                {
-                  label: isUrdu ? 'اس ماہ وصولی' : 'Received (Mo)',
-                  value: `${settings.currencySymbol}${formatCompactPrice(recoveredThisMonth)}`,
-                  valueColor: '#6EE7B7',
-                },
-                {
-                  label: isUrdu ? 'ادھار گاہک' : 'Due Accounts',
-                  value: String(pendingCount),
-                  valueColor: '#FFFFFF',
-                },
-                overdueCustomers.length > 0
-                  ? {
-                      label: isUrdu ? '7+ دن تاخیر' : 'Overdue 7d+',
-                      value: String(overdueCustomers.length),
-                      valueColor: '#FDE047',
-                    }
-                  : {
-                      label: isUrdu ? 'صاف کھاتے' : 'Settled',
-                      value: String(settledCount),
-                      valueColor: '#A7F3D0',
-                    },
-              ]}
-            />
-          </View>
+          <LinearGradient
+            colors={['#065F46', '#059669']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}>
+            <Text style={styles.heroLabel}>
+              {isUrdu ? 'کل لینا ہے' : 'TOTAL LENA HAI'}
+            </Text>
+            <Text style={styles.heroValue}>
+              {sym} {totalUdhaarReceivable.toLocaleString()}
+            </Text>
+            <View style={styles.heroSubRow}>
+              <Ionicons name="people-outline" size={14} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.heroSub}>
+                {isUrdu
+                  ? `${pendingCount} گاہک · سب سے پرانا ${oldestDays} دن`
+                  : `${pendingCount} customers · sab se purana ${oldestDays} din`}
+              </Text>
+              <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
+            </View>
+          </LinearGradient>
         </View>
 
-        {/* Index 1: Sticky Search Bar (Pins firmly to the top on scroll) */}
-        <View
-          style={[
-            styles.stickySearchWrap,
-            { backgroundColor: theme.background },
-          ]}>
+        {/* Index 1: sticky search */}
+        <View style={[styles.stickySearchWrap, { backgroundColor: theme.background }]}>
           <View style={styles.stickySearchInner}>
             <SearchBar
               value={searchQuery}
@@ -287,74 +334,48 @@ export const KhataScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Index 2: Centered Filter Tabs */}
+        {/* Index 2: section header + filter chips + cards */}
         <View style={styles.contentWrap}>
-          <View style={[styles.tabsHeaderContainer, { borderBottomColor: settings.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }]}>
-            <View style={styles.tabsHeaderRow}>
-              <Pressable
-                onPress={() => setSelectedFilter('all')}
-                style={[
-                  styles.tabItem,
-                  selectedFilter === 'all' && styles.tabItemActive,
-                ]}>
-                <Ionicons
-                  name="people"
-                  size={16}
-                  color={selectedFilter === 'all' ? '#16A34A' : theme.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.tabItemText,
-                    { color: selectedFilter === 'all' ? '#16A34A' : theme.textSecondary },
-                    selectedFilter === 'all' && styles.tabItemTextActive,
-                  ]}>
-                  {isUrdu ? `تمام گاہک (${khata.length})` : `Customers (${khata.length})`}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setSelectedFilter('pending')}
-                style={[
-                  styles.tabItem,
-                  selectedFilter === 'pending' && styles.tabItemActive,
-                ]}>
-                <Ionicons
-                  name="alert-circle"
-                  size={16}
-                  color={selectedFilter === 'pending' ? '#DC2626' : theme.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.tabItemText,
-                    { color: selectedFilter === 'pending' ? '#DC2626' : theme.textSecondary },
-                    selectedFilter === 'pending' && styles.tabItemTextActive,
-                  ]}>
-                  {isUrdu ? `ادھار والے (${pendingCount})` : `Due Accounts (${pendingCount})`}
-                </Text>
-              </Pressable>
+          <View style={styles.sectionRow}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>
+              {isUrdu ? 'گاہک کارڈز' : 'Customer Cards'}
+            </Text>
+            <View style={styles.activePill}>
+              <Text style={styles.activePillText}>
+                {isUrdu ? `${pendingCount} باقی` : `${pendingCount} active`}
+              </Text>
             </View>
           </View>
 
-          {/* Subheader: "Customers" section header with "Res All" reset link */}
-          <View style={styles.subHeaderBar}>
-            <Text style={[styles.subHeaderTitle, { color: theme.text }]}>
-              {isUrdu ? 'گاہکوں کی فہرست' : 'Customers'}
-            </Text>
-            {selectedFilter !== 'all' || searchQuery ? (
-              <Pressable onPress={() => { setSelectedFilter('all'); setSearchQuery(''); }}>
-                <Text style={styles.resetAllLink}>
-                  {isUrdu ? 'تمام دکھائیں' : 'Res All'}
-                </Text>
-              </Pressable>
-            ) : (
-              <Text style={[styles.resetAllLink, { color: theme.textSecondary }]}>
-                {filteredCustomers.length} {isUrdu ? 'کل' : 'Total'}
-              </Text>
-            )}
+          <View style={styles.chipsRow}>
+            {filterChips.map((chip) => {
+              const active = selectedFilter === chip.key;
+              return (
+                <Pressable
+                  key={chip.key}
+                  onPress={() => setSelectedFilter(chip.key)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active ? '#065F46' : theme.card,
+                      borderColor: active ? '#065F46' : theme.border,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: active ? '#FFFFFF' : theme.textSecondary },
+                    ]}>
+                    {chip.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           {filteredCustomers.length === 0 ? (
             <EmptyState
+              mascotMood="present"
               icon="people-outline"
               title={t('noKhataFound')}
               subtitle={
@@ -378,26 +399,19 @@ export const KhataScreen: React.FC = () => {
               }
             />
           ) : (
-            <View style={styles.customersList}>
-              {filteredCustomers.map((customer) => (
-                <CustomerKhataCard
-                  key={customer.id}
-                  customer={customer}
-                  onPress={(c) => setActionSheetCustomerId(c.id)}
-                />
-              ))}
-            </View>
+            <View style={styles.cardsList}>{filteredCustomers.map(renderCard)}</View>
           )}
         </View>
       </ScrollView>
 
-      {/* ── Floating Add Customer Button (Matching Reference Design) ── */}
+      {/* Floating Add Customer */}
       <Pressable
         onPress={handleOpenAddCustomer}
         accessibilityRole="button"
         accessibilityLabel={isUrdu ? 'نیا گاہک شامل کریں' : 'Add Customer'}
         style={({ pressed }) => [
           styles.floatingAddCustomerBtn,
+          { [isUrdu ? 'left' : 'right']: 20 } as any,
           pressed && { transform: [{ scale: 0.95 }] },
         ]}>
         <Ionicons name="add" size={18} color="#FFFFFF" />
@@ -406,7 +420,6 @@ export const KhataScreen: React.FC = () => {
         </Text>
       </Pressable>
 
-      {/* ── Customer Detail & Quick Actions Bottom Sheet ── */}
       <CustomerActionSheet
         visible={actionSheetCustomer !== null}
         customer={actionSheetCustomer}
@@ -444,12 +457,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  khataMainScroll: {
+  mainScroll: {
     flex: 1,
   },
-  khataScrollContent: {
+  scrollContent: {
     flexGrow: 1,
-    paddingBottom: 96,
+    paddingBottom: 120,
   },
   topSection: {
     paddingHorizontal: Spacing.lg,
@@ -459,9 +472,36 @@ const styles = StyleSheet.create({
     marginHorizontal: 'auto',
     width: '100%',
   },
-  heroCardShadowWrap: {
+  hero: {
     borderRadius: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
     ...Shadows.md,
+  },
+  heroLabel: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 2,
+  },
+  heroValue: {
+    color: '#FFFFFF',
+    fontSize: 40,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    marginTop: 4,
+  },
+  heroSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+  },
+  heroSub: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 12.5,
+    fontWeight: '600',
+    flex: 1,
   },
   stickySearchWrap: {
     width: '100%',
@@ -475,57 +515,6 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     marginHorizontal: 'auto',
   },
-  tabsHeaderContainer: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 1,
-    marginBottom: 8,
-  },
-  tabsHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 16,
-  },
-  tabItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderBottomWidth: 2.5,
-    borderBottomColor: 'transparent',
-  },
-  tabItemActive: {
-    borderBottomColor: '#16A34A',
-  },
-  tabItemText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  tabItemTextActive: {
-    fontWeight: '800',
-  },
-  subHeaderBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 2,
-    marginBottom: 6,
-  },
-  subHeaderTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  resetAllLink: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#16A34A',
-  },
   contentWrap: {
     flex: 1,
     paddingHorizontal: Spacing.lg,
@@ -534,21 +523,115 @@ const styles = StyleSheet.create({
     marginHorizontal: 'auto',
     width: '100%',
   },
-  customersScroll: {
-    flex: 1,
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    marginBottom: 10,
   },
-  customersList: {
-    gap: 10,
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  activePill: {
+    backgroundColor: '#F59E0B',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+  },
+  activePillText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  chip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  cardsList: {
+    gap: 12,
     paddingBottom: 28,
+  },
+  card: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    ...Shadows.sm,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  cardName: {
+    flex: 1,
+    fontSize: 16.5,
+    fontWeight: '700',
+  },
+  cardAmount: {
+    fontSize: 19,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  meterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingLeft: 66,
+  },
+  meterTrack: {
+    flex: 1,
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  meterFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  daysPill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  daysPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
   },
   floatingAddCustomerBtn: {
     position: 'absolute',
-    bottom: 24,
-    right: 20,
+    bottom: 104,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#059669',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 14,
