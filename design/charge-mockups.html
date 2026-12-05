@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charge Screen — HTML Design Mockups</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #EFEAE0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #12211B; padding: 28px 18px 48px; }
+  h1 { font-size: 26px; font-weight: 800; text-align: center; }
+  .sub { text-align: center; color: #5B6B62; font-size: 14px; margin: 6px auto 4px; max-width: 720px; }
+  .rule { text-align: center; color: #065F46; font-weight: 700; font-size: 13.5px; margin-bottom: 26px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 34px 26px; justify-content: center; max-width: 1180px; margin: 0 auto; }
+  .cell { width: 300px; }
+  .cap { margin-top: 12px; text-align: center; }
+  .cap b { font-size: 15.5px; }
+  .cap span { display: block; color: #5B6B62; font-size: 12.5px; margin-top: 3px; line-height: 1.45; }
+  .live { display: inline-block; background: #059669; color: #fff; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; margin-left: 6px; letter-spacing: .4px; }
+  .phone { width: 300px; height: 600px; background: #FFFBF4; border: 3px solid #1C2B24; border-radius: 34px; overflow: hidden; position: relative; box-shadow: 0 14px 30px rgba(18,33,27,.18); display: flex; flex-direction: column; }
+  .notch { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 86px; height: 17px; background: #1C2B24; border-radius: 999px; z-index: 5; }
+  .scr { flex: 1; display: flex; flex-direction: column; padding: 34px 16px 16px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #5B6B62; margin-bottom: 6px; }
+  .hdr b { color: #12211B; font-size: 15.5px; }
+  .tlabel { text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: 2.5px; color: #8A968E; margin-top: 8px; }
+  .total { text-align: center; font-size: 41px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .btn-cash { background: #059669; color: #fff; border-radius: 17px; padding: 15px 16px; margin-top: 14px; display: flex; gap: 11px; align-items: center; }
+  .btn-cash .ck { width: 27px; height: 27px; border: 2.5px solid #fff; border-radius: 50%; text-align: center; line-height: 23px; font-weight: 800; flex: none; }
+  .btn-cash b { font-size: 18.5px; display: block; }
+  .btn-cash small { opacity: .85; font-size: 12px; }
+  .online { text-align: center; color: #5B6B62; font-size: 12.5px; text-decoration: underline; margin: 10px 0 2px; }
+  .card { background: #fff; border: 1px solid #E7E3D3; border-radius: 17px; padding: 13px; margin-top: 10px; }
+  .card h3 { font-size: 15px; margin-bottom: 10px; }
+  .bar { display: flex; height: 50px; border-radius: 13px; overflow: hidden; position: relative; }
+  .bar .bc { background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .bar .bu { background: #D97706; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .grip { position: absolute; top: 11px; width: 28px; height: 28px; background: #fff; border: 1.5px solid #D8D2BE; border-radius: 50%; transform: translateX(-50%); text-align: center; line-height: 26px; color: #8A968E; font-weight: 800; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .amts { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-top: 7px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 7px; margin-top: 10px; }
+  .chip { flex: 1; text-align: center; font-size: 12px; font-weight: 700; border: 1px solid #E7E3D3; background: #F7F4EC; border-radius: 999px; padding: 7px 2px; }
+  .chip.gold { color: #B45309; border-color: #D97706; }
+  .chip.green { color: #059669; border-color: #059669; }
+  .cust { display: flex; align-items: center; gap: 9px; border-top: 1px solid #EFEAD9; margin-top: 11px; padding-top: 10px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: #FEF3C7; color: #B45309; font-weight: 800; font-size: 12.5px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .cust b { font-size: 13.5px; display: block; }
+  .cust small { color: #B45309; font-size: 11.5px; }
+  .cust .chg { margin-left: auto; color: #0284C7; font-size: 12.5px; font-weight: 700; text-decoration: underline; }
+  .confirm { background: #065F46; color: #fff; border-radius: 15px; text-align: center; padding: 12px 8px; margin-top: 12px; }
+  .confirm b { font-size: 16px; letter-spacing: .5px; display: block; }
+  .confirm small { opacity: .85; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .door { border-radius: 17px; padding: 16px; margin-top: 11px; display: flex; gap: 12px; align-items: center; }
+  .door .ic { font-size: 21px; flex: none; font-weight: 800; }
+  .door b { font-size: 17.5px; display: block; }
+  .door small { font-size: 12px; opacity: .85; }
+  .door.cash { background: #059669; color: #fff; }
+  .door.udh { background: #F59E0B; color: #231303; }
+  .door.split { background: #fff; border: 2px solid #D97706; color: #12211B; }
+  .hero-amt { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; }
+  .hero-amt .lab { font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .hero-amt .val { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .q { font-size: 31px; font-weight: 800; line-height: 1.2; margin-top: 26px; }
+  .dots { text-align: center; margin-top: 4px; }
+  .dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #D8D2BE; margin: 0 3px; }
+  .dots i.on { background: #059669; }
+  .bigans { border-radius: 20px; text-align: center; padding: 26px 10px; margin-top: 16px; color: #fff; }
+  .bigans b { font-size: 26px; display: block; }
+  .bigans small { font-size: 12.5px; opacity: .85; }
+  .half { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 10px; }
+  .half b { font-size: 31px; margin-top: 6px; }
+  .half small { font-size: 12.5px; opacity: .88; }
+  .half .ic { font-size: 30px; font-weight: 800; }
+  .seam { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #fff; border-radius: 50%; width: 118px; height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.25); z-index: 4; text-align: center; }
+  .seam b { font-size: 19px; font-variant-numeric: tabular-nums; }
+  .seam small { font-size: 9.5px; color: #5B6B62; padding: 0 12px; line-height: 1.3; }
+  .row { background: #fff; border: 1.5px solid #E7E3D3; border-radius: 14px; padding: 13px 12px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; }
+  .row.sel { border-color: #059669; background: #ECFDF5; }
+  .radio { width: 21px; height: 21px; border: 2px solid #B9BFA9; border-radius: 50%; flex: none; margin-top: 1px; }
+  .row.sel .radio { border-color: #059669; background: radial-gradient(circle, #059669 0 6px, transparent 7px); }
+  .row b { font-size: 14.5px; font-variant-numeric: tabular-nums; line-height: 1.4; }
+  .row .cust { border-top: 1px solid #D9EADF; width: 100%; }
+  .dash { border: 1.5px dashed #B9BFA9; border-radius: 14px; text-align: center; color: #5B6B62; font-size: 13px; font-weight: 600; padding: 12px; margin-top: 10px; }
+  .foot-note { max-width: 760px; margin: 34px auto 0; background: #fff; border: 1px solid #E7E3D3; border-radius: 14px; padding: 14px 18px; font-size: 13.5px; line-height: 1.6; color: #374151; }
+  .foot-note b { color: #065F46; }
+</style>
+</head>
+<body>
+<h1>Charge Screen — Design Mockups</h1>
+<p class="sub">Ek hi kaam, chhe (6) mukhtalif design. Har design mein wohi bill: <b>Total Rs. 1,770</b> — rakam New Bill se aati hai, yahan dobara type nahi hoti.</p>
+<p class="rule">Poora Cash &nbsp;·&nbsp; Poora Udhaar &nbsp;·&nbsp; Kuch Cash, Baqi Udhaar</p>
+
+<div class="grid">
+
+  <!-- 1 · FINAL (BUILT) -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><span>‹ Payment</span><span>Bill · 5 items</span></div>
+      <div class="tlabel">TOTAL</div><div class="total">Rs. 1,770</div>
+      <div class="btn-cash"><div class="ck">✓</div><div><b>POORA CASH</b><small>Rs. 1,770 · one tap, bill complete</small></div></div>
+      <div class="online">Online mila? JazzCash / EasyPaisa</div>
+      <div class="card"><h3>Kuch Cash, Baqi Udhaar</h3>
+        <div class="bar"><div class="bc" style="width:56.5%">Cash 1,000</div><div class="bu" style="flex:1">Udhaar 770</div><div class="grip" style="left:56.5%">⋮</div></div>
+        <div class="amts"><span style="color:#059669">Cash Rs. 1,000</span><span style="color:#B45309">Udhaar Rs. 770</span></div>
+        <div class="chips"><div class="chip">Aadha / Aadha</div><div class="chip gold">Poora Udhaar</div><div class="chip green">Poora Cash</div></div>
+        <div class="cust"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>Pehle se baqi: Rs. 6,120</small></div><span class="chg">Change</span></div>
+      </div>
+      <div class="confirm"><b>MUKAMMAL KAREIN</b><small>Rs. 1,000 Cash + Rs. 770 Udhaar · Ahmed Raza</small></div>
+    </div></div>
+    <div class="cap"><b>1 · Final Design</b><span class="live">APP MEIN BUILT HAI</span><span>Jo aam hai woh sab se upar (Cash, 1 tap). Split aur customer neeche ek card mein. Confirm button apna nateeja khud likhta hai.</span></div>
+  </div>
+
+  <!-- 2 · THREE DOORS -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><span>‹ Payment</span><span>Bill · 5 items</span></div>
+      <div class="tlabel">TOTAL</div><div class="total">Rs. 1,770</div>
+      <div style="height:8px"></div>
+      <div class="door cash"><div class="ic">Rs</div><div><b>POORA CASH</b><small>Rs. 1,770 abhi</small></div></div>
+      <div class="door udh"><div class="ic">▤</div><div><b>POORA UDHAAR</b><small>Saara khata mein likhein</small></div></div>
+      <div class="door split"><div class="ic">◐</div><div><b>KUCH ABHI, BAQI UDHAAR</b><small>Thoda cash, baqi khata</small></div></div>
+      <div style="flex:1"></div>
+      <p style="text-align:center;color:#8A968E;font-size:12px">Teen darwaze — jo dabao, bill usi tarah band hoga</p>
+    </div></div>
+    <div class="cap"><b>2 · Teen Darwaze</b><span>Screen par sirf teen baray card. Cash ya Udhaar = 1 tap. Teesra dabao to split wala qadam khulta hai — ek extra step, lekin seekhne ko kuch nahi.</span></div>
+  </div>
+
+  <!-- 3 · SPLIT BAR HERO -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><span>‹ Payment</span><span>Bill · 5 items</span></div>
+      <div class="tlabel">TOTAL</div><div class="total">Rs. 1,770</div>
+      <p style="text-align:center;color:#5B6B62;font-size:12.5px;margin-top:10px">Bar ko kheench kar taqseem tay karein</p>
+      <div class="bar" style="height:64px;margin-top:8px"><div class="bc" style="width:56.5%;font-size:14px">1,000</div><div class="bu" style="flex:1;font-size:14px">770</div><div class="grip" style="left:56.5%;top:18px">⋮</div></div>
+      <div class="hero-amt"><div><div class="lab" style="color:#059669">CASH ABHI</div><div class="val" style="color:#059669">Rs. 1,000</div></div><div style="text-align:right"><div class="lab" style="color:#B45309">UDHAAR</div><div class="val" style="color:#B45309">Rs. 770</div></div></div>
+      <div class="chips"><div class="chip">Poora Cash</div><div class="chip">Aadha / Aadha</div><div class="chip gold">Poora Udhaar</div></div>
+      <div class="card" style="margin-top:12px">
+        <div class="cust" style="border-top:none;margin-top:0;padding-top:0"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>Pehle se baqi: Rs. 6,120 → Naya: Rs. 6,890</small></div><span class="chg">Change</span></div>
+      </div>
+      <div class="confirm"><b>MUKAMMAL KAREIN</b><small>Rs. 1,000 Cash + Rs. 770 Udhaar · Ahmed Raza</small></div>
+    </div></div>
+    <div class="cap"><b>3 · Bar Hi Hero</b><span>Poori screen ek hi cheez ke gird: taqseem. Dono rakamein dev-size mein. Cash poora karna ho to bar ko aakhir tak kheenchna hoga — Poora Cash ka alag button nahi.</span></div>
+  </div>
+
+  <!-- 4 · SAWAL JAWAB -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="dots"><i class="on"></i><i></i><i></i></div>
+      <div class="q">Paisa kaise<br>mile ga?</div>
+      <p style="color:#5B6B62;font-size:13.5px;margin-top:8px">Bill · Rs. 1,770</p>
+      <div class="bigans" style="background:#059669"><b>Rs CASH</b><small>poora abhi</small></div>
+      <div class="bigans" style="background:#F59E0B;color:#231303"><b>▤ KHATA MEIN</b><small>udhaar likhein</small></div>
+      <div style="flex:1"></div>
+      <p style="text-align:center;color:#8A968E;font-size:12px">Har screen par ek sawal, do jawab</p>
+    </div></div>
+    <div class="cap"><b>4 · Sawal Jawab</b><span>Screen wohi poochti hai jo dukaandaar poochta hai. Cash → khatam. Khata → agla sawal "kis ke naam?" Split ki zaroorat ho to teesra sawal khud aata hai.</span></div>
+  </div>
+
+  <!-- 5 · DO HISSE -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div>
+      <div style="flex:1;display:flex;flex-direction:column;position:relative">
+        <div class="half" style="background:#059669"><div class="ic">Rs</div><b>CASH</b><small>Poora abhi mile ga</small></div>
+        <div class="half" style="background:#F59E0B;color:#231303"><div class="ic">▤</div><b>KHATA</b><small>Udhaar likhein</small></div>
+        <div class="seam"><b>Rs. 1,770</b><small>dono? yahan dabayein</small></div>
+      </div>
+    </div>
+    <div class="cap"><b>5 · Do Hisse</b><span>Poori screen do rang, beech mein total. Ghalati ki gunjaish sab se kam — dabana hi mushkil hai galat jagah. Split beech wale gole se khulta hai.</span></div>
+  </div>
+
+  <!-- 6 · LIKHA HUA SPLIT -->
+  <div class="cell">
+    <div class="phone"><div class="notch"></div><div class="scr">
+      <div class="hdr"><span>‹ Payment</span><span>Bill · 5 items</span></div>
+      <div class="tlabel">TOTAL</div><div class="total">Rs. 1,770</div>
+      <div class="row"><div class="radio"></div><b>Cash Rs. 1,770 · Udhaar Rs. 0</b></div>
+      <div class="row sel"><div class="radio"></div><div style="flex:1"><b>Cash Rs. 885 · Udhaar Rs. 885</b>
+        <div class="cust"><div class="avatar">AR</div><div><b>Ahmed Raza</b><small>Pehle se baqi: Rs. 6,120</small></div><span class="chg">Change</span></div></div>
+      </div>
+      <div class="row"><div class="radio"></div><b>Cash Rs. 0 · Udhaar Rs. 1,770</b></div>
+      <div class="dash">+ Apni marzi ka split</div>
+      <div style="flex:1"></div>
+      <div class="confirm"><b>MUKAMMAL KAREIN</b><small>Rs. 885 Cash + Rs. 885 Udhaar · Ahmed Raza</small></div>
+    </div></div>
+    <div class="cap"><b>6 · Likha Hua Split</b><span>Koi control seekhna nahi — har taqseem pehle se numbers mein likhi hai, bas parh kar ek satar chunni hai. Apni marzi ka split alag se.</span></div>
+  </div>
+
+</div>
+
+<div class="foot-note"><b>Note:</b> Design 1 app mein pehle se built aur test shuda hai — baqi paanch usi kaam ke dusre roop hain. Jo design pasand aaye, us ka number bata dein; main app ko usi par le jaaon ga. Koi design pasand na aaye to bata dein ke kis design mein kya kharabi hai — tasaveer nahi, ye HTML hai: har lafz aur number asal hai, ghalat hisaab mumkin nahi.</div>
+</body>
+</html>
