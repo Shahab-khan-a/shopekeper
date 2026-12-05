@@ -212,7 +212,7 @@ export function buildThermalReceiptHTML(
           <span>Payment / ادائیگی:</span>
           <span class="bold">${paymentLabel}</span>
         </div>
-        ${cleanPaid > 0 ? `<div class="row" style="color: #059669; font-weight: bold;"><span>Cash Paid / نقد وصول:</span><span>Rs.${cleanPaid}</span></div>` : ''}
+        ${cleanPaid > 0 ? `<div class="row" style="color: #059669; font-weight: bold;"><span>Cash Paid / نقد وصول:</span><span>Rs.${cleanPaid + (sale.change || 0)}</span></div>` : ''}
         ${sale.paymentMethod === 'udhaar' && Math.max(0, sale.grandTotal - cleanPaid) > 0 ? `<div class="row" style="color: #dc2626; font-weight: bold;"><span>Baki / ادھار کھاتہ:</span><span>Rs.${Math.max(0, sale.grandTotal - cleanPaid)}</span></div>` : ''}
         ${sale.change ? `<div class="row"><span>Change / بقایا واپس:</span><span class="bold">Rs.${sale.change}</span></div>` : ''}
 

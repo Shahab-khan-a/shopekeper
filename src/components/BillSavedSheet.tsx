@@ -170,8 +170,11 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(9,22,16,0.58)', justifyContent: 'flex-end', padding: 16, paddingBottom: 20, gap: 12 }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(9,22,16,0.58)' }}>
         <Pressable style={{ position: 'absolute', inset: 0 }} onPress={onClose} />
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 16, paddingBottom: 20, gap: 12 }}
+          showsVerticalScrollIndicator={false}>
 
         {/* ——— The receipt paper ——— */}
         <Animated.View style={paperStyle}>
@@ -259,11 +262,12 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 <View>{items.map(renderItem)}</View>
               )}
 
-              <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#D8D2BC', marginVertical: 9 }} />
+              <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#D8D2BC', marginTop: 9 }} />
 
-              {/* Totals + payment — the stamp lands in this zone, above the
-                  TOTAL row, so it never covers the digits. */}
-              <View style={{ position: 'relative' }}>
+              {/* Totals + payment. The stamp sits in the empty 34px band
+                  above this zone — never over the TOTAL digits, and never
+                  over the last item row on short (1–2 item) receipts. */}
+              <View style={{ position: 'relative', marginTop: 34 }}>
                 {sale.discount > 0 && (
                   <>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
@@ -293,7 +297,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>{isUrdu ? 'نقد ملا' : 'Cash mila'}</Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#059669', fontVariant: ['tabular-nums'] }}>
                       {sym}
-                      {breakdown.cleanPaid.toLocaleString()}
+                      {(breakdown.cleanPaid + change).toLocaleString()}
                     </Text>
                   </View>
                 )}
@@ -324,7 +328,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                     {
                       position: 'absolute',
                       right: 2,
-                      top: sale.discount > 0 ? -14 : -24,
+                      top: -32,
                       borderWidth: 3,
                       borderColor: stampColor,
                       borderRadius: 8,
@@ -403,6 +407,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
             </View>
           </View>
         )}
+        </ScrollView>
       </View>
     </Modal>
   );
