@@ -124,6 +124,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
   const [barWidth, setBarWidth] = useState(0);
+  const [notesW, setNotesW] = useState(0);
   const [isUdhaarSheetOpen, setIsUdhaarSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -1630,23 +1631,63 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           )}
           <View style={{ height: 1, backgroundColor: theme.border, marginTop: 10 }} />
 
-          {/* The two notes — their widths follow the split */}
-          <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
-            {(cashPart > 0 || total === 0) && (
+          {/* The two notes — full-size notes FLOW with the slider: the green
+              note slides out to the left, the gold note flows in from the
+              right. Each note's visible area expands/shrinks with its share;
+              the notes themselves are never squeezed. The amount bands ride
+              on top, their widths following the split. */}
+          <View
+            onLayout={(e) => setNotesW(e.nativeEvent.layout.width)}
+            style={{
+              marginTop: 12,
+              height: 208,
+              borderRadius: 14,
+              overflow: 'hidden',
+              position: 'relative',
+              backgroundColor: '#0B3D2C',
+            }}>
+            <View
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: notesW > 0 ? notesW : '100%',
+                height: 208,
+                transform: [{ translateX: -udhaarShare * notesW }],
+              }}>
+              <Image source={NOTE_GREEN} style={{ width: '100%', height: 208 }} resizeMode="cover" />
+            </View>
+            {udhaarPart > 0 && (
               <View
                 style={{
-                  flex: Math.max(1, cashPart),
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  position: 'relative',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: notesW > 0 ? notesW : '100%',
+                  height: 208,
+                  transform: [{ translateX: cashShare * notesW }],
                 }}>
-                <Image source={NOTE_GREEN} style={{ width: '100%', height: 208 }} resizeMode="cover" />
+                <Image source={NOTE_GOLD} style={{ width: '100%', height: 208 }} resizeMode="cover" />
+              </View>
+            )}
+            {cashPart > 0 && udhaarPart > 0 && notesW > 0 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: cashShare * notesW - 1.5,
+                  width: 3,
+                  backgroundColor: 'rgba(255,255,255,0.9)',
+                }}
+              />
+            )}
+            {/* Amount bands — widths follow the split */}
+            <View style={{ position: 'absolute', left: 8, right: 8, bottom: 10, flexDirection: 'row', gap: 8 }}>
+              {(cashPart > 0 || total === 0) && (
                 <View
                   style={{
-                    position: 'absolute',
-                    left: 8,
-                    right: 8,
-                    bottom: 10,
+                    flex: Math.max(1, cashPart),
                     backgroundColor: 'rgba(4,47,35,0.88)',
                     borderRadius: 12,
                     paddingHorizontal: 12,
@@ -1691,41 +1732,27 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     </Text>
                   )}
                 </View>
-              </View>
-            )}
-            {udhaarPart > 0 && (
-              <View
-                style={{
-                  flex: Math.max(1, udhaarPart),
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  position: 'relative',
-                }}>
-                <Image source={NOTE_GOLD} style={{ width: '100%', height: 208 }} resizeMode="cover" />
-                {udhaarShare >= 0.22 && (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      left: 8,
-                      right: 8,
-                      bottom: 10,
-                      backgroundColor: 'rgba(69,42,4,0.88)',
-                      borderRadius: 12,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                    }}>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-                      {language === 'ur' ? 'ادھار' : 'UDHAAR'}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={{ color: '#FFFFFF', fontSize: amtFontUdhaar, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                      {sym} {udhaarPart.toLocaleString()}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
+              )}
+              {udhaarPart > 0 && udhaarShare >= 0.22 && (
+                <View
+                  style={{
+                    flex: Math.max(1, udhaarPart),
+                    backgroundColor: 'rgba(69,42,4,0.88)',
+                    borderRadius: 12,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                  }}>
+                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
+                    {language === 'ur' ? 'ادھار' : 'UDHAAR'}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: '#FFFFFF', fontSize: amtFontUdhaar, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                    {sym} {udhaarPart.toLocaleString()}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
 
           {udhaarPart > 0 && udhaarShare < 0.22 && (
