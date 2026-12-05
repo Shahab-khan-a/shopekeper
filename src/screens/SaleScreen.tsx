@@ -1523,8 +1523,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     const amtFontUdhaar = udhaarShare >= 0.55 ? 30 : udhaarShare >= 0.35 ? 23 : 17;
 
     const setPayFromX = (x: number) => {
-      if (barWidth <= 0 || total <= 0) return;
-      const ratio = Math.max(0, Math.min(1, x / barWidth));
+      if (barWidth <= 40 || total <= 0) return;
+      const ratio = Math.max(0, Math.min(1, (x - 20) / (barWidth - 40)));
       setPayAmt(Math.round((ratio * total) / 10) * 10);
       setPayText(null);
     };
@@ -1648,36 +1648,44 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     paddingHorizontal: 12,
                     paddingVertical: 8,
                   }}>
-                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-                    {language === 'ur' ? 'ابھی ملا' : 'ABHI MILA'}
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: amtFontCash, fontWeight: '800' }}>{sym}</Text>
-                    <TextInput
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        fontSize: amtFontCash,
-                        fontWeight: '800',
-                        color: '#FFFFFF',
-                        fontVariant: ['tabular-nums'],
-                        padding: 0,
-                      }}
-                      keyboardType="numeric"
-                      value={payText !== null ? payText : pay.toLocaleString()}
-                      onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
-                      onChangeText={(txt) => {
-                        const digits = txt.replace(/[^0-9]/g, '');
-                        setPayText(digits);
-                        setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
-                      }}
-                      onBlur={() => setPayText(null)}
-                      selectTextOnFocus
-                      // @ts-ignore web-only: stop the focus outline overflowing the card
-                      outlineStyle="none"
-                    />
-                    <Ionicons name="create-outline" size={15} color="#FFFFFF" />
-                  </View>
+                  {cashShare >= 0.22 ? (
+                    <>
+                      <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
+                        {language === 'ur' ? 'ابھی ملا' : 'ABHI MILA'}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: amtFontCash, fontWeight: '800' }}>{sym}</Text>
+                        <TextInput
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            fontSize: amtFontCash,
+                            fontWeight: '800',
+                            color: '#FFFFFF',
+                            fontVariant: ['tabular-nums'],
+                            padding: 0,
+                          }}
+                          keyboardType="numeric"
+                          value={payText !== null ? payText : pay.toLocaleString()}
+                          onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
+                          onChangeText={(txt) => {
+                            const digits = txt.replace(/[^0-9]/g, '');
+                            setPayText(digits);
+                            setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
+                          }}
+                          onBlur={() => setPayText(null)}
+                          selectTextOnFocus
+                          // @ts-ignore web-only: stop the focus outline overflowing the card
+                          outlineStyle="none"
+                        />
+                        {cashShare >= 0.5 && <Ionicons name="create-outline" size={15} color="#FFFFFF" />}
+                      </View>
+                    </>
+                  ) : (
+                    <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                      {sym} {cashPart.toLocaleString()}
+                    </Text>
+                  )}
                 </View>
               </View>
             )}
@@ -1690,29 +1698,39 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   position: 'relative',
                 }}>
                 <Image source={NOTE_GOLD} style={{ width: '100%', height: 272 }} resizeMode="cover" />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 8,
-                    right: 8,
-                    bottom: 10,
-                    backgroundColor: 'rgba(69,42,4,0.88)',
-                    borderRadius: 12,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                  }}>
-                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
-                    {language === 'ur' ? 'ادھار' : 'UDHAAR'}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={{ color: '#FFFFFF', fontSize: amtFontUdhaar, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                    {sym} {udhaarPart.toLocaleString()}
-                  </Text>
-                </View>
+                {udhaarShare >= 0.22 && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: 8,
+                      right: 8,
+                      bottom: 10,
+                      backgroundColor: 'rgba(69,42,4,0.88)',
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                    }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
+                      {language === 'ur' ? 'ادھار' : 'UDHAAR'}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: '#FFFFFF', fontSize: amtFontUdhaar, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                      {sym} {udhaarPart.toLocaleString()}
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
           </View>
+
+          {udhaarPart > 0 && udhaarShare < 0.22 && (
+            <View style={{ alignSelf: 'center', marginTop: 10, backgroundColor: '#D97706', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                {language === 'ur' ? 'ادھار' : 'UDHAAR'} {sym} {udhaarPart.toLocaleString()}
+              </Text>
+            </View>
+          )}
 
           {udhaarPart === 0 && total > 0 ? (
             <Text style={{ textAlign: 'center', marginTop: 10, fontSize: 14, fontWeight: '800', color: '#059669' }}>
@@ -1732,15 +1750,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             onResponderMove={(e) => setPayFromX(e.nativeEvent.locationX)}
             onResponderRelease={(e) => setPayFromX(e.nativeEvent.locationX)}
             style={{ height: 44, justifyContent: 'center', marginTop: 8, position: 'relative' }}>
-            <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#E7DFC8' }} />
+            <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#E7DFC8', marginHorizontal: 20 }} />
             {total > 0 && (
               <View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
                   top: 2,
-                  left: `${sliderPct * 100}%`,
-                  marginLeft: -20,
+                  left: sliderPct * Math.max(0, barWidth - 40),
                   width: 40,
                   height: 40,
                   borderRadius: 20,
@@ -1756,7 +1773,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               />
             )}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20 }}>
             <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
               {sym} 0
             </Text>
