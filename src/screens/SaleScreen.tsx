@@ -1640,7 +1640,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   overflow: 'hidden',
                   position: 'relative',
                 }}>
-                <Image source={NOTE_GREEN} style={{ width: '100%', height: 272 }} resizeMode="cover" />
+                <Image source={NOTE_GREEN} style={{ width: '100%', height: 208 }} resizeMode="cover" />
                 <View
                   style={{
                     position: 'absolute',
@@ -1701,7 +1701,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   overflow: 'hidden',
                   position: 'relative',
                 }}>
-                <Image source={NOTE_GOLD} style={{ width: '100%', height: 272 }} resizeMode="cover" />
+                <Image source={NOTE_GOLD} style={{ width: '100%', height: 208 }} resizeMode="cover" />
                 {udhaarShare >= 0.22 && (
                   <View
                     style={{
