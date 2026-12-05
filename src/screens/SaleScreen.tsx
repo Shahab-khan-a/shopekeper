@@ -1525,7 +1525,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     const setPayFromX = (x: number) => {
       if (barWidth <= 40 || total <= 0) return;
       const ratio = Math.max(0, Math.min(1, (x - 20) / (barWidth - 40)));
-      setPayAmt(Math.round((ratio * total) / 10) * 10);
+      // Edge snap: dragging to either end lands exactly on full / zero,
+      // so the default state is always one clean note.
+      const snapped =
+        ratio > 0.98 ? total : ratio < 0.02 ? 0 : Math.round((ratio * total) / 10) * 10;
+      setPayAmt(snapped);
       setPayText(null);
     };
 
