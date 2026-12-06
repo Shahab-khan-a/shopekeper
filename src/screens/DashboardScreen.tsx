@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -106,49 +105,57 @@ function useCountUp(target: number): number {
   return display;
 }
 
-// Quick-action artwork (generated for these buttons; soft colour fields, no text)
-const ART_NEW_BILL = require('../../assets/home-actions/new-bill.jpg');
-const ART_KHATA = require('../../assets/home-actions/khata.jpg');
-const ART_STOCK = require('../../assets/home-actions/stock.jpg');
-const ART_LAST_BILL = require('../../assets/home-actions/last-bill.jpg');
-const ART_ADD_ITEM = require('../../assets/home-actions/add-item.jpg');
-const ART_DAY_END = require('../../assets/home-actions/day-end.jpg');
-
-interface ActionButtonProps {
-  art: number;
+interface NeuActionButtonProps {
+  icon: string;
+  iconColor: string;
   label: string;
   value: string;
   sub: string;
   valueColor: string;
-  bandBg: string;
+  paper: string;
+  dark: boolean;
   ink: string;
   muted: string;
-  shadow: object | null;
   onPress: () => void;
 }
 
-const ActionButton: React.FC<ActionButtonProps> = ({
-  art,
+// Neumorphic quick-action tile — N2 Centre Well layout (user pick, 2026-12-06):
+// the tile is extruded from the paper itself (dual boxShadow), the icon sits in
+// a pressed-in circular well, label / value / sub are centred under it.
+const NeuActionButton: React.FC<NeuActionButtonProps> = ({
+  icon,
+  iconColor,
   label,
   value,
   sub,
   valueColor,
-  bandBg,
+  paper,
+  dark,
   ink,
   muted,
-  shadow,
   onPress,
-}) => (
-  <Pressable
-    style={({ pressed }) => [
-      styles.btnCard,
-      shadow,
-      pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-    ]}
-    onPress={onPress}
-  >
-    <Image source={art} style={styles.btnArt} resizeMode="cover" />
-    <View style={[styles.btnBand, { backgroundColor: bandBg }]}>
+}) => {
+  const outer = dark
+    ? '7px 7px 14px rgba(0,0,0,0.50), -7px -7px 14px rgba(255,255,255,0.06)'
+    : '7px 7px 14px rgba(163,155,120,0.38), -7px -7px 14px rgba(255,255,255,0.95)';
+  const pressedShadow = dark
+    ? 'inset 4px 4px 9px rgba(0,0,0,0.55), inset -4px -4px 9px rgba(255,255,255,0.06)'
+    : 'inset 4px 4px 9px rgba(163,155,120,0.38), inset -4px -4px 9px rgba(255,255,255,0.95)';
+  const wellShadow = dark
+    ? 'inset 3px 3px 7px rgba(0,0,0,0.55), inset -3px -3px 7px rgba(255,255,255,0.07)'
+    : 'inset 3px 3px 7px rgba(163,155,120,0.42), inset -3px -3px 7px rgba(255,255,255,0.95)';
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.btnCard,
+        { backgroundColor: paper, boxShadow: pressed ? pressedShadow : outer },
+        pressed && { transform: [{ scale: 0.97 }] },
+      ]}
+      onPress={onPress}
+    >
+      <View style={[styles.btnWell, { backgroundColor: paper, boxShadow: wellShadow }]}>
+        <Ionicons name={icon as any} size={22} color={iconColor} />
+      </View>
       <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
         {label}
       </Text>
@@ -158,9 +165,9 @@ const ActionButton: React.FC<ActionButtonProps> = ({
       <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
         {sub}
       </Text>
-    </View>
-  </Pressable>
-);
+    </Pressable>
+  );
+};
 
 export const DashboardScreen: React.FC = () => {
   const {
@@ -173,6 +180,8 @@ export const DashboardScreen: React.FC = () => {
     outOfStockProducts,
     settings,
     setActiveTab,
+    dayEndPending,
+    clearDayEndRequest,
     language,
     t,
     showAlert,
@@ -186,7 +195,6 @@ export const DashboardScreen: React.FC = () => {
   const ink = dark ? theme.text : '#14201B';
   const muted = dark ? theme.textMuted : '#7A8A81';
   const cardBg = dark ? theme.card : '#FFFFFF';
-  const bandBg = dark ? 'rgba(15,23,32,0.94)' : 'rgba(255,255,255,0.94)';
   const goldText = dark ? '#FBBF24' : '#B45309';
   const ringTrack = dark ? '#263449' : '#E7E3D3';
   const rowBorder = dark ? 'rgba(255,255,255,0.07)' : '#F0EBDB';
@@ -274,6 +282,15 @@ export const DashboardScreen: React.FC = () => {
     });
     setDayEndOpen(true);
   };
+  // Day-End now lives in Settings (grid tile replaced by Settings, 2026-12-06):
+  // the Settings row raises dayEndPending and navigates here; open the tally.
+  useEffect(() => {
+    if (dayEndPending) {
+      clearDayEndRequest();
+      openDayEnd();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayEndPending]);
   useEffect(() => {
     const id = ringAnim.addListener(({ value }) => setRingPct(value));
     return () => ringAnim.removeListener(id);
@@ -453,22 +470,25 @@ export const DashboardScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Quick actions — image buttons, 3 columns x 2 rows; New Bill first (user layout) */}
+        {/* Quick actions — neumorphic N2 Centre Well tiles, 3 x 2; New Bill first.
+            Day-End moved to Settings (2026-12-06); the 6th tile is Settings. */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
-          <ActionButton
-            art={ART_NEW_BILL}
+          <NeuActionButton
+            icon="receipt"
+            iconColor="#059669"
             label={t('dashNewBill')}
             value={t('dashStart')}
             sub={t('dashStartSelling')}
             valueColor={ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
             onPress={() => setActiveTab('sale')}
           />
-          <ActionButton
-            art={ART_KHATA}
+          <NeuActionButton
+            icon="book"
+            iconColor="#D97706"
             label={t('khata')}
             value={fmtRs(totalUdhaarReceivable)}
             sub={
@@ -477,14 +497,15 @@ export const DashboardScreen: React.FC = () => {
                 : `${pendingKhataCount} ${t('dashCustomersWord')}`
             }
             valueColor={ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
             onPress={() => setActiveTab('khata')}
           />
-          <ActionButton
-            art={ART_STOCK}
+          <NeuActionButton
+            icon="alert-circle"
+            iconColor="#DC2626"
             label={t('dashStockAlert')}
             value={
               stockAlert
@@ -495,17 +516,18 @@ export const DashboardScreen: React.FC = () => {
             }
             sub={stockAlert ? stockAlert.product.name : t('dashAllStockFine')}
             valueColor={stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
             onPress={() => setActiveTab('products')}
           />
         </View>
 
-        <View style={[styles.btnRow, { marginTop: 10 }, isUrdu && { flexDirection: 'row-reverse' }]}>
-          <ActionButton
-            art={ART_LAST_BILL}
+        <View style={[styles.btnRow, { marginTop: 12 }, isUrdu && { flexDirection: 'row-reverse' }]}>
+          <NeuActionButton
+            icon="arrow-undo"
+            iconColor="#0284C7"
             label={t('dashLastBill')}
             value={lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
             sub={
@@ -514,35 +536,37 @@ export const DashboardScreen: React.FC = () => {
                 : t('dashNoBillsYet')
             }
             valueColor={ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
             onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
           />
-          <ActionButton
-            art={ART_ADD_ITEM}
+          <NeuActionButton
+            icon="add-circle"
+            iconColor="#7C3AED"
             label={t('dashAddItem')}
             value={t('dashNew')}
             sub={t('dashNewProduct')}
             valueColor={ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
             onPress={() => setActiveTab('products')}
           />
-          <ActionButton
-            art={ART_DAY_END}
-            label={t('dashDayEnd')}
-            value={t('dashClose')}
-            sub={t('dashDaySummary')}
+          <NeuActionButton
+            icon="settings"
+            iconColor="#64748B"
+            label={t('settings')}
+            value={t('dashSettingsValue')}
+            sub={t('dashSettingsSub')}
             valueColor={ink}
-            bandBg={bandBg}
+            paper={paper}
+            dark={dark}
             ink={ink}
             muted={muted}
-            shadow={cardShadow}
-            onPress={openDayEnd}
+            onPress={() => setActiveTab('settings')}
           />
         </View>
 
@@ -588,13 +612,18 @@ const styles = StyleSheet.create({
     flex: 1,
     aspectRatio: 1,
     borderRadius: 20,
-    overflow: 'hidden',
-  },
-  btnArt: { width: '100%', flex: 1 },
-  btnBand: {
-    paddingVertical: 5,
-    paddingHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+  },
+  btnWell: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
   },
   btnLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   btnValue: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2, textAlign: 'center' },

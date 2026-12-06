@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Neumorphic — Layout Variations</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#ECEAE2; margin:0; padding:28px; color:#1C2521; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:#5C665F; margin:0 0 24px; font-size:14px; max-width:880px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:22px; max-width:1420px; }
+  .idea { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(20,30,25,.08); }
+  .idea h2 { font-size:16px; margin:0 0 2px; } .idea .why { font-size:13px; color:#5C665F; margin:0 0 14px; line-height:1.45; }
+  .home { background:#F7F6F2; border-radius:16px; padding:14px; border:1px solid #E7E2D2; }
+  .greet { font-size:12px; color:#7A827B; } .hero { font-size:19px; font-weight:800; margin:1px 0 11px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .tile { background:#F7F6F2; color:#2A332E; border-radius:18px; box-shadow: 6px 6px 12px #DFDAC6, -6px -6px 12px #FFFFFF; padding:11px; min-height:82px; display:flex; flex-direction:column; position:relative; }
+  .lb { font-weight:800; font-size:12px; } .vl { font-size:10px; color:#7A827B; margin-top:1px; }
+  .ic { font-size:18px; }
+  .raisedSq { width:34px; height:34px; border-radius:11px; background:#F7F6F2; box-shadow: 3px 3px 7px #DFDAC6, -3px -3px 7px #FFFFFF; display:flex; align-items:center; justify-content:center; font-size:16px; flex:none; }
+  .well { width:40px; height:40px; border-radius:50%; box-shadow: inset 3px 3px 7px #D8D2BC, inset -3px -3px 7px #FFFFFF; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .badge { width:32px; height:32px; border-radius:50%; background:#F7F6F2; box-shadow: 3px 3px 7px #DFDAC6, -3px -3px 7px #FFFFFF; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  /* N1 icon left */
+  .n1 { flex-direction:row; align-items:center; gap:9px; }
+  /* N2 centre well */
+  .n2 { align-items:center; text-align:center; }
+  .n2 .well { margin:2px auto 6px; } .n2 .lb, .n2 .vl { text-align:center; }
+  /* N3 big type */
+  .n3 .lb { font-size:14.5px; letter-spacing:-.2px; } .n3 .ic { position:absolute; right:10px; bottom:9px; opacity:.55; font-size:16px; }
+  /* N4 split */
+  .n4 { flex-direction:row; padding:0; overflow:hidden; }
+  .n4 .panel { width:42%; box-shadow: inset 3px 3px 8px #D8D2BC, inset -2px -2px 6px #FFFFFF; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .n4 .txt { padding:11px 9px; display:flex; flex-direction:column; justify-content:center; }
+  /* N5 corner badge */
+  .n5 .badge { position:absolute; right:10px; bottom:10px; }
+  /* N6 capsules */
+  .caps { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
+  .cap { flex-direction:row; align-items:center; gap:9px; border-radius:999px; padding:9px 13px 9px 9px; min-height:0; }
+  .cap .well { width:32px; height:32px; font-size:14px; }
+</style></head><body>
+<h1>Neumorphic — 6 layout variations</h1>
+<p class="sub">Same soft extruded paper surface in all six — only the inside layout changes. Current app layout is icon-top / name / sub-name stacked left. Button set: New Bill, Khata, Stock Alert, Last Bill, Add Item, Settings.</p>
+<div class="grid">
+  <div class="idea"><h2>N1 · Icon Left</h2><p class="why">Icon moves into a raised square on the left; name and value stack beside it. Reads like a list row — fastest to scan.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile n1"><div class="raisedSq">🧾</div><div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div></div>
+      <div class="tile n1"><div class="raisedSq">📒</div><div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div></div>
+      <div class="tile n1"><div class="raisedSq">⚠️</div><div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div></div>
+      <div class="tile n1"><div class="raisedSq">↩️</div><div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div></div>
+      <div class="tile n1"><div class="raisedSq">➕</div><div><div class="lb">Add Item</div><div class="vl">Naya product</div></div></div>
+      <div class="tile n1"><div class="raisedSq">⚙️</div><div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div></div>
+    </div></div></div>
+  <div class="idea"><h2>N2 · Centre Well</h2><p class="why">Icon sits inside a pressed-in circular well; everything centred. The most "designed object" feel — like a dial on a machine.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile n2"><div class="well">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile n2"><div class="well">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile n2"><div class="well">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile n2"><div class="well">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile n2"><div class="well">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile n2"><div class="well">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>N3 · Big Type</h2><p class="why">Typography leads: big bold name first, value under it, icon small and quiet in the corner. The most grown-up, editorial feel.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile n3"><div class="lb">New Bill</div><div class="vl">Counter kholein</div><div class="ic">🧾</div></div>
+      <div class="tile n3"><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3 customers</div><div class="ic">📒</div></div>
+      <div class="tile n3"><div class="lb">Stock Alert</div><div class="vl">2 items low</div><div class="ic">⚠️</div></div>
+      <div class="tile n3"><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10 min ago</div><div class="ic">↩️</div></div>
+      <div class="tile n3"><div class="lb">Add Item</div><div class="vl">Naya product</div><div class="ic">➕</div></div>
+      <div class="tile n3"><div class="lb">Settings</div><div class="vl">Dukaan setup</div><div class="ic">⚙️</div></div>
+    </div></div></div>
+  <div class="idea"><h2>N4 · Split Panel</h2><p class="why">Left half is a pressed-in panel holding the icon; right half carries the words. Two textures per tile — the richest neumorphic of the six.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile n4"><div class="panel">🧾</div><div class="txt"><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div></div>
+      <div class="tile n4"><div class="panel">📒</div><div class="txt"><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div></div>
+      <div class="tile n4"><div class="panel">⚠️</div><div class="txt"><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div></div>
+      <div class="tile n4"><div class="panel">↩️</div><div class="txt"><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div></div>
+      <div class="tile n4"><div class="panel">➕</div><div class="txt"><div class="lb">Add Item</div><div class="vl">Naya product</div></div></div>
+      <div class="tile n4"><div class="panel">⚙️</div><div class="txt"><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div></div>
+    </div></div></div>
+  <div class="idea"><h2>N5 · Corner Badge</h2><p class="why">Words top-left with room to breathe; the icon floats in a raised circular badge at the bottom-right corner, like a coin on the tile.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile n5"><div class="lb">New Bill</div><div class="vl">Counter kholein</div><div class="badge">🧾</div></div>
+      <div class="tile n5"><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div><div class="badge">📒</div></div>
+      <div class="tile n5"><div class="lb">Stock Alert</div><div class="vl">2 items low</div><div class="badge">⚠️</div></div>
+      <div class="tile n5"><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div><div class="badge">↩️</div></div>
+      <div class="tile n5"><div class="lb">Add Item</div><div class="vl">Naya product</div><div class="badge">➕</div></div>
+      <div class="tile n5"><div class="lb">Settings</div><div class="vl">Dukaan setup</div><div class="badge">⚙️</div></div>
+    </div></div></div>
+  <div class="idea"><h2>N6 · Capsule Rows</h2><p class="why">Layout change: two wide pills per row instead of three squares. Icon in an inset circle, words beside it. Biggest tap targets of all six.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="caps">
+      <div class="tile cap"><div class="well">🧾</div><div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div></div>
+      <div class="tile cap"><div class="well">📒</div><div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div></div>
+      <div class="tile cap"><div class="well">⚠️</div><div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div></div>
+      <div class="tile cap"><div class="well">↩️</div><div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div></div>
+      <div class="tile cap"><div class="well">➕</div><div><div class="lb">Add Item</div><div class="vl">Naya product</div></div></div>
+      <div class="tile cap"><div class="well">⚙️</div><div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div></div>
+    </div></div></div>
+</div></body></html>

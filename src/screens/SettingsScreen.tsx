@@ -339,6 +339,7 @@ export const SettingsScreen: React.FC = () => {
     syncNow,
     showAlert,
     replayHomeTapGuide,
+    requestDayEnd,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -1125,6 +1126,35 @@ export const SettingsScreen: React.FC = () => {
         nestedScrollEnabled={true}
         scrollEventThrottle={16}
       >
+
+        {/* ── Day-End tally — moved here from the Home grid (2026-12-06) ── */}
+        <Pressable
+          onPress={() => {
+            requestDayEnd();
+            setActiveTab('dashboard');
+          }}
+          style={({ pressed }) => [
+            styles.dayEndRow,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <View
+            style={[
+              styles.dayEndIcon,
+              { backgroundColor: settings.darkMode ? 'rgba(217, 119, 6, 0.18)' : '#FBF0D9' },
+            ]}
+          >
+            <Ionicons name="moon" size={19} color="#D97706" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.dayEndTitle, { color: theme.text }]}>{t('dashDayEnd')}</Text>
+            <Text style={[styles.dayEndSub, { color: theme.textSecondary }]}>
+              {t('dayendTitle')}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+        </Pressable>
 
         {/* ── Account / Guest status ───────────────────────────────────────── */}
         {user ? (
@@ -2233,6 +2263,32 @@ const styles = StyleSheet.create({
   },
 
   // Spacer matching backBtn width to keep title centred
+  dayEndRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 13,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  dayEndIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayEndTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  dayEndSub: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    marginTop: 2,
+  },
   headerSpacer: {
     width: 72,
   },

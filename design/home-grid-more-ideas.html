@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Home Grid — More Button Styles</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#ECEAE2; margin:0; padding:28px; color:#1C2521; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:#5C665F; margin:0 0 24px; font-size:14px; max-width:880px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:22px; max-width:1420px; }
+  .idea { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(20,30,25,.08); }
+  .idea h2 { font-size:16px; margin:0 0 2px; } .idea .why { font-size:13px; color:#5C665F; margin:0 0 14px; line-height:1.45; }
+  .home { background:#F7F6F2; border-radius:16px; padding:14px; border:1px solid #E7E2D2; }
+  .greet { font-size:12px; color:#7A827B; } .hero { font-size:19px; font-weight:800; margin:1px 0 11px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { border-radius:16px; padding:11px; min-height:80px; display:flex; flex-direction:column; }
+  .lb { font-weight:800; font-size:12px; margin-top:auto; } .vl { font-size:10px; opacity:.72; margin-top:1px; }
+  .ic { font-size:18px; }
+  /* 5 neumorphic */
+  .neu { background:#F7F6F2; color:#2A332E; box-shadow: 6px 6px 12px #DFDAC6, -6px -6px 12px #FFFFFF; border-radius:18px; }
+  .neu .ic { opacity:.75; } .neu .vl { color:#7A827B; }
+  /* 6 brutalist */
+  .brut { border:2px solid #161616; border-radius:12px; box-shadow:4px 4px 0 #161616; color:#fff; }
+  .b1 { background:#059669; } .b2 { background:#D97706; } .b3 { background:#DC2626; } .b4 { background:#0284C7; } .b5 { background:#7C3AED; } .b6 { background:#64748B; }
+  /* 7 midnight */
+  .mid { background:linear-gradient(160deg,#26313B,#131A21); color:#fff; box-shadow:0 10px 20px rgba(10,16,22,.35), inset 0 1px 0 rgba(255,255,255,.14); }
+  .mid .vl { color:#9DB2B8; opacity:1; }
+  .mid .ic { filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
+  /* 8 aurora */
+  .aur { color:#fff; box-shadow:0 9px 18px rgba(31,41,36,.20), inset 0 1px 0 rgba(255,255,255,.35); text-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .a1 { background:linear-gradient(135deg,#059669,#14B8A6); } .a2 { background:linear-gradient(135deg,#D97706,#F59E0B); }
+  .a3 { background:linear-gradient(135deg,#DC2626,#F43F5E); } .a4 { background:linear-gradient(135deg,#0284C7,#6366F1); }
+  .a5 { background:linear-gradient(135deg,#7C3AED,#D946EF); } .a6 { background:linear-gradient(135deg,#475569,#0EA5A4); }
+  .aur .vl { opacity:.88; }
+  /* 9 outline */
+  .out { background:transparent; border:1.5px solid; border-radius:14px; }
+  .out .vl { color:#7A827B; }
+  .u1 { border-color:#059669; color:#047857; } .u2 { border-color:#D97706; color:#B45309; } .u3 { border-color:#DC2626; color:#B91C1C; }
+  .u4 { border-color:#0284C7; color:#0369A1; } .u5 { border-color:#7C3AED; color:#6D28D9; } .u6 { border-color:#64748B; color:#475569; }
+  /* 10 capsules */
+  .caps { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
+  .cap { display:flex; align-items:center; gap:9px; background:#fff; border:1px solid #E9E4D2; border-radius:999px; padding:8px 12px 8px 8px; box-shadow:0 3px 9px rgba(30,40,35,.06); }
+  .cap .chip { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; flex:none; }
+  .cap .lb { font-size:12px; font-weight:800; } .cap .vl { font-size:9.5px; color:#7A827B; }
+  .k1 { background:#E7F6EE; } .k2 { background:#FBF0D9; } .k3 { background:#FDECEA; } .k4 { background:#E5F2FB; } .k5 { background:#F0EAFB; } .k6 { background:#EFECE1; }
+</style></head><body>
+<h1>Home grid — six more button styles</h1>
+<p class="sub">Round 2 of styles (round 1 was Frosted / Tints / Hero / Image Cards; round 2 was Clay / Jelly / Glass / Pop-Out). Same button set: New Bill, Khata, Stock Alert, Last Bill, Add Item, Settings.</p>
+<div class="grid">
+  <div class="idea"><h2>5 · Neumorphic</h2><p class="why">Buttons extruded out of the paper itself — same colour as Home, shaped only by light and shadow. Extremely calm, very distinctive.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile neu"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile neu"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile neu"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile neu"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile neu"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile neu"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>6 · Neo-Brutalist</h2><p class="why">Bold flat colour, thick black border, hard offset shadow — zero blur. Loud, confident, impossible to misread. Very current in indie fintech.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile brut b1"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile brut b2"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile brut b3"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile brut b4"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile brut b5"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile brut b6"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>7 · Midnight Panel</h2><p class="why">The grid becomes a dark control panel on the light Home — deep slate tiles, glowing icons, white type. Strong contrast, serious money-tool energy.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile mid"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile mid"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile mid"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile mid"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile mid"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile mid"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>8 · Aurora Gradients</h2><p class="why">Smooth rich two-colour gradients, white type, soft coloured shadows — the modern banking-card look. Colourful but silky, no gloss edge.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile aur a1"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile aur a2"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile aur a3"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile aur a4"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile aur a5"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile aur a6"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>9 · Outline Minimal</h2><p class="why">No fill at all — a thin coloured line, coloured icon and label. The lightest, airiest option; Home's paper shows through everything.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile out u1"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile out u2"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile out u3"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile out u4"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile out u5"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile out u6"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>10 · Capsule Rows</h2><p class="why">A shape change, not just a style: wide pills, two per row, icon in a tinted circle. Bigger tap targets, labels read left-to-right like a list.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="caps">
+      <div class="cap"><div class="chip k1">🧾</div><div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div></div>
+      <div class="cap"><div class="chip k2">📒</div><div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div></div>
+      <div class="cap"><div class="chip k3">⚠️</div><div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div></div>
+      <div class="cap"><div class="chip k4">↩️</div><div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div></div>
+      <div class="cap"><div class="chip k5">➕</div><div><div class="lb">Add Item</div><div class="vl">Naya product</div></div></div>
+      <div class="cap"><div class="chip k6">⚙️</div><div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div></div>
+    </div></div></div>
+</div></body></html>

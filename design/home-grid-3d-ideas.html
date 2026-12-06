@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Home Grid — 3D Button Ideas (Day-End → Settings)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#ECEAE2; margin:0; padding:28px; color:#1C2521; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:#5C665F; margin:0 0 24px; font-size:14px; max-width:880px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:22px; max-width:1420px; }
+  .idea { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(20,30,25,.08); }
+  .idea h2 { font-size:16px; margin:0 0 2px; } .idea .why { font-size:13px; color:#5C665F; margin:0 0 14px; line-height:1.45; }
+  .home { background:#F7F6F2; border-radius:16px; padding:14px; border:1px solid #E7E2D2; }
+  .greet { font-size:12px; color:#7A827B; } .hero { font-size:19px; font-weight:800; margin:1px 0 11px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { border-radius:16px; padding:11px; min-height:80px; display:flex; flex-direction:column; }
+  .lb { font-weight:800; font-size:12px; margin-top:auto; } .vl { font-size:10px; opacity:.72; margin-top:1px; }
+  .ic { font-size:18px; }
+  /* 1 clay */
+  .clay { color:#22302A; box-shadow: inset 0 -6px 12px rgba(0,0,0,.06), inset 0 6px 12px rgba(255,255,255,.75), 0 10px 20px rgba(31,41,36,.13); border-radius:20px; }
+  .clay .blob { width:34px; height:34px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(255,255,255,.65); box-shadow: inset 0 -3px 6px rgba(0,0,0,.07), inset 0 3px 6px rgba(255,255,255,.9), 0 4px 8px rgba(31,41,36,.12); margin-bottom:7px;}
+  .c1 { background:#DFF3E7; } .c2 { background:#FBEED3; } .c3 { background:#FBE3E0; } .c4 { background:#DFF0FB; } .c5 { background:#ECE4FB; } .c6 { background:#E9E7DC; }
+  /* 2 jelly */
+  .jelly { color:#fff; border-radius:16px; position:relative; box-shadow: inset 0 2px 2px rgba(255,255,255,.55), inset 0 -7px 0 rgba(0,0,0,.18), 0 8px 16px rgba(31,41,36,.20); text-shadow:0 1px 2px rgba(0,0,0,.18); }
+  .jelly .ic { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .j1 { background:linear-gradient(180deg,#12B981,#059669); } .j2 { background:linear-gradient(180deg,#F5B93F,#D97706); }
+  .j3 { background:linear-gradient(180deg,#F2665C,#DC2626); } .j4 { background:linear-gradient(180deg,#38A8E8,#0284C7); }
+  .j5 { background:linear-gradient(180deg,#9D6BFA,#7C3AED); } .j6 { background:linear-gradient(180deg,#7D8CA3,#475569); }
+  .jelly .vl { opacity:.88; }
+  /* 3 glass */
+  .glass { background:linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,255,255,.55)); border:1px solid rgba(255,255,255,.9); box-shadow: inset 0 1px 0 #fff, 0 12px 24px rgba(31,41,36,.13); color:#1C2521; backdrop-filter: blur(4px); }
+  .glass .chip { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-bottom:6px; background:#fff; box-shadow:0 5px 10px rgba(31,41,36,.16), inset 0 1px 0 #fff; }
+  /* 4 pop icons */
+  .pop { background:#fff; border:1px solid #E9E4D2; color:#1C2521; box-shadow:0 3px 10px rgba(30,40,35,.06); }
+  .pop .orb { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; color:#fff; margin-bottom:6px; box-shadow: inset 0 -4px 7px rgba(0,0,0,.22), inset 0 3px 5px rgba(255,255,255,.5), 0 6px 10px rgba(31,41,36,.22); }
+  .o1 { background:radial-gradient(circle at 32% 28%, #3ED598, #059669 68%); } .o2 { background:radial-gradient(circle at 32% 28%, #FFD97A, #D97706 68%); }
+  .o3 { background:radial-gradient(circle at 32% 28%, #FF9D94, #DC2626 68%); } .o4 { background:radial-gradient(circle at 32% 28%, #6EC3F5, #0284C7 68%); }
+  .o5 { background:radial-gradient(circle at 32% 28%, #C4A1FF, #7C3AED 68%); } .o6 { background:radial-gradient(circle at 32% 28%, #B9C4D4, #475569 68%); }
+</style></head><body>
+<h1>Home grid — 3D button directions (Day-End replaced by Settings)</h1>
+<p class="sub">Four kinds of depth: soft clay, glossy jelly, layered glass, and clean tiles with pop-out 3D icon orbs. Button set: New Bill, Khata, Stock Alert, Last Bill, Add Item, Settings.</p>
+<div class="grid">
+  <div class="idea"><h2>1 · Clay 3D</h2><p class="why">Puffy matte tiles with soft inner light — the "claymorphism" look. Friendly, modern, very touchable. Pastel per action.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile clay c1"><div class="blob">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile clay c2"><div class="blob">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile clay c3"><div class="blob">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile clay c4"><div class="blob">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile clay c5"><div class="blob">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile clay c6"><div class="blob">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>2 · Jelly Gloss</h2><p class="why">Candy depth: gradient face, gloss shine, thick darker bottom edge that squashes on press. The most playful — same family as Parchi's world.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile jelly j1"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile jelly j2"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile jelly j3"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile jelly j4"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile jelly j5"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile jelly j6"><div class="ic">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>3 · Glass Depth</h2><p class="why">visionOS-style: frosted glass tiles, the icon floats on a raised glass chip, deep soft shadow. The most premium of the four — depth without colour noise.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile glass"><div class="chip">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile glass"><div class="chip">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile glass"><div class="chip">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile glass"><div class="chip">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile glass"><div class="chip">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile glass"><div class="chip">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+  <div class="idea"><h2>4 · Pop-Out Icons</h2><p class="why">Tiles stay clean white; the 3D lives in the icon — a glossy orb that pops off the surface with its own shadow. Depth where the eye goes first.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340</div><div class="tiles">
+      <div class="tile pop"><div class="orb o1">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+      <div class="tile pop"><div class="orb o2">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+      <div class="tile pop"><div class="orb o3">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+      <div class="tile pop"><div class="orb o4">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+      <div class="tile pop"><div class="orb o5">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+      <div class="tile pop"><div class="orb o6">⚙️</div><div class="lb">Settings</div><div class="vl">Dukaan setup</div></div>
+    </div></div></div>
+</div></body></html>

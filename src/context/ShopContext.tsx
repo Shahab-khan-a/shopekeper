@@ -63,6 +63,9 @@ interface ShopContextType {
   // Navigation
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
+  dayEndPending: boolean;
+  requestDayEnd: () => void;
+  clearDayEndRequest: () => void;
 
   // Products
   products: Product[];
@@ -212,6 +215,7 @@ const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [dayEndPending, setDayEndPending] = useState(false);
   const [saleViewMode, setSaleViewModeState] = useState<'grid' | 'list'>(cachedSaleViewMode);
   const [productsViewMode, setProductsViewModeState] = useState<'grid' | 'list'>(cachedProductsViewMode);
   const [products, setProducts] = useState<Product[]>([]);
@@ -1562,6 +1566,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () => ({
       activeTab,
       setActiveTab,
+      dayEndPending,
+      requestDayEnd: () => setDayEndPending(true),
+      clearDayEndRequest: () => setDayEndPending(false),
       products,
       isProductsLoading,
       addProduct,
@@ -1651,6 +1658,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }),
     [
       activeTab,
+      dayEndPending,
       products,
       isProductsLoading,
       addProduct,

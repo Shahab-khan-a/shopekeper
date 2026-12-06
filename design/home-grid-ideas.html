@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Home Quick-Action Grid — Design Ideas</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#ECEAE2; margin:0; padding:28px; color:#1C2521; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:#5C665F; margin:0 0 24px; font-size:14px; max-width:900px; line-height:1.5;}
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:22px; max-width:1420px; }
+  .idea { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(20,30,25,.08); }
+  .idea h2 { font-size:16px; margin:0 0 2px; } .idea .why { font-size:13px; color:#5C665F; margin:0 0 14px; line-height:1.45; }
+  .home { background:#F7F6F2; border-radius:16px; padding:14px; border:1px solid #E7E2D2; }
+  .greet { font-size:12px; color:#7A827B; margin-bottom:2px;} .hero { font-size:19px; font-weight:800; margin-bottom:10px;}
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .tile { border-radius:14px; padding:10px; min-height:74px; display:flex; flex-direction:column; }
+  .tile .ic { font-size:17px; } .tile .lb { font-weight:800; font-size:12px; margin-top:auto; } .tile .vl { font-size:10px; opacity:.72; margin-top:1px; line-height:1.3;}
+  .chip { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; margin-bottom:6px;}
+  /* 1 frosted */
+  .f1 { background:rgba(255,255,255,.85); border:1px solid #E9E4D2; box-shadow:0 2px 8px rgba(30,40,35,.05); color:#1C2521;}
+  .f1 .chip { background:#E7F6EE; }
+  /* 2 tints */
+  .t-green { background:#E7F6EE; color:#0C3B28;} .t-gold { background:#FBF0D9; color:#4A3608;} .t-red { background:#FDECEA; color:#5F1710;}
+  .t-sky { background:#E5F2FB; color:#0C3550;} .t-violet { background:#F0EAFB; color:#35215F;} .t-paper { background:#EFECE1; color:#33352A;}
+  /* 3 hero */
+  .heroTile { grid-column:1 / -1; background:#059669; color:#fff; border-radius:14px; padding:13px; display:flex; align-items:center; gap:11px; box-shadow:0 8px 18px rgba(5,150,105,.35); min-height:0;}
+  .heroTile .chip { background:rgba(255,255,255,.22); margin:0; width:36px; height:36px; border-radius:11px; font-size:17px;}
+  .heroTile .lb { font-size:14.5px; font-weight:800;} .heroTile .vl { font-size:11px; opacity:.85;}
+  .heroTile .go { margin-left:auto; font-size:17px; opacity:.9;}
+  /* 4 image cards */
+  .img { position:relative; overflow:hidden; padding:0; min-height:86px; border-radius:14px;}
+  .img .ph { position:absolute; inset:0; }
+  .img .scrim { position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,15,12,0) 34%, rgba(10,15,12,.72) 100%); }
+  .img .tx { position:absolute; left:10px; right:10px; bottom:8px; color:#fff; }
+  .img .lb { font-size:12px; font-weight:800;} .img .vl { font-size:10px; opacity:.85;}
+  .p1 { background:linear-gradient(135deg,#0EA371,#065F46);} .p2 { background:linear-gradient(135deg,#D97706,#92400E);}
+  .p3 { background:linear-gradient(135deg,#DC2626,#7F1D1D);} .p4 { background:linear-gradient(135deg,#0284C7,#0C4A6E);}
+  .p5 { background:linear-gradient(135deg,#7C3AED,#4C1D95);} .p6 { background:linear-gradient(135deg,#475569,#1E293B);}
+</style></head><body>
+<h1>Home quick-action grid — 4 directions</h1>
+<p class="sub">Today each button is a small flat illustration with a frosted label band — at button size the art reads cheap and the six styles fight each other. Premium apps (Wise, Revolut, Apple) almost never put illustrations on action grids: they use icons, tint and type. Three of these drop the images; the fourth keeps imagery but executes it the premium way.</p>
+<div class="grid">
+
+  <div class="idea"><h2>1 · Frosted Glass</h2><p class="why">Images gone. White frosted tiles, one emerald icon chip each, label + live value in ink. Quiet, expensive, matches Calm Ring Home perfectly. The safest premium.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340 <span style="font-size:12px;color:#7A827B;font-weight:600;">today</span></div>
+      <div class="tiles">
+        <div class="tile f1"><div class="chip">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+        <div class="tile f1"><div class="chip">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3 customers</div></div>
+        <div class="tile f1"><div class="chip">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+        <div class="tile f1"><div class="chip">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · Cash · 10m</div></div>
+        <div class="tile f1"><div class="chip">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+        <div class="tile f1"><div class="chip">🌙</div><div class="lb">Day-End</div><div class="vl">Galla tally karein</div></div>
+      </div></div></div>
+
+  <div class="idea"><h2>2 · Soft Tints</h2><p class="why">Each tile gets its own pale colour — the grid feels warm and alive, and colour itself becomes the icon. Stock Alert's red tint quietly warns without shouting. Playful but grown-up.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340 <span style="font-size:12px;color:#7A827B;font-weight:600;">today</span></div>
+      <div class="tiles">
+        <div class="tile t-green"><div class="ic">🧾</div><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div>
+        <div class="tile t-gold"><div class="ic">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3 customers</div></div>
+        <div class="tile t-red"><div class="ic">⚠️</div><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div>
+        <div class="tile t-sky"><div class="ic">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · Cash · 10m</div></div>
+        <div class="tile t-violet"><div class="ic">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+        <div class="tile t-paper"><div class="ic">🌙</div><div class="lb">Day-End</div><div class="vl">Galla tally karein</div></div>
+      </div></div></div>
+
+  <div class="idea"><h2>3 · Hero + Clean Tiles</h2><p class="why">Billing is the whole job — New Bill becomes one wide emerald hero. The other five step back into small clean tiles. Strongest hierarchy; the thumb learns one big target.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340 <span style="font-size:12px;color:#7A827B;font-weight:600;">today</span></div>
+      <div class="tiles">
+        <div class="heroTile"><div class="chip">🧾</div><div><div class="lb">New Bill</div><div class="vl">Counter kholein — bill banayein</div></div><div class="go">›</div></div>
+        <div class="tile f1"><div class="chip">📒</div><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3</div></div>
+        <div class="tile f1"><div class="chip">⚠️</div><div class="lb">Stock</div><div class="vl">2 low</div></div>
+        <div class="tile f1"><div class="chip">↩️</div><div class="lb">Last Bill</div><div class="vl">Rs. 850 · 10m</div></div>
+        <div class="tile f1"><div class="chip">➕</div><div class="lb">Add Item</div><div class="vl">Naya product</div></div>
+        <div class="tile f1"><div class="chip">🌙</div><div class="lb">Day-End</div><div class="vl">Tally</div></div>
+        <div class="tile f1"><div class="chip">📊</div><div class="lb">Reports</div><div class="vl">Is haftay</div></div>
+      </div></div></div>
+
+  <div class="idea"><h2>4 · Image Cards, Done Premium</h2><p class="why">Keep imagery — but full-bleed, one rich gradient scene per tile, label in white over a bottom scrim (Apple Shortcuts / Airbnb style). No frosted band, no clip-art. Needs the 6 images re-made as rich scenes.</p>
+    <div class="home"><div class="greet">Assalam-o-Alaikum, Kamran Bhai</div><div class="hero">Rs. 14,340 <span style="font-size:12px;color:#7A827B;font-weight:600;">today</span></div>
+      <div class="tiles">
+        <div class="tile img"><div class="ph p1"></div><div class="scrim"></div><div class="tx"><div class="lb">New Bill</div><div class="vl">Counter kholein</div></div></div>
+        <div class="tile img"><div class="ph p2"></div><div class="scrim"></div><div class="tx"><div class="lb">Khata</div><div class="vl">Rs. 6,120 · 3 customers</div></div></div>
+        <div class="tile img"><div class="ph p3"></div><div class="scrim"></div><div class="tx"><div class="lb">Stock Alert</div><div class="vl">2 items low</div></div></div>
+        <div class="tile img"><div class="ph p4"></div><div class="scrim"></div><div class="tx"><div class="lb">Last Bill</div><div class="vl">Rs. 850 · Cash · 10m</div></div></div>
+        <div class="tile img"><div class="ph p5"></div><div class="scrim"></div><div class="tx"><div class="lb">Add Item</div><div class="vl">Naya product</div></div></div>
+        <div class="tile img"><div class="ph p6"></div><div class="scrim"></div><div class="tx"><div class="lb">Day-End</div><div class="vl">Galla tally karein</div></div></div>
+      </div></div></div>
+
+</div></body></html>
