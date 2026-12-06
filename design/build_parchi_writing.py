@@ -16,7 +16,12 @@ d = SD(ImageDraw.Draw(im, "RGBA"), SS)
 # Base character: thinking face, pupils down-right toward the bill, arms tucked
 # (real arms are drawn over the body below so they can hold the bill in front).
 parchi_v2(d, 250, 92, 252, eyes="thinking", mouth="flat",
-          armL=(-30, 20), armR=(-30, 20), pupil=(6, 5))
+          armL=(-30, 20), armR=(-30, 20), pupil=(10, 7))
+
+# The stock flat mouth reads sad — cover it and draw a shorter, concentrated
+# thinking mouth; with the pupils turned down-right it reads as focus, not sorrow.
+d.rectangle([226, 272, 274, 292], fill=WHITE)
+d.line([240, 282, 260, 282], fill=INK, width=5)
 
 GREY = (168, 178, 170)
 DARKGREY = (120, 130, 124)
