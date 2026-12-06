@@ -54,7 +54,7 @@ const NOTE_DENOMS = [5000, 1000, 500, 100, 50, 20, 10];
 const NOTE_W = 60;
 const NOTE_H = 42;
 const NOTE_GAP = 5;
-const MAX_PILE_NOTES = 5;
+const MAX_PILE_NOTES = 4; // total ROW SLOTS (notes + chip) — 5 slots overflowed the section on phones (user report 2026-12-06)
 const noteBreakdown = (amount: number): number[] => {
   const out: number[] = [];
   let rest = Math.max(0, Math.floor(amount));
@@ -1658,7 +1658,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           {showChip && (
             <View
               style={{
-                width: NOTE_W + 16,
+                width: NOTE_W,
                 height: NOTE_H,
                 borderRadius: 7,
                 borderWidth: 1.5,
