@@ -152,6 +152,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [isBarcodeScannerActive, setIsBarcodeScannerActive] = useState(false);
   const [isQuickItemOpen, setIsQuickItemOpen] = useState(false);
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
+  const [chargeScrollEnabled, setChargeScrollEnabled] = useState(true);
   // Charge screen (final design): cash part of the split; null = full cash.
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
@@ -1766,14 +1767,30 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     };
 
     return (
-      <View style={{ padding: 16, gap: 14 }}>
+      <ScrollView
+        ref={checkoutScrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, gap: 14 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+        scrollEnabled={chargeScrollEnabled}>
         {/* Header — Payment · Bill · n items */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Ionicons
-            name={language === 'ur' ? 'arrow-forward' : 'arrow-back'}
-            size={22}
-            color="#059669"
-          />
+          {!isWideScreen && (
+            <Pressable
+              onPress={() => setIsCheckoutDrawerOpen(false)}
+              hitSlop={8}
+              accessibilityLabel={t('custBack')}
+              accessibilityRole="button"
+              style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.6 : 1 })}>
+              <Ionicons
+                name={language === 'ur' ? 'arrow-forward' : 'arrow-back'}
+                size={22}
+                color="#059669"
+              />
+            </Pressable>
+          )}
           <Text style={{ fontSize: 17, fontWeight: '800', color: theme.text }}>
             {`${t('salePaymentWord')} · ${t('saleBillWord')} · ${totalItemsCount} ${totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
           </Text>
@@ -1889,9 +1906,16 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               <View
                 onLayout={(e) => setStripBarWidth(e.nativeEvent.layout.width)}
                 onStartShouldSetResponder={() => true}
-                onResponderGrant={(e) => setPayFromStripX(e.nativeEvent.locationX)}
+                onResponderGrant={(e) => {
+                  setChargeScrollEnabled(false);
+                  setPayFromStripX(e.nativeEvent.locationX);
+                }}
                 onResponderMove={(e) => setPayFromStripX(e.nativeEvent.locationX)}
-                onResponderRelease={(e) => setPayFromStripX(e.nativeEvent.locationX)}
+                onResponderRelease={(e) => {
+                  setPayFromStripX(e.nativeEvent.locationX);
+                  setChargeScrollEnabled(true);
+                }}
+                onResponderTerminate={() => setChargeScrollEnabled(true)}
                 style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
                 <View pointerEvents="none" style={{ height: 12, borderRadius: 6, backgroundColor: '#E9E4D2', marginHorizontal: 17 }} />
                 {total > 0 && (
@@ -2331,7 +2355,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             {t('saleSelectCustomerFirstUdhaar')}
           </Text>
         )}
-      </View>
+      </ScrollView>
     );
   };
 
