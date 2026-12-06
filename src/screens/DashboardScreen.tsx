@@ -15,6 +15,9 @@ import { Colors } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { Parchi } from '@/components/Parchi';
 import { DayCompareGraph } from '@/components/DayCompareGraph';
+import { DayEndClosingModal } from '@/components/DayEndClosingModal';
+import { CASH_OUT_STORAGE_KEY } from '@/components/CashOutModal';
+import { getPaymentBreakdown } from '@/utils/payment';
 import { ONBOARDING_FLAG, requestOnboardingRestart } from '@/utils/onboardingGate';
 import { Sale } from '@/types';
 
@@ -145,6 +148,72 @@ export const DashboardScreen: React.FC = () => {
   // Goal ring sweep (500ms, on open / when the % changes)
   const ringAnim = useRef(new Animated.Value(0)).current;
   const [ringPct, setRingPct] = useState(0);
+  const [dayEndOpen, setDayEndOpen] = useState(false);
+
+  // Day-End figures, computed from the real data when the button is tapped:
+  // cash/online/udhaar split per bill, khata vasooli received today, cash-out
+  // entries today, and the net cash that should be in the drawer.
+  const [dayEndData, setDayEndData] = useState<{
+    list: Sale[];
+    total: number;
+    cash: number;
+    online: number;
+    udhaar: number;
+    vasooli: number;
+    cashOut: number;
+    net: number;
+    profit: number;
+  } | null>(null);
+
+  const openDayEnd = async () => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const startMs = start.getTime();
+    const list = (sales || []).filter((sl) => {
+      if (sl.status === 'refunded' || sl.status === 'cancelled') return false;
+      const t = new Date(sl.date).getTime();
+      return !Number.isNaN(t) && t >= startMs;
+    });
+    let cash = 0;
+    let online = 0;
+    let udhaar = 0;
+    for (const sl of list) {
+      const bd = getPaymentBreakdown(sl);
+      if (sl.paymentMethod === 'online') online += bd.cleanPaid;
+      else cash += bd.cleanPaid;
+      udhaar += bd.baki;
+    }
+    let vasooli = 0;
+    for (const c of khata || []) {
+      for (const tx of c.transactions || []) {
+        if (tx.type !== 'payment' && tx.type !== 'payment_received') continue;
+        const t = new Date(tx.date).getTime();
+        if (!Number.isNaN(t) && t >= startMs) vasooli += tx.amount || 0;
+      }
+    }
+    let cashOut = 0;
+    try {
+      const raw = await AsyncStorage.getItem(CASH_OUT_STORAGE_KEY);
+      if (raw) {
+        const entries = JSON.parse(raw) as { amount: number; createdAt: number }[];
+        for (const e of entries) if (e.createdAt >= startMs) cashOut += e.amount || 0;
+      }
+    } catch {
+      cashOut = 0;
+    }
+    setDayEndData({
+      list,
+      total: todaySalesTotal,
+      cash,
+      online,
+      udhaar,
+      vasooli,
+      cashOut,
+      net: cash + vasooli - cashOut,
+      profit: todayProfit,
+    });
+    setDayEndOpen(true);
+  };
   useEffect(() => {
     const id = ringAnim.addListener(({ value }) => setRingPct(value));
     return () => ringAnim.removeListener(id);
@@ -350,7 +419,7 @@ export const DashboardScreen: React.FC = () => {
           />
         </View>
 
-        {/* Three quick buttons — one row, three columns (user layout) */}
+        {/* Quick actions — rounded square buttons, 3 columns x 2 rows (user layout) */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           {/* Khata */}
           <Pressable
@@ -358,41 +427,35 @@ export const DashboardScreen: React.FC = () => {
               styles.btnCard,
               { backgroundColor: cardBg },
               cardShadow,
-              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
             ]}
             onPress={() => setActiveTab('khata')}
           >
             <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(5,150,105,0.22)' : '#DCFCE7' }]}>
-              <Ionicons name="book-outline" size={18} color="#059669" />
+              <Ionicons name="book-outline" size={21} color="#059669" />
             </View>
-            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
               {isUrdu ? 'کھاتہ' : 'Khata'}
             </Text>
             <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
               {fmtRs(totalUdhaarReceivable)}
             </Text>
-            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
               {pendingKhataCount === 0
                 ? isUrdu
-                  ? 'سب صاف — کوئی ادھار نہیں'
-                  : 'All clear — no udhaar'
-                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}${
-                    overdue && overdue.days >= 7
-                      ? isUrdu
-                        ? ` · ${overdue.name} — ${overdue.days} دن، یاد دہانی`
-                        : ` · ${overdue.name} — ${overdue.days} days, reminder`
-                      : ''
-                  }`}
+                  ? 'سب صاف'
+                  : 'All clear'
+                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}`}
             </Text>
           </Pressable>
 
-          {/* Stock */}
+          {/* Stock alert */}
           <Pressable
             style={({ pressed }) => [
               styles.btnCard,
               { backgroundColor: cardBg },
               cardShadow,
-              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
             ]}
             onPress={() => setActiveTab('products')}
           >
@@ -416,11 +479,11 @@ export const DashboardScreen: React.FC = () => {
             >
               <Ionicons
                 name="cube-outline"
-                size={18}
+                size={21}
                 color={stockAlert ? (stockAlert.out ? '#DC2626' : '#D97706') : muted}
               />
             </View>
-            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
               {isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
             </Text>
             <Text
@@ -440,12 +503,8 @@ export const DashboardScreen: React.FC = () => {
                   ? 'ٹھیک ہے'
                   : 'All fine'}
             </Text>
-            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
-              {stockAlert
-                ? `${stockAlert.product.name}${stockAlert.extra > 0 ? ` · +${stockAlert.extra} ${isUrdu ? 'مزید' : 'more'}` : ''}`
-                : isUrdu
-                  ? 'تمام اسٹاک ٹھیک ہے'
-                  : 'All stock is fine'}
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
+              {stockAlert ? stockAlert.product.name : isUrdu ? 'تمام اسٹاک ٹھیک' : 'All stock is fine'}
             </Text>
           </Pressable>
 
@@ -455,25 +514,99 @@ export const DashboardScreen: React.FC = () => {
               styles.btnCard,
               { backgroundColor: cardBg },
               cardShadow,
-              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
             ]}
             onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
           >
             <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(148,163,184,0.18)' : '#EEF1EA' }]}>
-              <Ionicons name="receipt-outline" size={18} color={muted} />
+              <Ionicons name="receipt-outline" size={21} color={muted} />
             </View>
-            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
               {isUrdu ? 'آخری بل' : 'Last bill'}
             </Text>
             <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
               {lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
             </Text>
-            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
               {lastBill
                 ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
                 : isUrdu
                   ? 'ابھی کوئی بل نہیں'
                   : 'No bills yet'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={[styles.btnRow, { marginTop: 10 }, isUrdu && { flexDirection: 'row-reverse' }]}>
+          {/* New Bill */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
+            ]}
+            onPress={() => setActiveTab('sale')}
+          >
+            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(5,150,105,0.22)' : '#DCFCE7' }]}>
+              <Ionicons name="add-circle-outline" size={21} color="#059669" />
+            </View>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'نیا بل' : 'New Bill'}
+            </Text>
+            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'شروع کریں' : 'Start'}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
+              {isUrdu ? 'فروخت شروع کریں' : 'Start selling'}
+            </Text>
+          </Pressable>
+
+          {/* Add Product */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
+            ]}
+            onPress={() => setActiveTab('products')}
+          >
+            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(2,132,199,0.18)' : '#E0F2FE' }]}>
+              <Ionicons name="pricetag-outline" size={21} color="#0284C7" />
+            </View>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'آئٹم شامل' : 'Add Item'}
+            </Text>
+            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'نیا' : 'New'}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
+              {isUrdu ? 'نیا پروڈکٹ' : 'New product'}
+            </Text>
+          </Pressable>
+
+          {/* Day-End */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
+            ]}
+            onPress={openDayEnd}
+          >
+            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(99,102,241,0.22)' : '#E0E7FF' }]}>
+              <Ionicons name="moon-outline" size={21} color="#4F46E5" />
+            </View>
+            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'دن بند' : 'Day-End'}
+            </Text>
+            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
+              {isUrdu ? 'بند کریں' : 'Close'}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
+              {isUrdu ? 'دن کا حساب' : "Day's summary"}
             </Text>
           </Pressable>
         </View>
@@ -486,6 +619,21 @@ export const DashboardScreen: React.FC = () => {
           </Text>
         </Pressable>
       </ScrollView>
+      {dayEndData && (
+        <DayEndClosingModal
+          visible={dayEndOpen}
+          onClose={() => setDayEndOpen(false)}
+          todaySales={dayEndData.list}
+          todaySalesTotal={dayEndData.total}
+          todayCash={dayEndData.cash}
+          todayOnline={dayEndData.online}
+          todayUdhaar={dayEndData.udhaar}
+          todayVasooli={dayEndData.vasooli}
+          todayCashOutTotal={dayEndData.cashOut}
+          todayNetCashInDrawer={dayEndData.net}
+          todayGrossProfit={dayEndData.profit}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -494,21 +642,23 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 10 },
   btnCard: {
     flex: 1,
-    borderRadius: 16,
-    padding: 12,
-    minHeight: 118,
-  },
-  btnChip: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    aspectRatio: 1,
+    borderRadius: 20,
+    padding: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
-  btnLabel: { fontSize: 12.5, fontWeight: '800' },
-  btnValue: { fontSize: 15.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
-  btnSub: { fontSize: 10.5, lineHeight: 14, marginTop: 2 },
+  btnChip: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 7,
+  },
+  btnLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  btnValue: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2, textAlign: 'center' },
+  btnSub: { fontSize: 10, marginTop: 1, textAlign: 'center' },
 
   root: { flex: 1 },
   content: { padding: 16, paddingBottom: 30 },
