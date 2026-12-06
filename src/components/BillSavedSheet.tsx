@@ -96,7 +96,6 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
   if (!sale) return null;
 
   const shopName = settings.shopName || (user?.displayName ? `${user.displayName}'s Store` : 'My Store');
-  const shopUrdu = settings.shopNameUrdu || '';
   const formattedDate = new Date(sale.date).toLocaleString(isUrdu ? 'ur-PK' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -105,7 +104,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
   const manyItems = items.length > VISIBLE_ITEM_ROWS;
   const change = Math.max(0, Number((sale as any).change || 0));
   const isPaid = !hasUdhaar;
-  const stampText = hasUdhaar ? (isUrdu ? 'ادھار' : 'UDHAAR') : 'PAID';
+  const stampText = hasUdhaar ? 'UDHAAR' : 'PAID';
   const stampColor = hasUdhaar ? '#B45309' : '#059669';
 
   const paperStyle = {
@@ -151,9 +150,6 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
     <View key={idx} style={{ paddingVertical: 5 }}>
       <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#1F2937' }} numberOfLines={1}>
         {it.product.name}
-        {it.product.nameUrdu ? (
-          <Text style={{ fontWeight: '500', color: '#6B7280' }}> ({it.product.nameUrdu})</Text>
-        ) : null}
       </Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 1 }}>
         <Text style={{ fontSize: 11.5, color: '#6B7280', fontVariant: ['tabular-nums'] }}>
@@ -210,7 +206,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                   }}>
                   <Ionicons name="sparkles" size={14} color="#064E3B" />
                   <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#064E3B' }}>
-                    {isUrdu ? 'مبارک ہو! پہلی بوہنی مکمل ہوئی' : 'Pehli Bohani Mubarak!'}
+                    {'Pehli Bohani Mubarak!'}
                   </Text>
                 </View>
               )}
@@ -219,11 +215,6 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               <Text style={{ textAlign: 'center', fontSize: 16.5, fontWeight: '900', color: '#111827' }} numberOfLines={1}>
                 {shopName}
               </Text>
-              {!!shopUrdu && (
-                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '700', color: '#374151', marginTop: 1 }}>
-                  {shopUrdu}
-                </Text>
-              )}
               {!!settings.address && (
                 <Text style={{ textAlign: 'center', fontSize: 11, color: '#6B7280', marginTop: 2 }} numberOfLines={1}>
                   {settings.address}
@@ -236,13 +227,13 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               {/* Meta */}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
                 <Text style={{ fontSize: 11.5, color: '#6B7280', fontVariant: ['tabular-nums'] }}>
-                  {isUrdu ? 'بل' : 'Bill'} #{sale.billNumber} · {items.length} {isUrdu ? 'آئٹمز' : items.length === 1 ? 'item' : 'items'}
+                  Bill #{sale.billNumber} · {items.length} {items.length === 1 ? 'item' : 'items'}
                 </Text>
                 <Text style={{ fontSize: 11.5, color: '#6B7280' }}>{formattedDate}</Text>
               </View>
               {!!sale.customerName && (
                 <Text style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }} numberOfLines={1}>
-                  {isUrdu ? 'گاہک' : 'Customer'}: <Text style={{ fontWeight: '700', color: '#374151' }}>{sale.customerName}</Text>
+                  Customer: <Text style={{ fontWeight: '700', color: '#374151' }}>{sale.customerName}</Text>
                 </Text>
               )}
 
@@ -255,7 +246,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                     {items.map(renderItem)}
                   </ScrollView>
                   <Text style={{ textAlign: 'center', fontSize: 10.5, color: '#9CA3AF', marginTop: 3 }}>
-                    {isUrdu ? `↓ ${items.length} آئٹمز — اوپر نیچے کریں` : `↓ ${items.length} items — scroll`}
+                    {`↓ ${items.length} items — scroll`}
                   </Text>
                 </View>
               ) : (
@@ -271,14 +262,14 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 {sale.discount > 0 && (
                   <>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
-                      <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{isUrdu ? 'سب ٹوٹل' : 'Subtotal'}</Text>
+                      <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{'Subtotal'}</Text>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#374151', fontVariant: ['tabular-nums'] }}>
                         {sym}
                         {sale.subtotal.toLocaleString()}
                       </Text>
                     </View>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
-                      <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{isUrdu ? 'رعایت' : 'Discount'}</Text>
+                      <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{'Discount'}</Text>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#374151', fontVariant: ['tabular-nums'] }}>
                         −{sym}
                         {sale.discount.toLocaleString()}
@@ -294,7 +285,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 </View>
                 {breakdown.cleanPaid > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>{isUrdu ? 'نقد ملا' : 'Cash mila'}</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>{'Cash mila'}</Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#059669', fontVariant: ['tabular-nums'] }}>
                       {sym}
                       {(breakdown.cleanPaid + change).toLocaleString()}
@@ -304,7 +295,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 {baki > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#B45309' }}>
-                      {isUrdu ? 'باقی ادھار' : 'Baki udhaar'}
+                      {'Baki udhaar'}
                       {sale.customerName ? ` · ${sale.customerName}` : ''}
                     </Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] }}>
@@ -315,7 +306,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 )}
                 {change > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
-                    <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{isUrdu ? 'واپسی' : 'Wapasi (change)'}</Text>
+                    <Text style={{ fontSize: 12.5, color: '#6B7280' }}>{'Wapasi (change)'}</Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#374151', fontVariant: ['tabular-nums'] }}>
                       {sym}
                       {change.toLocaleString()}
@@ -343,9 +334,6 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               </View>
 
               {/* Footer — completes even a 1-item receipt */}
-              <Text style={{ textAlign: 'center', fontSize: 12, fontWeight: '700', color: '#374151', marginTop: 10 }}>
-                {settings.footerNoteUrdu || 'خریداری کا شکریہ! دوبارہ تشریف لائیں۔'}
-              </Text>
               <Text style={{ textAlign: 'center', fontSize: 10.5, color: '#9CA3AF', marginTop: 2 }}>
                 {settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
               </Text>

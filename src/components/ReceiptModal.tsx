@@ -93,10 +93,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
           </td>
           <td style="padding: 10px 8px; vertical-align: top; text-align: left;">
             <div style="font-size: 13px; font-weight: 800; color: #111827;">${it.product.name}</div>
-            ${it.product.nameUrdu
-            ? `<div style="font-size: 12px; color: #4a5568; margin-top: 2px;">(${it.product.nameUrdu})</div>`
-            : ''
-          }
             <div style="font-size: 11px; color: #718096; margin-top: 2px;">${it.quantity} ${it.product.unit}</div>
           </td>
           <td style="padding: 10px 6px; font-size: 13px; font-weight: 600; text-align: center; vertical-align: top; color: #111827;">
@@ -397,7 +393,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
               </div>
               <div class="header-center">
                 <h1 class="store-title-en">${dynamicShopName}</h1>
-                <div class="store-title-ur">${dynamicShopUrdu}</div>
                 <div class="tagline-en">Fresh Products • Better Prices • Your Trusted Shop</div>
                 <div class="tagline-ur">تازہ اشیاء • مناسب قیمت • آپ کا بھروسہ</div>
               </div>
@@ -509,11 +504,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
 
             <!-- Footer Notes -->
             <div class="footer-notes">
-              <div class="footer-urdu">
-                <span class="line-decor"></span>
-                <span>${settings.footerNoteUrdu || 'خریداری کا شکریہ! دوبارہ تشریف لائیں۔'}</span>
-                <span class="line-decor"></span>
-              </div>
               <div class="footer-eng">
                 ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
               </div>
@@ -725,7 +715,6 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
 
         ctx.fillStyle = '#006837';
         ctx.font = 'bold 21px "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Arial, sans-serif';
-        ctx.fillText(dynamicShopUrdu, 320, 62);
 
         ctx.fillStyle = '#374151';
         ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
@@ -822,12 +811,6 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
           ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
           ctx.fillText(it.product.name, 65, currY + 15);
 
-          if (it.product.nameUrdu) {
-            ctx.fillStyle = '#4B5563';
-            ctx.font = '10px "Noto Nastaliq Urdu", "Segoe UI", Arial, sans-serif';
-            ctx.fillText(`(${it.product.nameUrdu})`, 65, currY + 30);
-          }
-
           // Qty
           ctx.textAlign = 'center';
           ctx.fillStyle = '#111827';
@@ -921,12 +904,8 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
         const footerY = calcBoxY + 155;
         ctx.textAlign = 'center';
         ctx.fillStyle = '#111827';
-        ctx.font = 'bold 13px "Noto Nastaliq Urdu", "Segoe UI", Arial, sans-serif';
-        ctx.fillText(settings.footerNoteUrdu || 'خریداری کا شکریہ! دوبارہ تشریف لائیں۔', 300, footerY);
-
-        ctx.fillStyle = '#4B5563';
-        ctx.font = 'normal 11px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(settings.footerNote || 'Thank you for shopping with us! Please visit again.', 300, footerY + 18);
+        ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(settings.footerNote || 'Thank you for shopping with us! Please visit again.', 300, footerY + 6);
 
         // Decorative Heart & Lines
         ctx.strokeStyle = '#CBD5E1';
@@ -1336,9 +1315,6 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                     </View>
                   ) : null}
                   <Text style={styles.posStoreName}>{dynamicShopName}</Text>
-                  {dynamicShopUrdu && dynamicShopUrdu !== dynamicShopName ? (
-                    <Text style={styles.posStoreUrdu}>{dynamicShopUrdu}</Text>
-                  ) : null}
                   {dynamicAddress ? (
                     <Text style={styles.posStoreMeta} numberOfLines={2}>
                       {dynamicAddress}
@@ -1515,9 +1491,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 </View>
 
                 <Text style={styles.posFooterThankYou}>
-                  {language === 'ur'
-                    ? settings.footerNoteUrdu || 'خریداری کا شکریہ!'
-                    : settings.footerNote || 'Thank you for shopping!'}
+                  {settings.footerNote || 'Thank you for shopping!'}
                 </Text>
                 {driveSaved ? (
                   <Text style={styles.driveLine}>

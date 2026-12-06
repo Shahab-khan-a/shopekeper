@@ -43,29 +43,20 @@ export function buildThermalReceiptHTML(
   width: '58mm' | '80mm' = '80mm'
 ): string {
   const dynamicShopName = settings.shopName || (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
-  const dynamicShopUrdu = settings.shopNameUrdu || (userDisplayName ? `${userDisplayName} اسٹور` : 'میری دکان');
   const dynamicAddress = settings.address || '';
   const dynamicPhone = settings.phone || '';
-  const customerDisplayName = sale.customerName || (language === 'ur' ? 'عام گاہک' : 'Walk-in Customer');
+  const customerDisplayName = sale.customerName || 'Walk-in Customer';
   const formattedDate = new Date(sale.date).toLocaleString(language === 'ur' ? 'ur-PK' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
   const { cleanPaid, isSplit: isSplitSale } = getPaymentBreakdown(sale);
   const paymentLabel = isSplitSale
-    ? language === 'ur'
-      ? 'جزوی نقد + ادھار (Split)'
-      : 'Split (Cash + Khata)'
+    ? 'Split (Cash + Khata)'
     : sale.paymentMethod === 'udhaar'
-    ? language === 'ur'
-      ? '(ادھار)'
-      : '(Store Credit)'
+    ? '(Store Credit)'
     : sale.paymentMethod === 'cash'
-    ? language === 'ur'
-      ? '(نقد)'
-      : '(Cash)'
-    : language === 'ur'
-    ? '(آن لائن)'
+    ? '(Cash)'
     : '(Online)';
   const is58 = width === '58mm';
   const barcodeHTML = generateBarcodeSVG(sale.billNumber);
@@ -74,7 +65,7 @@ export function buildThermalReceiptHTML(
       (it) => `
       <div style="margin: 3px 0;">
         <div style="font-weight: 700; font-size: ${is58 ? '11px' : '13px'}; color: #000;">
-          ${it.product.name} ${it.product.nameUrdu ? `(${it.product.nameUrdu})` : ''}
+          ${it.product.name}
         </div>
         <div style="display: flex; justify-content: space-between; font-size: ${is58 ? '10px' : '12px'}; color: #222; margin-top: 1px;">
           <span>${it.quantity} ${it.product.unit} × Rs.${it.unitPrice}</span>
@@ -156,7 +147,6 @@ export function buildThermalReceiptHTML(
       </head>
       <body>
         <div class="center store-title">${dynamicShopName}</div>
-        <div class="center store-urdu">${dynamicShopUrdu}</div>
         ${dynamicAddress ? `<div class="center subtext">${dynamicAddress}</div>` : ''}
         ${dynamicPhone ? `<div class="center subtext">Tel: ${dynamicPhone}</div>` : ''}
 
@@ -178,7 +168,7 @@ export function buildThermalReceiptHTML(
         <div class="divider"></div>
 
         <div style="font-weight: bold; margin-bottom: 4px; display: flex; justify-content: space-between;">
-          <span>ITEMS / سامان</span>
+          <span>ITEMS</span>
           <span>TOTAL</span>
         </div>
 
@@ -187,14 +177,14 @@ export function buildThermalReceiptHTML(
         <div class="divider"></div>
 
         <div class="row">
-          <span>Subtotal / سب ٹوٹل:</span>
+          <span>Subtotal:</span>
           <span class="bold">Rs.${sale.subtotal}</span>
         </div>
         ${
           sale.discount > 0
             ? `
           <div class="row">
-            <span>Discount / ڈسکاؤنٹ:</span>
+            <span>Discount:</span>
             <span class="bold">-Rs.${sale.discount}</span>
           </div>
         `
@@ -209,12 +199,12 @@ export function buildThermalReceiptHTML(
         </div>
 
         <div class="row" style="margin-top: 4px;">
-          <span>Payment / ادائیگی:</span>
+          <span>Payment:</span>
           <span class="bold">${paymentLabel}</span>
         </div>
-        ${cleanPaid > 0 ? `<div class="row" style="color: #059669; font-weight: bold;"><span>Cash Paid / نقد وصول:</span><span>Rs.${cleanPaid + (sale.change || 0)}</span></div>` : ''}
-        ${sale.paymentMethod === 'udhaar' && Math.max(0, sale.grandTotal - cleanPaid) > 0 ? `<div class="row" style="color: #dc2626; font-weight: bold;"><span>Baki / ادھار کھاتہ:</span><span>Rs.${Math.max(0, sale.grandTotal - cleanPaid)}</span></div>` : ''}
-        ${sale.change ? `<div class="row"><span>Change / بقایا واپس:</span><span class="bold">Rs.${sale.change}</span></div>` : ''}
+        ${cleanPaid > 0 ? `<div class="row" style="color: #059669; font-weight: bold;"><span>Cash Paid:</span><span>Rs.${cleanPaid + (sale.change || 0)}</span></div>` : ''}
+        ${sale.paymentMethod === 'udhaar' && Math.max(0, sale.grandTotal - cleanPaid) > 0 ? `<div class="row" style="color: #dc2626; font-weight: bold;"><span>Baki (Khata):</span><span>Rs.${Math.max(0, sale.grandTotal - cleanPaid)}</span></div>` : ''}
+        ${sale.change ? `<div class="row"><span>Change:</span><span class="bold">Rs.${sale.change}</span></div>` : ''}
 
         <div class="divider"></div>
 
@@ -222,7 +212,6 @@ export function buildThermalReceiptHTML(
           ${barcodeHTML}
         </div>
 
-        <div class="center subtext bold">${settings.footerNoteUrdu || 'خریداری کا شکریہ!'}</div>
         <div class="center subtext">${settings.footerNote || 'Thank you for shopping!'}</div>
 
         <div class="cutter-space"></div>
