@@ -119,9 +119,10 @@ interface NeuActionButtonProps {
   onPress: () => void;
 }
 
-// Neumorphic quick-action tile — N2 Centre Well layout (user pick, 2026-12-06):
-// the tile is extruded from the paper itself (dual boxShadow), the icon sits in
-// a pressed-in circular well, label / value / sub are centred under it.
+// Neumorphic quick-action tile — N2 centred layout (user pick, 2026-12-06):
+// the tile is extruded from the paper itself (dual boxShadow), the icon sits
+// plain and centred on the tile (the pressed-in well was removed by the user
+// after the first phone render), label / value / sub centred under it.
 const NeuActionButton: React.FC<NeuActionButtonProps> = ({
   icon,
   iconColor,
@@ -135,15 +136,15 @@ const NeuActionButton: React.FC<NeuActionButtonProps> = ({
   muted,
   onPress,
 }) => {
+  // Strengthened after the first real render (2026-12-06): the first pass was
+  // too soft — tiles read flat and the well read as a pale disc. Deeper warm
+  // shadow, full-white light edge, and the well gets its own deeper tint.
   const outer = dark
-    ? '7px 7px 14px rgba(0,0,0,0.50), -7px -7px 14px rgba(255,255,255,0.06)'
-    : '7px 7px 14px rgba(163,155,120,0.38), -7px -7px 14px rgba(255,255,255,0.95)';
+    ? '5px 5px 10px rgba(0,0,0,0.45), -5px -5px 10px rgba(255,255,255,0.05)'
+    : '5px 5px 10px rgba(146,136,100,0.34), -5px -5px 10px rgba(255,255,255,0.9)';
   const pressedShadow = dark
-    ? 'inset 4px 4px 9px rgba(0,0,0,0.55), inset -4px -4px 9px rgba(255,255,255,0.06)'
-    : 'inset 4px 4px 9px rgba(163,155,120,0.38), inset -4px -4px 9px rgba(255,255,255,0.95)';
-  const wellShadow = dark
-    ? 'inset 3px 3px 7px rgba(0,0,0,0.55), inset -3px -3px 7px rgba(255,255,255,0.07)'
-    : 'inset 3px 3px 7px rgba(163,155,120,0.42), inset -3px -3px 7px rgba(255,255,255,0.95)';
+    ? 'inset 3px 3px 6px rgba(0,0,0,0.50), inset -3px -3px 6px rgba(255,255,255,0.05)'
+    : 'inset 3px 3px 6px rgba(146,136,100,0.34), inset -3px -3px 6px rgba(255,255,255,0.9)';
   return (
     <Pressable
       style={({ pressed }) => [
@@ -153,9 +154,7 @@ const NeuActionButton: React.FC<NeuActionButtonProps> = ({
       ]}
       onPress={onPress}
     >
-      <View style={[styles.btnWell, { backgroundColor: paper, boxShadow: wellShadow }]}>
-        <Ionicons name={icon as any} size={22} color={iconColor} />
-      </View>
+      <Ionicons name={icon as any} size={24} color={iconColor} style={styles.btnIcon} />
       <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
         {label}
       </Text>
@@ -607,24 +606,17 @@ export const DashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  btnRow: { flexDirection: 'row', gap: 10 },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   btnCard: {
     flex: 1,
-    aspectRatio: 1,
+    aspectRatio: 1.18,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
-  btnWell: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
+  btnIcon: { marginBottom: 6 },
   btnLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   btnValue: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2, textAlign: 'center' },
   btnSub: { fontSize: 10, marginTop: 1, textAlign: 'center' },
