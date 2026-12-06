@@ -1467,7 +1467,23 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           contentContainerStyle={styles.shellItemsContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator>
-          {visibleProducts.length === 0 ? (
+          {products.length === 0 ? (
+            <Pressable
+              onPress={() => setIsAddProductOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ur' ? 'نیا آئٹم شامل کریں' : 'Add new item'}
+              style={({ pressed }) => [styles.shellAddWrap, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
+              <View style={styles.shellAddCircle}>
+                <Ionicons name="add" size={46} color="#059669" />
+              </View>
+              <Text style={[styles.shellAddTitle, { color: theme.text }]}>
+                {language === 'ur' ? 'ابھی کوئی آئٹم نہیں' : 'No items yet'}
+              </Text>
+              <Text style={[styles.shellAddSub, { color: theme.textMuted }]}>
+                {language === 'ur' ? '+ دبائیں اور پہلا آئٹم شامل کریں' : 'Tap + to add your first item'}
+              </Text>
+            </Pressable>
+          ) : visibleProducts.length === 0 ? (
             <Text style={[styles.shellEmptyText, { color: theme.textMuted, paddingTop: 16 }]}>
               {language === 'ur' ? 'کوئی آئٹم نہیں ملا' : 'No items match your search'}
             </Text>
@@ -3481,6 +3497,20 @@ const styles = StyleSheet.create({
   },
   shellItemsScroll: { flex: 1, minHeight: 0, marginTop: 8 },
   shellItemsContent: { paddingHorizontal: 14, paddingBottom: 12 },
+  shellAddWrap: { alignItems: 'center', paddingTop: 44, paddingBottom: 28 },
+  shellAddCircle: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: '#E7F6EF',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shellAddTitle: { fontSize: 17, fontWeight: '800', marginTop: 14 },
+  shellAddSub: { fontSize: 13, marginTop: 4 },
   shellGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   shellTileWrap: {
     width: Platform.select({ web: 'calc(25% - 6px)' as any, default: '23.6%' }),
