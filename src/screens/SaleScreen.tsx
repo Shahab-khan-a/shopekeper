@@ -3401,7 +3401,9 @@ const styles = StyleSheet.create({
   },
   shellBillTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.4 },
   shellEmptyText: { fontSize: 13, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 10 },
-  shellBillScroll: { maxHeight: 208, flexGrow: 0 },
+  // Bill zone shrunk (user order 2026-12-06): ~2 rows + a peek of the next,
+  // so the items grid below gets the room. The list still scrolls internally.
+  shellBillScroll: { maxHeight: 118, flexGrow: 0 },
   shellTotalRow: {
     flexDirection: 'row',
     alignItems: 'center',
