@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charge — Middle Counter Card Options</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #EDEBE3; color: #14201B; padding: 22px 14px 44px; }
+  h1 { font-size: 21px; font-weight: 800; text-align: center; }
+  .sub { text-align: center; color: #5C6B62; font-size: 13px; margin: 6px auto 20px; max-width: 560px; line-height: 1.5; }
+  .grid { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+  .opt { width: 340px; }
+  .opt h2 { font-size: 15.5px; font-weight: 800; margin-bottom: 3px; }
+  .opt .why { font-size: 12.5px; color: #5C6B62; line-height: 1.45; margin-bottom: 9px; min-height: 36px; }
+  .card { background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 28px rgba(20,32,27,.13); }
+  .head { background: #065F46; padding: 11px 16px 12px; text-align: center; }
+  .head .brand { color: #F5C86B; font-size: 9.5px; font-weight: 800; letter-spacing: 2.5px; }
+  .head .total { color: #fff; font-size: 16.5px; font-weight: 800; margin-top: 2px; }
+  .body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .sect { border-radius: 14px; padding: 9px 12px; }
+  .sect .lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; }
+  .sect .amt { font-size: 18px; font-weight: 800; margin-top: 1px; }
+  .cash { background: #F0FDF6; border: 1px solid #A7F3D0; }
+  .cash .lbl { color: #047857; } .cash .amt { color: #065F46; }
+  .udh { background: #FFF7E0; border: 1px solid #FDE68A; }
+  .udh .lbl { color: #B45309; } .udh .amt { color: #92400E; }
+  /* ---------- the counter strip (the part being redesigned) ---------- */
+  .strip { border-radius: 18px; padding: 13px 14px 11px; }
+  .strip .q { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.6px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; }
+  .step { width: 46px; height: 46px; border-radius: 50%; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; border: 2px solid; background: transparent; }
+  .step:active { transform: scale(.93); }
+  .amtbox { text-align: center; flex: 1; }
+  .amtbox .rs { font-size: 19px; font-weight: 800; margin-right: 5px; }
+  .amtbox input { width: 130px; background: transparent; border: none; outline: none; text-align: center; font-size: 31px; font-weight: 800; font-variant-numeric: tabular-nums; border-bottom: 2.5px solid; padding-bottom: 1px; }
+  .status { text-align: center; font-size: 12.5px; font-weight: 700; margin-top: 9px; }
+  .wapasi { display: none; text-align: center; font-size: 12px; font-weight: 800; margin-top: 7px; padding: 5px 0; border-radius: 999px; }
+  /* A · Emerald */
+  .sA { background: linear-gradient(160deg, #065F46, #047857); }
+  .sA .q { color: #F5C86B; } .sA .step { border-color: rgba(255,255,255,.65); color: #fff; }
+  .sA .rs, .sA input { color: #fff; } .sA input { border-color: #F5C86B; }
+  .sA .status { color: rgba(255,255,255,.85); } .sA .wapasi { background: rgba(255,255,255,.16); color: #FDE68A; }
+  /* B · Paper */
+  .sB { background: #F7F4EC; border: 1.5px solid #E3DCC8; }
+  .sB .q { color: #8A6D1F; } .sB .step { border-color: #059669; background: #059669; color: #fff; }
+  .sB .rs, .sB input { color: #14201B; } .sB input { border-color: #059669; }
+  .sB .status { color: #43544A; } .sB .wapasi { background: #DCFCE7; color: #166534; }
+  /* C · Gold */
+  .sC { background: linear-gradient(160deg, #F6B93B, #E08E0B); }
+  .sC .q { color: #5C3A04; } .sC .step { border-color: #14201B; color: #14201B; }
+  .sC .rs, .sC input { color: #14201B; } .sC input { border-color: #14201B; }
+  .sC .status { color: #4A3205; } .sC .wapasi { background: rgba(20,32,27,.14); color: #14201B; }
+  /* D · Ink (current dark, repaired) */
+  .sD { background: #232B33; }
+  .sD .q { color: #9FB3C8; } .sD .step { border-color: transparent; background: rgba(255,255,255,.13); color: #fff; }
+  .sD .rs, .sD input { color: #fff; } .sD input { border-color: #34D399; }
+  .sD .status { color: rgba(255,255,255,.8); } .sD .wapasi { background: rgba(52,211,153,.18); color: #6EE7B7; }
+  .note { text-align: center; color: #5C6B62; font-size: 12.5px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<h1>Charge — beech wala Counter Card</h1>
+<p class="sub">Sirf darmiyan wala card (jahan rakam type hoti hai) chaar rangon mein. Har card mein type karke aur − / + daba kar dekhein — upar Cash aur neeche Udhaar ki rakam saath saath badalti hai. Total bill: <b>Rs. 2,540</b></p>
+
+<div class="grid" id="grid"></div>
+<p class="note">Jo pasand aaye us ka number bata dein (A / B / C / D) — waisa hi app mein bana dunga.</p>
+
+<script>
+var TOTAL = 2540;
+var OPTIONS = [
+  { id: 'A', cls: 'sA', name: 'A · Emerald Counter', why: 'Sir ke emerald band jaisa hi rang — poora card aik hi khandan lagta hai. Sona sirf neeche wali lakeer par.' },
+  { id: 'B', cls: 'sB', name: 'B · Paper Counter', why: 'Halka garam kagaz jaisa rang, hare bhare button. Sab se saaf aur premium — rakam kaale rang mein sab se saaf parhi jati hai.' },
+  { id: 'C', cls: 'sC', name: 'C · Gold Counter', why: 'Poora card sunehra — paisay wali feeling sab se zyada. Udhaar wale hisay se rang milta hai.' },
+  { id: 'D', cls: 'sD', name: 'D · Ink Counter (theek shuda)', why: 'Maujooda kala card hi, lekin naram siyahi rang, bhare hue button aur hari lakeer — pehle se halka aur saaf.' }
+];
+function fmt(n) { return 'Rs. ' + n.toLocaleString('en-US'); }
+function build(opt) {
+  var wrap = document.createElement('div');
+  wrap.className = 'opt';
+  wrap.innerHTML =
+    '<h2>' + opt.name + '</h2><div class="why">' + opt.why + '</div>' +
+    '<div class="card"><div class="head"><div class="brand">SHOP KEEPER · PAYMENT</div>' +
+    '<div class="total">Total Bill — Rs. 2,540</div></div>' +
+    '<div class="body">' +
+      '<div class="sect cash"><div class="lbl">ABHI MILA · CASH</div><div class="amt" data-cash></div></div>' +
+      '<div class="strip ' + opt.cls + '"><div class="q">ABHI KITNA MILA? — TYPE KARO</div>' +
+        '<div class="row"><button class="step" data-dec>−</button>' +
+        '<div class="amtbox"><span class="rs">Rs.</span><input data-inp inputmode="numeric" value="2,540"></div>' +
+        '<button class="step" data-inc>+</button></div>' +
+        '<div class="status" data-status></div><div class="wapasi" data-wap></div></div>' +
+      '<div class="sect udh"><div class="lbl">UDHAAR</div><div class="amt" data-udh></div></div>' +
+    '</div></div>';
+  var pay = TOTAL;
+  var inp = wrap.querySelector('[data-inp]');
+  var cashEl = wrap.querySelector('[data-cash]');
+  var udhEl = wrap.querySelector('[data-udh]');
+  var stEl = wrap.querySelector('[data-status]');
+  var wapEl = wrap.querySelector('[data-wap]');
+  function render() {
+    var cash = Math.min(pay, TOTAL), udh = TOTAL - cash, wap = Math.max(0, pay - TOTAL);
+    cashEl.textContent = fmt(cash);
+    udhEl.textContent = fmt(udh);
+    stEl.textContent = udh === 0 && wap === 0 ? 'POORA CASH — koi udhaar nahi'
+      : udh > 0 ? fmt(cash) + ' Cash · ' + fmt(udh) + ' Udhaar' : 'POORA CASH';
+    wapEl.style.display = wap > 0 ? 'block' : 'none';
+    wapEl.textContent = wap > 0 ? '✓ WAPAS KARNA HAI · ' + fmt(wap) : '';
+    if (document.activeElement !== inp) inp.value = pay.toLocaleString('en-US');
+  }
+  function setPay(v) { pay = Math.max(0, Math.round(v / 10) * 10); render(); }
+  wrap.querySelector('[data-dec]').onclick = function () { setPay(pay - 100); };
+  wrap.querySelector('[data-inc]').onclick = function () { setPay(pay + 100); };
+  inp.addEventListener('input', function () {
+    var n = parseInt(inp.value.replace(/[^0-9]/g, ''), 10);
+    pay = isNaN(n) ? 0 : n; render();
+  });
+  inp.addEventListener('blur', function () { setPay(pay); });
+  render();
+  return wrap;
+}
+var grid = document.getElementById('grid');
+OPTIONS.forEach(function (o) { grid.appendChild(build(o)); });
+</script>
+</body>
+</html>
