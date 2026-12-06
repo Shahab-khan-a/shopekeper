@@ -10,11 +10,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SupplierKhata } from '@/types';
 import { Colors, Shadows } from '@/constants/theme';
+import type { Language } from '@/constants/translations';
 
 interface SupplierCardProps {
   supplier: SupplierKhata;
   currencySymbol: string;
-  language: 'en' | 'ur';
+  language: Language;
   isDarkMode: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;

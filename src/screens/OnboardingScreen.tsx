@@ -81,6 +81,45 @@ const STR = {
     ctaDemo: 'ڈیمو دکان کھولیں', ctaStart: 'اپنی دکان شروع کریں',
     fine3: 'آن بورڈنگ یہیں ختم — پہلا بل کاؤنٹر پر بنے گا، جب آپ چاہیں۔',
   },
+  roman: {
+    greeting: 'Assalam-o-Alaikum!',
+    tag: 'Aapki dukaan, ab smart — billing,\nkhata aur stock, ek hi jagah.',
+    cta1: 'Shuru Karein',
+    fine1: 'Pehle dukaan, account baad mein.',
+    trustOffline: '100% Offline',
+    trustData: 'Data phone mein',
+    trustSignup: 'Koi sign-up nahi',
+    s1Title: 'Aapki Dukaan',
+    s1Sub: 'Ye naam har receipt par chhapega — aur Parchi aapko isi naam se bulayega.',
+    shopName: 'Dukaan ka naam',
+    shopPh: 'masalan Khan General Store',
+    yourName: 'Aapka naam',
+    yourPh: 'masalan Ahmed',
+    shopType: 'Dukaan ki qisam',
+    receiptLabel: 'Aapki receipt aisi dikhegi',
+    receiptDefaultShop: 'Aapki Dukaan',
+    billWord: 'Bill',
+    thanks: 'Shukriya',
+    bhai: 'Bhai',
+    customer: 'Customer',
+    cta2: 'Aage Barhein',
+    skip: 'Skip — defaults theek hain',
+    s2Title: 'Apna stock, apne tareeqe se',
+    s2Sub: 'Teen raaste — teeno changeable hain, Settings mein kabhi bhi.',
+    card1Title: 'Sample data se shuru karein',
+    ribbon: 'RECOMMENDED',
+    card1Body: (n: number) => `${n} ready kiryana staples with prices, already loaded. Pehla bill foran banega.`,
+    card1Footer: (n: number) => ['Aata', 'Sugar', 'Chai', 'Daal', `+${n - 4} more`],
+    card2Footer: ['Type karein', 'Scan karein', 'Photo lein'],
+    card3Footer: ['20 bills', 'Khata book', 'Full stock'],
+    card2Title: 'Apni dukaan khud banayein',
+    card2Body: 'Khali dukaan se shuru karein — apne items apne tareeqe se daalein.',
+    card3Title: 'Pehle demo dekhein',
+    card3Body: 'Ek tayyar demo dukaan pehle seekhne ke liye. Ek tap mein apni asli dukaan par switch karein.',
+    ctaDemo: 'Demo Dukaan Kholein',
+    ctaStart: 'Apni Dukaan Shuru Karein',
+    fine3: 'Onboarding yahin khatam — pehla bill counter par bane ga, jab aap chahein.',
+  },
 } as const;
 
 const BUSINESS_TYPES: { value: string; en: string; ur: string }[] = [
@@ -193,6 +232,9 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.langHalf, lang === 'ur' && styles.langHalfActive]} onPress={() => pickLanguage('ur')} activeOpacity={0.85}>
                     <Text style={[styles.langText, lang === 'ur' && styles.langTextActive]}>اردو</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.langHalf, lang === 'roman' && styles.langHalfActive]} onPress={() => pickLanguage('roman')} activeOpacity={0.85}>
+                    <Text style={[styles.langText, { fontSize: 13 }, lang === 'roman' && styles.langTextActive]}>Roman Urdu</Text>
                   </TouchableOpacity>
                 </View>
                 <View style={styles.trustRow}>

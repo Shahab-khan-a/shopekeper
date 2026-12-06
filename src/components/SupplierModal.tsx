@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SupplierKhata } from '@/types';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import type { Language } from '@/constants/translations';
 
 export type SupplierModalMode = 'add_supplier' | 'add_purchase' | 'make_payment';
 
@@ -22,7 +23,7 @@ interface SupplierModalProps {
   mode: SupplierModalMode;
   supplier: SupplierKhata | null;
   currencySymbol: string;
-  language: 'en' | 'ur';
+  language: Language;
   isDarkMode: boolean;
   onClose: () => void;
   onSaveSupplier: (data: {

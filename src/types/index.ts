@@ -156,7 +156,7 @@ export interface ShopSettings {
   footerNoteUrdu: string;
   lowStockThreshold: number; // e.g., 5
   dailyGoal?: number; // Daily sales goal in Rs. (Home goal ring); default 12000
-  language: 'ur' | 'en';
+  language: 'en' | 'ur' | 'roman';
   darkMode: boolean;
   enableSound: boolean;
   whatsappReminderLanguage?: 'en' | 'ur';

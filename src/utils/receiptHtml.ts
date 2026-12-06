@@ -1,5 +1,6 @@
 import { Sale } from '@/types';
 import { getPaymentBreakdown } from '@/utils/payment';
+import type { Language } from '@/constants/translations';
 
 // Receipt print HTML — single source of truth for the thermal receipt.
 // Extracted from ReceiptModal so the Bill Saved sheet prints the exact
@@ -38,7 +39,7 @@ export const generateBarcodeSVG = (code: string) => {
 export function buildThermalReceiptHTML(
   sale: Sale,
   settings: any,
-  language: 'en' | 'ur',
+  language: Language,
   userDisplayName?: string,
   width: '58mm' | '80mm' = '80mm'
 ): string {

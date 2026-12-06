@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import { CustomerKhata } from '@/types';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import type { Language } from '@/constants/translations';
 
 export type CustomerModalMode = 'add_customer' | 'add_credit';
 
@@ -23,7 +24,7 @@ interface CustomerModalProps {
   mode: CustomerModalMode;
   customer: CustomerKhata | null;
   currencySymbol: string;
-  language: 'en' | 'ur';
+  language: Language;
   isDarkMode: boolean;
   onClose: () => void;
   onSaveCustomer: (data: {

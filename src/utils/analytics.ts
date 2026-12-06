@@ -1,4 +1,5 @@
 import { Sale } from '@/types';
+import type { Language } from '@/constants/translations';
 
 export type ChartTimeframe = 'day' | 'week' | 'month';
 
@@ -49,7 +50,7 @@ function getValidSales(sales: Sale[]): Sale[] {
 export function computeSalesAnalytics(
   sales: Sale[],
   timeframe: ChartTimeframe,
-  language: 'en' | 'ur' = 'en'
+  language: Language = 'en'
 ): AnalyticsSummary {
   const validSales = getValidSales(sales);
   const now = new Date();
@@ -67,7 +68,7 @@ export function computeSalesAnalytics(
  * Day Analytics: Group today's sales into key time slots:
  * Morning (8 AM - 12 PM), Noon (12 PM - 3 PM), Afternoon (3 PM - 6 PM), Evening (6 PM - 9 PM), Night (9 PM - 12 AM)
  */
-function computeDayAnalytics(sales: Sale[], now: Date, language: 'en' | 'ur'): AnalyticsSummary {
+function computeDayAnalytics(sales: Sale[], now: Date, language: Language): AnalyticsSummary {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
   const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
@@ -143,7 +144,7 @@ function computeDayAnalytics(sales: Sale[], now: Date, language: 'en' | 'ur'): A
 /**
  * Week Analytics: Last 7 Days (e.g. Mon, Tue, Wed, Thu, Fri, Sat, Sun)
  */
-function computeWeekAnalytics(sales: Sale[], now: Date, language: 'en' | 'ur'): AnalyticsSummary {
+function computeWeekAnalytics(sales: Sale[], now: Date, language: Language): AnalyticsSummary {
   const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const dayNamesUr = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
 
@@ -217,7 +218,7 @@ function computeWeekAnalytics(sales: Sale[], now: Date, language: 'en' | 'ur'): 
 /**
  * Month Analytics: 4 weekly blocks of the last 28 days
  */
-function computeMonthAnalytics(sales: Sale[], now: Date, language: 'en' | 'ur'): AnalyticsSummary {
+function computeMonthAnalytics(sales: Sale[], now: Date, language: Language): AnalyticsSummary {
   const bars: ChartBarItem[] = [];
   const twentyEightDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 27);
   const fiftySixDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 55);

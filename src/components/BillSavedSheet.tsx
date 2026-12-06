@@ -358,7 +358,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
-            onPress={() => openWhatsAppReceipt(sale, settings, language)}
+            onPress={() => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en')}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 12 }}>
             <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>WhatsApp</Text>

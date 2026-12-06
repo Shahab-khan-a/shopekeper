@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ProductCategory, ProductUnit } from '@/types';
+import type { Language } from '@/constants/translations';
 
 export interface CategoryOption {
   key: ProductCategory;
@@ -75,7 +76,7 @@ export const PRODUCT_UNITS: ProductUnit[] = UNIT_OPTIONS.map((u) => u.key);
 /**
  * Helper to retrieve localized category name
  */
-export function getCategoryLabel(category: ProductCategory, language: 'en' | 'ur'): string {
+export function getCategoryLabel(category: ProductCategory, language: Language): string {
   if (category === 'All') return language === 'ur' ? 'تمام' : 'All';
   const found = CATEGORY_OPTIONS.find((c) => c.key === category);
   return found ? (language === 'ur' ? found.labelUrdu : found.labelEn) : category;
@@ -92,7 +93,7 @@ export function getCategoryIcon(category: ProductCategory): keyof typeof Ionicon
 /**
  * Helper to retrieve localized unit short code
  */
-export function getUnitShortCode(unit: ProductUnit, language: 'en' | 'ur'): string {
+export function getUnitShortCode(unit: ProductUnit, language: Language): string {
   const found = UNIT_OPTIONS.find((u) => u.key === unit);
   if (!found) return unit;
   return language === 'ur' ? found.labelUrdu : found.shortCode;

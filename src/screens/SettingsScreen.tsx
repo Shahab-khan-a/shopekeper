@@ -29,6 +29,7 @@ import {
   TextInput,
   View
 } from 'react-native';
+import type { Language } from '@/constants/translations';
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -199,29 +200,47 @@ const Section: React.FC<{ title: string; theme: ThemeColors; children: React.Rea
 );
 
 // ─── Language Toggle ─────────────────────────────────────────────────────────
-const TOGGLE_W = 160;
+// 2-option (WhatsApp reminder language: en/ur) or 3-option (app language:
+// en/ur/roman) segmented toggle — width and pill follow the option count.
 const TOGGLE_H = 36;
 const TOGGLE_PAD = 3;
-const PILL_W = (TOGGLE_W - TOGGLE_PAD * 2) / 2;
+const SEG_W = 80;
 
-const LangToggle: React.FC<{ value: 'en' | 'ur'; onChange: (l: 'en' | 'ur') => void; theme: ThemeColors }> = ({ value, onChange, theme }) => {
-  const anim = useRef(new Animated.Value(value === 'en' ? 0 : 1)).current;
-  const handlePress = (lang: 'en' | 'ur') => {
+const LANG_LABELS: Record<Language, string> = { en: 'English', ur: 'اردو', roman: 'Roman Urdu' };
+
+const LangToggle: React.FC<{
+  value: Language;
+  onChange: (l: Language) => void;
+  theme: ThemeColors;
+  langs?: Language[];
+}> = ({ value, onChange, theme, langs = ['en', 'ur', 'roman'] }) => {
+  const count = langs.length;
+  const toggleW = SEG_W * count;
+  const pillW = (toggleW - TOGGLE_PAD * 2) / count;
+  const indexOf = (l: Language) => Math.max(0, langs.indexOf(l));
+  const anim = useRef(new Animated.Value(indexOf(value))).current;
+  const animateTo = (l: Language) =>
+    Animated.spring(anim, { toValue: indexOf(l), damping: 18, stiffness: 220, mass: 0.6, useNativeDriver: false }).start();
+  const handlePress = (lang: Language) => {
     if (lang === value) return;
     onChange(lang);
-    Animated.spring(anim, { toValue: lang === 'en' ? 0 : 1, damping: 18, stiffness: 220, mass: 0.6, useNativeDriver: false }).start();
+    animateTo(lang);
   };
   useEffect(() => {
-    Animated.spring(anim, { toValue: value === 'en' ? 0 : 1, damping: 18, stiffness: 220, mass: 0.6, useNativeDriver: false }).start();
+    animateTo(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
-  const pillX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, PILL_W] });
+  const pillX = anim.interpolate({
+    inputRange: langs.map((_, i) => i),
+    outputRange: langs.map((_, i) => i * pillW),
+  });
   return (
-    <View style={[toggleStyles.track, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border, width: TOGGLE_W }]}>
-      <Animated.View pointerEvents="none" style={[toggleStyles.pill, { backgroundColor: theme.primary, width: PILL_W, height: TOGGLE_H - TOGGLE_PAD * 2, transform: [{ translateX: pillX }] }]} />
-      {(['en', 'ur'] as const).map((lang) => (
+    <View style={[toggleStyles.track, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border, width: toggleW }]}>
+      <Animated.View pointerEvents="none" style={[toggleStyles.pill, { backgroundColor: theme.primary, width: pillW, height: TOGGLE_H - TOGGLE_PAD * 2, transform: [{ translateX: pillX }] }]} />
+      {langs.map((lang) => (
         <Pressable key={lang} onPress={() => handlePress(lang)} style={toggleStyles.option}>
-          <Text style={[toggleStyles.optionText, { color: value === lang ? '#fff' : theme.textMuted }]}>
-            {lang === 'en' ? '🇬🇧 English' : '🇵🇰 اردو'}
+          <Text style={[toggleStyles.optionText, { color: value === lang ? '#fff' : theme.textMuted, fontSize: count === 3 ? 11 : 12.5 }]}>
+            {LANG_LABELS[lang]}
           </Text>
         </Pressable>
       ))}
@@ -1567,7 +1586,8 @@ export const SettingsScreen: React.FC = () => {
               >
                 <LangToggle
                   value={settings.whatsappReminderLanguage || 'en'}
-                  onChange={handleReminderLangChange}
+                  onChange={(l) => handleReminderLangChange(l === 'roman' ? 'en' : l)}
+                  langs={['en', 'ur']}
                   theme={theme}
                 />
               </RowItem>
