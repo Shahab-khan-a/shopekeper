@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Counter Card Ideas — No Avatar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #EDEBE3; color: #14201B; padding: 22px 14px 44px; }
+  h1 { font-size: 21px; font-weight: 800; text-align: center; }
+  .sub { text-align: center; color: #5C6B62; font-size: 13px; margin: 6px auto 20px; max-width: 600px; line-height: 1.5; }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+  .opt { width: 340px; }
+  .opt h2 { font-size: 15.5px; font-weight: 800; margin-bottom: 3px; }
+  .opt .why { font-size: 12.5px; color: #5C6B62; line-height: 1.45; margin-bottom: 10px; min-height: 54px; }
+  .card { background: #fff; border-radius: 22px; box-shadow: 0 10px 28px rgba(20,32,27,.13); padding: 12px; }
+  .sect { border-radius: 14px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .sect .lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; }
+  .sect .amt { font-size: 17px; font-weight: 800; }
+  .cash { background: #F0FDF6; border: 1px solid #A7F3D0; margin-bottom: 10px; }
+  .cash .lbl { color: #047857; } .cash .amt { color: #065F46; }
+  .udh { background: #FFF7E0; border: 1px solid #FDE68A; margin-top: 10px; }
+  .udh .lbl { color: #B45309; } .udh .amt { color: #92400E; }
+  .status { text-align: center; font-size: 12.5px; font-weight: 700; margin-top: 9px; }
+  input[type=number], input[type=text] { font-variant-numeric: tabular-nums; }
+  /* 1 calculator */
+  .calc { background: #123B2C; border-radius: 18px; padding: 12px; }
+  .calc .screen { background: #DFF5D8; border-radius: 10px; padding: 7px 12px; text-align: right; }
+  .calc .screen .cap { font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; color: #4A7A3E; text-align: left; }
+  .calc .screen .val { font-size: 30px; font-weight: 800; color: #17351B; font-variant-numeric: tabular-nums; }
+  .calc .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+  .calc .keys button { height: 42px; border-radius: 11px; border: none; font-size: 17px; font-weight: 800; cursor: pointer; background: rgba(255,255,255,.13); color: #fff; }
+  .calc .keys button:active { transform: scale(.94); }
+  .calc .keys .gold { background: #F5C86B; color: #3A2A04; }
+  .calc .keys .red { background: rgba(220,38,38,.75); }
+  .calc .status { color: rgba(255,255,255,.9); }
+  /* 2 ginti */
+  .ginti { background: #F7F4EC; border: 1.5px solid #E3DCC8; border-radius: 18px; padding: 12px; }
+  .ginti .cap { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: #8A6D1F; }
+  .ginti .total { text-align: center; font-size: 29px; font-weight: 800; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+  .ginti .nrow { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .ginti .note { flex: 1; border-radius: 9px; padding: 7px 10px; font-weight: 800; font-size: 14px; color: #fff; display: flex; justify-content: space-between; }
+  .ginti .n5000 { background: linear-gradient(120deg, #C79A3B, #A87B1F); }
+  .ginti .n1000 { background: linear-gradient(120deg, #7C5CBF, #5B3FA8); }
+  .ginti .n500 { background: linear-gradient(120deg, #3E9B6B, #2A7A50); }
+  .ginti .n100 { background: linear-gradient(120deg, #C65B7C, #A63D5E); }
+  .ginti .pm { width: 34px; height: 34px; border-radius: 50%; border: none; font-size: 18px; font-weight: 800; cursor: pointer; background: #14201B; color: #fff; flex: none; }
+  .ginti .pm:active { transform: scale(.92); }
+  .ginti .cnt { width: 26px; text-align: center; font-weight: 800; font-size: 15px; }
+  .ginti .status { color: #5C6B62; }
+  /* 3 chips */
+  .chips { background: linear-gradient(160deg, #065F46, #047857); border-radius: 18px; padding: 13px 14px 11px; }
+  .chips .q { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #F5C86B; }
+  .chips .amtline { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-top: 8px; }
+  .chips .amtline .rs { color: #fff; font-size: 18px; font-weight: 800; }
+  .chips .amtline input { width: 120px; background: transparent; border: none; outline: none; text-align: center; font-size: 30px; font-weight: 800; color: #fff; border-bottom: 2.5px solid #F5C86B; }
+  .chips .chiprow { display: flex; gap: 7px; margin-top: 12px; }
+  .chips .chiprow button { flex: 1; height: 38px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.5); background: rgba(255,255,255,.1); color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+  .chips .chiprow button:active { transform: scale(.95); }
+  .chips .chiprow .full { background: #F5C86B; color: #3A2A04; border-color: #F5C86B; }
+  .chips .status { color: rgba(255,255,255,.9); }
+  /* 4 ghost */
+  .ghost { padding: 14px 8px 6px; }
+  .ghost .q { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #8A948C; }
+  .ghost .amtline { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .ghost .step { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid #C9CFC9; background: #fff; font-size: 21px; font-weight: 700; color: #14201B; cursor: pointer; flex: none; }
+  .ghost .step:active { transform: scale(.93); }
+  .ghost .amtline input { width: 150px; background: transparent; border: none; outline: none; text-align: center; font-size: 38px; font-weight: 800; color: #14201B; border-bottom: 3px solid #059669; padding-bottom: 2px; }
+  .ghost .status { color: #5C6B62; }
+  .note { text-align: center; color: #5C6B62; font-size: 12.5px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<h1>Beech wala card — naye ideas (bina avatar)</h1>
+<p class="sub">Avatar khatam. Yeh chaar ideas sirf card ke kaam par hain — rakam daalna kitna tez aur kitna saaf ho. Har demo chalta hua hai, khud istemal karke dekhein. Total: <b>Rs. 2,540</b></p>
+
+<div class="grid" id="grid"></div>
+<p class="note">Jo idea pasand aaye us ka number bata dein — usi ko app mein bana dunga.</p>
+
+<script>
+var TOTAL = 2540;
+function fmt(n) { return 'Rs. ' + n.toLocaleString('en-US'); }
+function statusFor(pay) {
+  var cash = Math.min(pay, TOTAL), udh = TOTAL - cash, wap = Math.max(0, pay - TOTAL);
+  if (wap > 0) return 'POORA CASH · WAPAS ' + fmt(wap);
+  if (udh === 0) return 'POORA CASH — koi udhaar nahi';
+  if (cash === 0) return 'POORA UDHAAR';
+  return fmt(cash) + ' Cash · ' + fmt(udh) + ' Udhaar';
+}
+function shell(inner) {
+  return '<div class="sect cash"><span class="lbl">ABHI MILA · CASH</span><span class="amt" data-cash></span></div>'
+    + inner
+    + '<div class="sect udh"><span class="lbl">UDHAAR</span><span class="amt" data-udh></span></div>';
+}
+function bind(wrap, getPay, onChange) {
+  var cashEl = wrap.querySelector('[data-cash]');
+  var udhEl = wrap.querySelector('[data-udh]');
+  var stEl = wrap.querySelector('[data-status]');
+  function render() {
+    var pay = getPay();
+    cashEl.textContent = fmt(Math.min(pay, TOTAL));
+    udhEl.textContent = fmt(TOTAL - Math.min(pay, TOTAL));
+    stEl.textContent = statusFor(pay);
+    if (onChange) onChange(pay);
+  }
+  render();
+  return render;
+}
+
+/* 1 — Calculator keypad */
+function opt1() {
+  var d = document.createElement('div'); d.className = 'opt';
+  var keys = ['7','8','9','+100','4','5','6','+500','1','2','3','+1000','0','00','⌫','C'];
+  var kh = keys.map(function (k) {
+    var cls = (k === 'C') ? 'red' : (k[0] === '+') ? 'gold' : '';
+    return '<button class="' + cls + '" data-k="' + k + '">' + k + '</button>';
+  }).join('');
+  d.innerHTML = '<h2>1 · Calculator Card</h2><div class="why">Card ke andar apna keypad — phone ka keyboard khulne ka intezaar hi nahi. Bade button, aik haath se tez entry. Rush ke waqt ke liye sab se tez tareeqa.</div>'
+    + '<div class="card">' + shell('<div class="calc"><div class="screen"><div class="cap">ABHI KITNA MILA? · Rs.</div><div class="val" data-val></div></div>'
+    + '<div class="keys">' + kh + '</div><div class="status" data-status></div></div>') + '</div>';
+  var pay = TOTAL;
+  var valEl = d.querySelector('[data-val]');
+  var render = bind(d, function () { return pay; }, function () { valEl.textContent = pay.toLocaleString('en-US'); });
+  d.querySelectorAll('[data-k]').forEach(function (b) {
+    b.onclick = function () {
+      var k = b.getAttribute('data-k');
+      if (k === 'C') pay = 0;
+      else if (k === '⌫') pay = Math.floor(pay / 10);
+      else if (k[0] === '+') pay += parseInt(k.slice(1), 10);
+      else pay = Math.min(999999, pay * (k === '00' ? 100 : 10) + (k === '00' ? 0 : parseInt(k, 10)));
+      render();
+    };
+  });
+  return d;
+}
+
+/* 2 — Ginti (note counting) */
+function opt2() {
+  var d = document.createElement('div'); d.className = 'opt';
+  var denoms = [[5000, 'n5000'], [1000, 'n1000'], [500, 'n500'], [100, 'n100']];
+  var rows = denoms.map(function (dn) {
+    return '<div class="nrow"><div class="note ' + dn[1] + '"><span>Rs. ' + dn[0].toLocaleString('en-US') + '</span><span data-sub="' + dn[0] + '"></span></div>'
+      + '<button class="pm" data-dec="' + dn[0] + '">−</button><span class="cnt" data-cnt="' + dn[0] + '">0</span><button class="pm" data-inc="' + dn[0] + '">+</button></div>';
+  }).join('');
+  d.innerHTML = '<h2>2 · Ginti Card (note gin kar)</h2><div class="why">Rakam type hi nahi karni — customer ne jo note diye, bas gin kar tap karein: 2×1000, 1×500... kul rakam khud banti jati hai. Asal dukaan par paisa isi tarah milta hai.</div>'
+    + '<div class="card">' + shell('<div class="ginti"><div class="cap">CUSTOMER NE JO NOTE DIYE, GIN KAR TAP KAREIN</div><div class="total" data-val></div>'
+    + rows + '<div class="status" data-status></div></div>') + '</div>';
+  var counts = { 5000: 0, 1000: 0, 500: 0, 100: 0 };
+  counts[1000] = 2; counts[500] = 1; counts[100] = 0; // starts at 2,500 — near the demo total
+  function pay() { return Object.keys(counts).reduce(function (s, k) { return s + counts[k] * (+k); }, 0); }
+  var valEl = d.querySelector('[data-val]');
+  var render = bind(d, pay, function () {
+    valEl.textContent = fmt(pay());
+    Object.keys(counts).forEach(function (k) {
+      d.querySelector('[data-cnt="' + k + '"]').textContent = counts[k];
+      d.querySelector('[data-sub="' + k + '"]').textContent = counts[k] ? fmt(counts[k] * (+k)) : '';
+    });
+  });
+  d.querySelectorAll('[data-inc]').forEach(function (b) { b.onclick = function () { counts[b.getAttribute('data-inc')]++; render(); }; });
+  d.querySelectorAll('[data-dec]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-dec'); if (counts[k] > 0) counts[k]--; render(); }; });
+  render();
+  return d;
+}
+
+/* 3 — Quick chips */
+function opt3() {
+  var d = document.createElement('div'); d.className = 'opt';
+  d.innerHTML = '<h2>3 · Quick Chips Card</h2><div class="why">Aam rakamon ke liye aik tap wale button: 500 / 1000 / 2000 / Poora Bill. Type karna sirf tab jab rakam ajeeb ho. Halka, saaf, tez.</div>'
+    + '<div class="card">' + shell('<div class="chips"><div class="q">ABHI KITNA MILA? — TYPE KARO YA CHUNO</div>'
+    + '<div class="amtline"><span class="rs">Rs.</span><input data-inp inputmode="numeric" value="2,540"></div>'
+    + '<div class="chiprow"><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="2000">2,000</button><button class="full" data-chip="full">POORA BILL</button></div>'
+    + '<div class="status" data-status></div></div>') + '</div>';
+  var pay = TOTAL;
+  var inp = d.querySelector('[data-inp]');
+  var render = bind(d, function () { return pay; }, function () { if (document.activeElement !== inp) inp.value = pay.toLocaleString('en-US'); });
+  d.querySelectorAll('[data-chip]').forEach(function (b) {
+    b.onclick = function () { var v = b.getAttribute('data-chip'); pay = (v === 'full') ? TOTAL : parseInt(v, 10); render(); };
+  });
+  inp.addEventListener('input', function () { var n = parseInt(inp.value.replace(/[^0-9]/g, ''), 10); pay = isNaN(n) ? 0 : n; render(); });
+  inp.addEventListener('blur', function () { pay = Math.max(0, Math.round(pay / 10) * 10); render(); });
+  return d;
+}
+
+/* 4 — Ghost (no box) */
+function opt4() {
+  var d = document.createElement('div'); d.className = 'opt';
+  d.innerHTML = '<h2>4 · Ghost Card (box hi nahi)</h2><div class="why">Beech wala dabba hi khatam — sirf bari si rakam safhe par, neeche aik sabz lakeer. Koi rang ladai hi nahi, sab se zyada premium aur saaf ehsaas.</div>'
+    + '<div class="card">' + shell('<div class="ghost"><div class="q">ABHI KITNA MILA? — TYPE KARO</div>'
+    + '<div class="amtline"><button class="step" data-dec>−</button><input data-inp inputmode="numeric" value="2,540"><button class="step" data-inc>+</button></div>'
+    + '<div class="status" data-status></div></div>') + '</div>';
+  var pay = TOTAL;
+  var inp = d.querySelector('[data-inp]');
+  var render = bind(d, function () { return pay; }, function () { if (document.activeElement !== inp) inp.value = pay.toLocaleString('en-US'); });
+  d.querySelector('[data-dec]').onclick = function () { pay = Math.max(0, pay - 100); render(); };
+  d.querySelector('[data-inc]').onclick = function () { pay += 100; render(); };
+  inp.addEventListener('input', function () { var n = parseInt(inp.value.replace(/[^0-9]/g, ''), 10); pay = isNaN(n) ? 0 : n; render(); });
+  inp.addEventListener('blur', function () { pay = Math.max(0, Math.round(pay / 10) * 10); render(); });
+  return d;
+}
+
+var grid = document.getElementById('grid');
+[opt1, opt2, opt3, opt4].forEach(function (f) { grid.appendChild(f()); });
+</script>
+</body>
+</html>
