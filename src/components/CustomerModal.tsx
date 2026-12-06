@@ -16,6 +16,7 @@ import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import { CustomerKhata } from '@/types';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import type { Language } from '@/constants/translations';
+import { useShop } from '@/context/ShopContext';
 
 export type CustomerModalMode = 'add_customer' | 'add_credit';
 
@@ -48,6 +49,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   onSaveCustomer,
   onSaveCredit,
 }) => {
+  const { t } = useShop();
   const theme = isDarkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
   const insets = useSafeAreaInsets();
@@ -104,20 +106,17 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
   const getTitle = () => {
     if (mode === 'add_customer') {
-      return isUrdu ? 'نیا گاہک درج کریں' : 'Add New Customer';
+      return t('custModalAddCustomerTitle');
     }
-    return isUrdu ? 'نیا ادھار درج کریں' : 'Add Credit Entry';
+    return t('custModalAddCreditTitle');
   };
 
   const getSubtitle = () => {
     if (mode === 'add_customer') {
-      return isUrdu
-        ? 'بہی کھاتہ کے لیے گاہک کا نام اور پرانا ادھار درج کریں'
-        : 'Register customer with optional opening debt ledger balance';
+      return t('custModalAddCustomerSubtitle');
     }
-    return isUrdu
-      ? `${customer?.nameUrdu || customer?.name || 'گاہک'} کے کھاتے میں ادھار رقم کا اندراج`
-      : `Add direct credit entry to ${customer?.name || 'customer'}'s ledger`;
+    const displayName = isUrdu ? customer?.nameUrdu || customer?.name || t('custModalCustomerFallback') : customer?.name || t('custModalCustomerFallback');
+    return `${t('custModalAddCreditSubPre')}${displayName}${t('custModalAddCreditSubPost')}`;
   };
 
   return (
@@ -159,7 +158,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 {/* Customer Full Name */}
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                    {isUrdu ? 'گاہک کا نام *' : 'Customer Name *'}
+                    {t('custModalCustomerNameLabel')}
                   </Text>
                   <View
                     style={[
@@ -169,7 +168,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     <Ionicons name="person-outline" size={18} color={theme.textMuted} style={styles.inputIcon} />
                     <TextInput
                       style={[styles.input, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}
-                      placeholder={isUrdu ? 'مثلاً: طارق محمود' : 'e.g., Tariq Mahmood'}
+                      placeholder={t('custModalNamePlaceholder')}
                       placeholderTextColor={theme.textMuted}
                       value={name}
                       onChangeText={setName}
@@ -183,7 +182,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 {/* Phone / WhatsApp */}
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                    {isUrdu ? 'موبائل نمبر / واٹس ایپ (اختیاری)' : 'Phone / WhatsApp (Optional)'}
+                    {t('custModalPhoneLabel')}
                   </Text>
                   <View
                     style={[
@@ -224,13 +223,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     color={theme.primary}
                   />
                   <Text style={[styles.moreToggleText, { color: theme.text }]}>
-                    {showMoreCustomerFields
-                      ? isUrdu
-                        ? 'کم تفصیلات دکھائیں'
-                        : 'Hide extra details'
-                      : isUrdu
-                        ? 'مزید تفصیلات (پرانا ادھار، پتہ، نام اردو)'
-                        : 'More details (Opening balance, Address)'}
+                    {showMoreCustomerFields ? t('custModalHideExtra') : t('custModalMoreDetails')}
                   </Text>
                 </Pressable>
 
@@ -240,11 +233,11 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     <View style={styles.fieldGroup}>
                       <View style={styles.labelWithBadge}>
                         <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                          {isUrdu ? 'سابقہ بقایا رقم / پرانا ادھار' : 'Opening Debt Balance'}
+                          {t('custModalOpeningBalanceLabel')}
                         </Text>
                         <View style={[styles.optionalBadge, { backgroundColor: theme.surfaceSubtle }]}>
                           <Text style={[styles.optionalText, { color: theme.textSecondary }]}>
-                            {isUrdu ? 'بہی کھاتہ' : 'Paper Ledger'}
+                            {t('custModalPaperLedger')}
                           </Text>
                         </View>
                       </View>
@@ -267,16 +260,14 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                         />
                       </View>
                       <Text style={[styles.helpText, { color: theme.textMuted, textAlign: isUrdu ? 'right' : 'left' }]}>
-                        {isUrdu
-                          ? 'اگر گاہک پر دکان کا پہلے سے ادھار ہے تو درج کریں تاکہ کھاتہ برابر رہے'
-                          : 'Enter existing debt if transferring from your previous paper notebook'}
+                        {t('custModalOpeningBalanceHelp')}
                       </Text>
                     </View>
 
                     {/* Customer Urdu / Nickname */}
                     <View style={styles.fieldGroup}>
                       <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                        {isUrdu ? 'عرفیت / مقامی نام (اختیاری)' : 'Urdu / Local Nickname (Optional)'}
+                        {t('custModalNicknameLabel')}
                       </Text>
                       <View
                         style={[
@@ -286,7 +277,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                         <Ionicons name="pricetag-outline" size={18} color={theme.textMuted} style={styles.inputIcon} />
                         <TextInput
                           style={[styles.input, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}
-                          placeholder={isUrdu ? 'مثلاً: حاجی صاحب، ماسٹر جی' : 'e.g., Haji Sahab, Master Ji'}
+                          placeholder={t('custModalNicknamePlaceholder')}
                           placeholderTextColor={theme.textMuted}
                           value={nameUrdu}
                           onChangeText={setNameUrdu}
@@ -297,7 +288,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     {/* Address / Street */}
                     <View style={styles.fieldGroup}>
                       <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                        {isUrdu ? 'پتہ / گلی محلہ (اختیاری)' : 'Address / Street (Optional)'}
+                        {t('custModalAddressLabel')}
                       </Text>
                       <View
                         style={[
@@ -307,7 +298,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                         <Ionicons name="location-outline" size={18} color={theme.textMuted} style={styles.inputIcon} />
                         <TextInput
                           style={[styles.input, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}
-                          placeholder={isUrdu ? 'مثلاً: گلی نمبر 4، مکان 12' : 'e.g., Street 4, House 12'}
+                          placeholder={t('custModalAddressPlaceholder')}
                           placeholderTextColor={theme.textMuted}
                           value={address}
                           onChangeText={setAddress}
@@ -332,12 +323,12 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                       {isUrdu && customer.nameUrdu ? customer.nameUrdu : customer.name}
                     </Text>
                     <Text style={[styles.bannerCustPhone, { color: theme.textMuted }]}>
-                      {customer.phone || (isUrdu ? 'فون نمبر موجود نہیں' : 'No phone number')}
+                      {customer.phone || t('custModalNoPhone')}
                     </Text>
                   </View>
                   <View style={styles.bannerDebtWrap}>
                     <Text style={[styles.bannerDebtLabel, { color: theme.textMuted }]}>
-                      {isUrdu ? 'موجودہ ادھار' : 'Current Debt'}
+                      {t('custModalCurrentDebt')}
                     </Text>
                     <Text style={[styles.bannerDebtValue, { color: theme.danger }]}>
                       {currencySymbol} {Math.max(0, customer.totalDebt || 0).toLocaleString()}
@@ -348,7 +339,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 {/* Credit Amount */}
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                    {isUrdu ? 'نیا ادھار رقم *' : 'Credit Amount *'}
+                    {t('custModalCreditAmountLabel')}
                   </Text>
                   <View
                     style={[
@@ -373,7 +364,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 {/* Credit Note / Description */}
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                    {isUrdu ? 'تفصیل / سامان کی یادداشت (اختیاری)' : 'Items Note / Memo (Optional)'}
+                    {t('custModalItemsNoteLabel')}
                   </Text>
                   <View
                     style={[
@@ -383,7 +374,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     <Ionicons name="document-text-outline" size={18} color={theme.textMuted} style={styles.inputIcon} />
                     <TextInput
                       style={[styles.input, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}
-                      placeholder={isUrdu ? 'مثلاً: 2 کلو گھی اور چائے کی پتی' : 'e.g., 2kg Ghee & Tea pack'}
+                      placeholder={t('custModalItemsNotePlaceholder')}
                       placeholderTextColor={theme.textMuted}
                       value={creditNote}
                       onChangeText={setCreditNote}
@@ -417,7 +408,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 pressed && { opacity: 0.8 },
               ]}>
               <Text style={[styles.cancelBtnText, { color: theme.textSecondary }]}>
-                {isUrdu ? 'منسوخ کریں' : 'Cancel'}
+                {t('cancel')}
               </Text>
             </Pressable>
 
@@ -442,9 +433,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 style={{ marginRight: 6 }}
               />
               <Text style={styles.submitBtnText}>
-                {mode === 'add_customer'
-                  ? (isUrdu ? 'گاہک محفوظ کریں' : 'Save Customer')
-                  : (isUrdu ? 'ادھار درج کریں' : 'Record Credit')}
+                {mode === 'add_customer' ? t('custModalSaveCustomer') : t('custModalRecordCredit')}
               </Text>
             </Pressable>
           </View>

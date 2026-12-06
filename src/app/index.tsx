@@ -38,6 +38,7 @@ export default function App() {
     isLoaded,
     alertConfig,
     hideAlert,
+    t,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -168,10 +169,10 @@ export default function App() {
               resizeMode="contain"
             />
           </View>
-          <Text style={[styles.loadingTitle, { color: '#0F172A' }]}>Offline POS Cash Register</Text>
+          <Text style={[styles.loadingTitle, { color: '#0F172A' }]}>{t('appLoadingTitle')}</Text>
           <ActivityIndicator size="large" color="#059669" style={{ marginTop: 20 }} />
           <Text style={[styles.loadingSub, { color: '#64748B' }]}>
-            Loading your store...
+            {t('appLoadingStore')}
           </Text>
         </SafeAreaView>
       );
@@ -249,7 +250,7 @@ export default function App() {
           {justOnboarded && (
             <Animated.View pointerEvents="none" style={[styles.setupToast, { opacity: toastOpacity }]}>
               <Text style={styles.setupToastText}>
-                {settings.language === 'ur' ? '✓  سیٹ اپ مکمل — دکان تیار ہے' : '✓  Setup complete — dukaan tayyar hai'}
+                {t('appSetupComplete')}
               </Text>
             </Animated.View>
           )}

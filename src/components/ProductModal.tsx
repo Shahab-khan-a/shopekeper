@@ -179,7 +179,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           showAlert({
             type: 'warning',
             title: t('warningAlert'),
-            message: 'Gallery permission is required to choose photos.',
+            message: t('prodformGalleryPerm'),
           });
           return;
         }
@@ -203,7 +203,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
-        message: isUrdu ? 'براہ کرم پروڈکٹ کا نام درج کریں' : 'Please enter product name.',
+        message: t('prodformNameRequired'),
       });
       return;
     }
@@ -211,7 +211,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
-        message: isUrdu ? 'براہ کرم درست قیمت درج کریں' : 'Please enter a valid price.',
+        message: t('prodformPriceInvalid'),
       });
       return;
     }
@@ -220,7 +220,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
-        message: isUrdu ? 'براہ کرم درست اسٹاک درج کریں' : 'Please enter a valid stock quantity.',
+        message: t('prodformStockInvalid'),
       });
       return;
     }
@@ -319,16 +319,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <View style={[styles.header, { borderBottomColor: softBorder }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.title, { color: theme.text }]}>
-                  {productToEdit
-                    ? isUrdu
-                      ? 'پروڈکٹ ترمیم'
-                      : 'Edit product'
-                    : isUrdu
-                      ? 'نیا پروڈکٹ'
-                      : 'New product'}
+                  {productToEdit ? t('prodformEditTitle') : t('prodformNewTitle')}
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-                  {isUrdu ? 'بس نام اور قیمت لکھیں' : 'Just enter name and price'}
+                  {t('prodformSubtitle')}
                 </Text>
               </View>
               <Pressable
@@ -355,7 +349,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <Pressable
                     onPress={() => setIsPhotoMenuOpen(true)}
                     accessibilityRole="button"
-                    accessibilityLabel={isUrdu ? 'آئٹم کی تصویر تبدیل کریں' : 'Set item photo'}
+                    accessibilityLabel={t('prodformSetPhotoA11y')}
                     style={({ pressed }) => [
                       styles.photoPreviewBtn,
                       pressed && { opacity: 0.86, transform: [{ scale: 0.96 }] },
@@ -405,7 +399,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                 <View style={styles.nameFieldWrap}>
                   <Text style={[styles.label, { color: theme.text }]}>
-                    {isUrdu ? 'آئٹم کا نام *' : 'Item Name *'}
+                    {t('prodformItemNameLabel')}
                   </Text>
                   <TextInput
                     style={[
@@ -416,7 +410,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         borderColor: focusedField === 'name' ? theme.primary : softBorder,
                       },
                     ]}
-                    placeholder={isUrdu ? 'مثلاً چینی، گھی، چاول' : 'e.g. Sugar, Oil, Rice'}
+                    placeholder={t('prodformNamePlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={name}
                     onChangeText={setName}
@@ -432,7 +426,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               {/* 2. Core Essential: Sale Price */}
               <View style={styles.field}>
                 <Text style={[styles.label, { color: theme.text }]}>
-                  {isUrdu ? 'قیمت *' : 'Sale Price *'}
+                  {t('prodformSalePriceLabel')}
                 </Text>
                 <View
                   style={[
@@ -486,12 +480,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 />
                 <Text style={[styles.moreToggleText, { color: theme.text }]} numberOfLines={1}>
                   {showMoreDetails
-                    ? isUrdu
-                      ? 'کم تفصیلات دکھائیں'
-                      : 'Hide extra details'
-                    : isUrdu
-                      ? `مزید تفصیلات (اسٹاک: ${stock || '50'}, لاگت، بارکوڈ)`
-                      : `More details (Stock: ${stock || '50'}, Cost, Barcode)`}
+                    ? t('prodformHideDetails')
+                    : `${t('prodformMorePre')}${stock || '50'}${t('prodformMorePost')}`}
                 </Text>
               </Pressable>
 
@@ -501,7 +491,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <View style={styles.twoCol}>
                     <View style={[styles.field, { flex: 1 }]}>
                       <Text style={[styles.label, { color: theme.text }]}>
-                        {isUrdu ? 'اسٹاک' : 'Stock'}
+                        {t('prodformStock')}
                       </Text>
                       <TextInput
                         ref={stockInputRef}
@@ -530,7 +520,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     <View style={[styles.field, { flex: 1 }]}>
                       <Text style={[styles.label, { color: theme.text }]}>
-                        {isUrdu ? 'خرید قیمت' : 'Cost price'}
+                        {t('prodformCostPrice')}
                       </Text>
                       <View
                         style={[
@@ -564,16 +554,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                   {hasValidCost && parsedPrice > 0 ? (
                     <Text style={[styles.profitHint, { color: theme.success }]}>
-                      {isUrdu
-                        ? `منافع ${settings.currencySymbol}${unitProfit} / ${activeUnit.shortCode}`
-                        : `Profit ${settings.currencySymbol}${unitProfit} / ${activeUnit.shortCode}`}
+                      {`${t('prodformProfitPre')}${settings.currencySymbol}${unitProfit}${t('prodformProfitMid')}${activeUnit.shortCode}`}
                     </Text>
                   ) : null}
 
                   {/* Unit pills */}
                   <View style={styles.field}>
                     <Text style={[styles.label, { color: theme.text }]}>
-                      {isUrdu ? 'اکائی' : 'Unit'}
+                      {t('unit')}
                     </Text>
                     <ScrollView
                       horizontal
@@ -609,7 +597,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   {/* Barcode (Optional) */}
                   <View style={styles.field}>
                     <Text style={[styles.label, { color: theme.text }]}>
-                      {isUrdu ? 'بارکوڈ (اختیاری)' : 'Barcode (Optional)'}
+                      {t('prodformBarcodeLabel')}
                     </Text>
                     <View style={styles.barcodeRow}>
                       <View
@@ -629,7 +617,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         <TextInput
                           ref={barcodeInputRef}
                           style={[styles.barcodeInput, { color: theme.text }]}
-                          placeholder={isUrdu ? 'بارکوڈ سکین یا درج کریں' : 'Scan or enter barcode'}
+                          placeholder={t('prodformBarcodePlaceholder')}
                           placeholderTextColor={theme.textMuted}
                           value={barcode}
                           onChangeText={setBarcode}
@@ -647,7 +635,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             onPress={() => setBarcode('')}
                             hitSlop={8}
                             style={styles.barcodeClearBtn}
-                            accessibilityLabel="Clear barcode">
+                            accessibilityLabel={t('prodformClearBarcodeA11y')}>
                             <Ionicons name="close-circle" size={17} color={theme.textMuted} />
                           </Pressable>
                         ) : null}
@@ -660,10 +648,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           { backgroundColor: theme.primary },
                           pressed && { opacity: 0.88 },
                         ]}
-                        accessibilityLabel={isUrdu ? 'بارکوڈ سکین کریں' : 'Scan barcode'}>
+                        accessibilityLabel={t('prodformScanA11y')}>
                         <Ionicons name="scan-outline" size={17} color="#FFFFFF" />
                         <Text style={styles.scanBtnText}>
-                          {isUrdu ? 'سکین' : 'Scan'}
+                          {t('prodformScan')}
                         </Text>
                       </Pressable>
                     </View>
@@ -704,13 +692,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <Ionicons name="checkmark" size={18} color="#FFFFFF" />
                 )}
                 <Text style={styles.saveText}>
-                  {isSubmitting
-                    ? isUrdu
-                      ? 'محفوظ…'
-                      : 'Saving…'
-                    : isUrdu
-                      ? 'محفوظ کریں'
-                      : 'Save'}
+                  {isSubmitting ? t('prodformSaving') : t('save')}
                 </Text>
               </Pressable>
             </View>
@@ -755,10 +737,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.photoMenuTitle, { color: theme.text }]}>
-                  {isUrdu ? 'پروڈکٹ کی تصویر' : 'Product Photo'}
+                  {t('prodformPhotoTitle')}
                 </Text>
                 <Text style={[styles.photoMenuSub, { color: theme.textMuted }]}>
-                  {isUrdu ? 'کیمرہ یا گیلری منتخب کریں' : 'Choose Camera or Gallery'}
+                  {t('prodformPhotoSub')}
                 </Text>
               </View>
             </View>
@@ -773,7 +755,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               }}
               android_ripple={{ color: 'rgba(2, 132, 199, 0.15)' }}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'کیمرہ' : 'Camera'}
+              accessibilityLabel={t('setCamera')}
               style={({ pressed }) => [
                 styles.photoMenuOptionBtn,
                 pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
@@ -795,10 +777,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.photoMenuOptionTitle, { color: theme.text }]}>
-                  {isUrdu ? 'کیمرہ' : 'Camera'}
+                  {t('setCamera')}
                 </Text>
                 <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
-                  {isUrdu ? 'تازہ تصویر بنائیں' : 'Take a new photo'}
+                  {t('prodformCameraDesc')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
@@ -812,7 +794,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               }}
               android_ripple={{ color: 'rgba(79, 70, 229, 0.15)' }}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'گیلری' : 'Gallery'}
+              accessibilityLabel={t('setGallery')}
               style={({ pressed }) => [
                 styles.photoMenuOptionBtn,
                 pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
@@ -834,10 +816,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.photoMenuOptionTitle, { color: theme.text }]}>
-                  {isUrdu ? 'گیلری' : 'Gallery'}
+                  {t('setGallery')}
                 </Text>
                 <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
-                  {isUrdu ? 'فون سے منتخب کریں' : 'Choose from phone gallery'}
+                  {t('prodformGalleryDesc')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
@@ -852,7 +834,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 }}
                 android_ripple={{ color: 'rgba(239, 68, 68, 0.15)' }}
                 accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'تصویر ہٹائیں' : 'Remove photo'}
+                accessibilityLabel={t('prodformRemovePhotoA11y')}
                 style={({ pressed }) => [
                   styles.photoMenuOptionBtn,
                   pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
@@ -870,10 +852,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.photoMenuOptionTitle, { color: theme.danger }]}>
-                    {isUrdu ? 'تصویر ہٹائیں' : 'Remove Photo'}
+                    {t('removePhoto')}
                   </Text>
                   <Text style={[styles.photoMenuOptionDesc, { color: theme.textMuted }]}>
-                    {isUrdu ? 'موجودہ تصویر خارج کریں' : 'Clear current picture'}
+                    {t('prodformRemoveDesc')}
                   </Text>
                 </View>
               </Pressable>
@@ -885,14 +867,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               onPress={() => setIsPhotoMenuOpen(false)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'بند کریں' : 'Cancel'}
+              accessibilityLabel={t('prodformCancelA11y')}
               style={({ pressed }) => [
                 styles.photoMenuCancelBtn,
                 { backgroundColor: theme.surfaceSubtle },
                 pressed && { opacity: 0.75 },
               ]}>
               <Text style={[styles.photoMenuCancelText, { color: theme.textMuted }]}>
-                {isUrdu ? 'منسوخ (بیک)' : 'Cancel (Back)'}
+                {t('prodformCancelBack')}
               </Text>
             </Pressable>
           </View>
@@ -903,7 +885,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         visible={isCameraOpen}
         onClose={() => setIsCameraOpen(false)}
         onCapture={(uri) => handleImageSelected(uri)}
-        title={name.trim() ? `Photo: ${name.trim()}` : t('takePhoto')}
+        title={name.trim() ? `${t('prodformPhotoPre')}${name.trim()}` : t('takePhoto')}
       />
 
       <ProductBarcodeModal

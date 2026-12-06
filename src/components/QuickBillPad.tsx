@@ -98,6 +98,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
   const {
     settings,
     language,
+    t,
     loadStapleProducts,
     pruneToFirstFourProducts,
     setIsAddProductOpen,
@@ -548,12 +549,12 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                   ]}
                 />
                 <Text style={styles.heroStatusLabel}>
-                  {isUrdu ? 'موجودہ بل' : 'CURRENT BILL'}
+                  {t('quickpadCurrentBill')}
                 </Text>
                 {hasItemsInBill && (
                   <View style={styles.heroItemMiniBadge}>
                     <Text style={styles.heroItemMiniBadgeText}>
-                      {totalUnits} {isUrdu ? 'اشیاء' : totalUnits === 1 ? 'item' : 'items'}
+                      {totalUnits} {t(totalUnits === 1 ? 'saleItemOne' : 'saleItemsMany')}
                     </Text>
                   </View>
                 )}
@@ -566,7 +567,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                 pressRetentionOffset={{ top: 15, bottom: 15, left: 15, right: 15 }}
                 android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
                 accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'بل صاف کریں' : 'Clear bill'}
+                accessibilityLabel={t('quickpadClearBillA11y')}
                 style={({ pressed }) => [
                   styles.clearBtn,
                   hasItemsInBill ? styles.clearBtnActive : styles.clearBtnIdle,
@@ -582,7 +583,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                     styles.clearBtnText,
                     { color: hasItemsInBill ? '#FFFFFF' : 'rgba(255, 255, 255, 0.9)' },
                   ]}>
-                  {isUrdu ? 'صاف کریں' : 'Clear'}
+                  {t('quickpadClear')}
                 </Text>
               </Pressable>
             </View>
@@ -606,12 +607,8 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                 </View>
                 <Text style={styles.heroItemsCountSub}>
                   {hasItemsInBill
-                    ? isUrdu
-                      ? `${totalUnits} اشیاء بل میں شامل ہیں · رسید دیکھیں ➔`
-                      : `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} in bill · View receipt ➔`
-                    : isUrdu
-                      ? 'اشیاء پر ٹیپ کر کے بل بنائیں'
-                      : 'Tap products below to bill'}
+                    ? `${totalUnits} ${t(totalUnits === 1 ? 'saleItemOne' : 'saleItemsMany')}${t('quickpadInBillSuffix')}`
+                    : t('quickpadTapToBill')}
                 </Text>
               </Pressable>
             </View>
@@ -626,9 +623,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
             <SearchBar
               value={catalogSearch}
               onChangeText={setCatalogSearch}
-              placeholder={
-                isUrdu ? 'آئٹم یا بارکوڈ تلاش کریں...' : 'Search items or scan barcode...'
-              }
+              placeholder={t('quickpadSearchPlaceholder')}
               height={44}
             />
           </View>
@@ -640,7 +635,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
             pressRetentionOffset={{ top: 15, bottom: 15, left: 15, right: 15 }}
             android_ripple={{ color: 'rgba(2, 132, 199, 0.25)', borderless: false }}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'بارکوڈ اسکین کریں' : 'Scan barcode'}
+            accessibilityLabel={t('quickpadScanBarcode')}
             style={({ pressed }) => [
               styles.scanSquareBtn,
               {
@@ -681,7 +676,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           <View style={styles.noSearchBox}>
             <Ionicons name="search-outline" size={32} color={theme.textMuted} />
             <Text style={[styles.noSearchText, { color: theme.textMuted }]}>
-              {isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No matching items'}
+              {t('quickpadNoMatch')}
             </Text>
           </View>
         }
@@ -696,7 +691,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                   borderless: false,
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add new item'}
+                accessibilityLabel={t('saleAddNewItemA11y')}
                 style={({ pressed }) => [
                   styles.addProductGridCard,
                   {
@@ -730,12 +725,12 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                     { color: settings.darkMode ? '#38BDF8' : '#0284C7' },
                   ]}
                   numberOfLines={1}>
-                  {isUrdu ? 'نیا آئٹم' : 'New Item'}
+                  {t('saleNewItem')}
                 </Text>
                 <Text
                   style={[styles.addProductGridSub, { color: theme.textMuted }]}
                   numberOfLines={1}>
-                  {isUrdu ? 'شامل کریں' : '+ Add Item'}
+                  {t('quickpadAddItemSub')}
                 </Text>
               </Pressable>
             );
@@ -791,13 +786,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    qty === 1
-                      ? isUrdu
-                        ? 'بل سے ہٹائیں'
-                        : 'Remove from bill'
-                      : isUrdu
-                        ? 'ایک کم کریں'
-                        : 'Decrease quantity'
+                    qty === 1 ? t('quickpadRemoveA11y') : t('quickpadDecreaseA11y')
                   }
                   style={({ pressed }) => [
                     styles.cardMinusBadge,
@@ -877,7 +866,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'ادھار کھاتہ' : 'Udhaar credit checkout'}
+          accessibilityLabel={t('quickpadUdhaarA11y')}
           style={({ pressed }) => [
             styles.paymentCard,
             styles.paymentUdhaarCard,
@@ -905,10 +894,10 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           </View>
           <View style={styles.paymentTextCol}>
             <Text style={styles.paymentUdhaarTopLabel}>
-              {isUrdu ? 'ادھار کھاتہ' : 'UDHAAR'}
+              {t('quickpadUdhaarTop')}
             </Text>
             <Text style={styles.paymentUdhaarSubLabel} numberOfLines={1}>
-              {isUrdu ? 'کھاتہ درج کریں' : 'Credit Khata'}
+              {t('quickpadUdhaarSub')}
             </Text>
           </View>
         </Pressable>
@@ -920,7 +909,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
           android_ripple={{ color: 'rgba(255, 255, 255, 0.25)', borderless: false }}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'نقد وصول' : 'Cash checkout'}
+          accessibilityLabel={t('quickpadCashA11y')}
           style={({ pressed }) => [
             styles.paymentCard,
             styles.paymentCashCard,
@@ -949,7 +938,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           </View>
           <View style={styles.paymentTextCol}>
             <Text style={styles.paymentCashTopLabel}>
-              {isUrdu ? 'نقد وصول' : 'CASH PAY'}
+              {t('quickpadCashTop')}
             </Text>
             <Text style={styles.paymentCashAmountLabel} numberOfLines={1}>
               {settings.currencySymbol} {cartTotal.toLocaleString()}
@@ -1011,14 +1000,12 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
 
             {/* Clear Title */}
             <Text style={[styles.emptyNoticeTitle, { color: theme.text }]}>
-              {isUrdu ? 'بل میں کوئی چیز شامل نہیں' : 'No Items in Bill'}
+              {t('quickpadEmptyTitle')}
             </Text>
 
             {/* Small Descriptive Text */}
             <Text style={[styles.emptyNoticeSub, { color: theme.textMuted }]}>
-              {isUrdu
-                ? 'ادائیگی یا کھاتہ کے لیے پہلے نیچے دی گئی اشیاء پر ٹیپ کر کے بل میں شامل کریں۔'
-                : 'Please tap items on the shelf below to add them to your bill before checking out.'}
+              {t('quickpadEmptySub')}
             </Text>
 
             {/* Action Button: Got It / Select Items */}
@@ -1032,7 +1019,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
               ]}>
               <Ionicons name="cart-outline" size={19} color="#FFFFFF" />
               <Text style={styles.emptyNoticeActionBtnText}>
-                {isUrdu ? 'اشیاء منتخب کریں' : 'Select Items Now'}
+                {t('quickpadSelectItems')}
               </Text>
             </Pressable>
           </Pressable>
@@ -1051,7 +1038,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           style={StyleSheet.absoluteFill}
           onPress={closeDrawer}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'بل بند کریں' : 'Close bill'}
+          accessibilityLabel={t('quickpadCloseBillA11y')}
         />
       </Animated.View>
 
@@ -1075,13 +1062,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           android_ripple={{ color: 'rgba(255, 255, 255, 0.35)', borderless: false }}
           accessibilityRole="button"
           accessibilityLabel={
-            isDrawerOpen
-              ? isUrdu
-                ? 'بل بند کریں'
-                : 'Close bill'
-              : isUrdu
-                ? 'بل کی رسید دیکھیں'
-                : 'View bill receipt'
+            isDrawerOpen ? t('quickpadCloseBillA11y') : t('quickpadViewReceiptA11y')
           }
           style={({ pressed }) => [
             styles.edgeViewBillTab,
@@ -1113,9 +1094,9 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           {/* Store Name & Meta Header */}
           <View style={styles.miniReceiptHeader}>
             <Text style={[styles.miniReceiptStoreName, { color: theme.text }]} numberOfLines={1}>
-              {isUrdu && settings.shopNameUrdu
+                {isUrdu && settings.shopNameUrdu
                 ? settings.shopNameUrdu
-                : settings.shopName || (isUrdu ? 'میری دکان' : 'My Store')}
+                : settings.shopName || t('setMyStore')}
             </Text>
             {!!settings.address && (
               <Text style={[styles.miniReceiptStoreSub, { color: theme.textMuted }]} numberOfLines={1}>
@@ -1139,7 +1120,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                   },
                 ]}>
                 <Text style={styles.miniReceiptBadgeText}>
-                  {isUrdu ? 'سیلز رسید' : 'RECEIPT'}
+                  {t('quickpadReceiptBadge')}
                 </Text>
               </View>
             </View>
@@ -1151,13 +1132,13 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           {/* Table Header: ITEM | QTY | TOTAL */}
           <View style={styles.miniReceiptTableHeader}>
             <Text style={[styles.miniReceiptTableCol, { flex: 2, textAlign: isUrdu ? 'right' : 'left' }]}>
-              {isUrdu ? 'آئٹم' : 'ITEM'}
+              {t('quickpadColItem')}
             </Text>
             <Text style={[styles.miniReceiptTableCol, { flex: 1, textAlign: 'center' }]}>
-              {isUrdu ? 'تعداد' : 'QTY'}
+              {t('quickpadColQty')}
             </Text>
             <Text style={[styles.miniReceiptTableCol, { flex: 1.3, textAlign: isUrdu ? 'left' : 'right' }]}>
-              {isUrdu ? 'رقم' : 'TOTAL'}
+              {t('quickpadColTotal')}
             </Text>
           </View>
 
@@ -1175,10 +1156,10 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
                   style={{ marginBottom: 6 }}
                 />
                 <Text style={[styles.miniReceiptEmptyText, { color: theme.text }]}>
-                  {isUrdu ? 'بل میں کوئی چیز شامل نہیں' : 'Bill is empty'}
+                  {t('quickpadReceiptEmpty')}
                 </Text>
                 <Text style={[styles.miniReceiptEmptySub, { color: theme.textMuted }]}>
-                  {isUrdu ? 'کاؤنٹر سے اشیاء منتخب کریں' : 'Tap products on shelf to bill'}
+                  {t('quickpadReceiptEmptySub')}
                 </Text>
               </View>
             ) : (
@@ -1224,16 +1205,16 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           <View style={styles.miniReceiptSummary}>
             <View style={styles.miniReceiptSummaryRow}>
               <Text style={[styles.miniReceiptSummaryLabel, { color: theme.textMuted }]}>
-                {isUrdu ? 'کل اشیاء:' : 'Total Items:'}
+                {t('quickpadTotalItemsLabel')}
               </Text>
               <Text style={[styles.miniReceiptSummaryVal, { color: theme.text }]}>
-                {totalUnits} {isUrdu ? 'اشیاء' : 'items'}
+                {totalUnits} {t('saleItemsMany')}
               </Text>
             </View>
 
             <View style={styles.miniReceiptSummaryRow}>
               <Text style={[styles.miniReceiptGrandTotalLabel, { color: theme.text }]}>
-                {isUrdu ? 'کل رقم:' : 'GRAND TOTAL:'}
+                {t('quickpadGrandTotalLabel')}
               </Text>
               <Text style={[styles.miniReceiptGrandTotalVal, { color: theme.primary }]}>
                 {settings.currencySymbol}{cartTotal.toLocaleString()}
@@ -1247,7 +1228,7 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           {/* Mini Receipt Footer */}
           <View style={styles.miniReceiptFooter}>
             <Text style={styles.miniReceiptFooterText}>
-              {isUrdu ? 'خریداری کا شکریہ!' : 'Thank you for your visit!'}
+              {t('quickpadThankYou')}
             </Text>
             <Ionicons name="barcode-outline" size={26} color="#94A3B8" />
           </View>

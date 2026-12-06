@@ -90,7 +90,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     ? buttons
     : [
         {
-          text: isUrdu ? 'ٹھیک ہے' : 'OK',
+          text: t('alertOk'),
           style: 'primary',
           onPress: undefined,
         },

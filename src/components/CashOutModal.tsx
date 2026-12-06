@@ -34,27 +34,26 @@ interface CashOutModalProps {
 }
 
 const COMMON_REASONS = [
-  { id: 'tea', labelUrdu: 'چائے / ریفریشمنٹ', labelEn: 'Tea & Refreshment', icon: 'cafe-outline' },
-  { id: 'supplier', labelUrdu: 'بریڈ / دودھ سپلائر', labelEn: 'Supplier / Delivery', icon: 'cart-outline' },
-  { id: 'bills', labelUrdu: 'بل / دکان خرچہ', labelEn: 'Shop Expense / Bills', icon: 'flash-outline' },
-  { id: 'salary', labelUrdu: 'ملازم خرچہ', labelEn: 'Staff Advance', icon: 'people-outline' },
-  { id: 'personal', labelUrdu: 'ذاتی استعمال / گھر', labelEn: 'Personal / Home', icon: 'home-outline' },
-  { id: 'other', labelUrdu: 'متفرق خرچہ', labelEn: 'Miscellaneous', icon: 'ellipsis-horizontal-circle-outline' },
-];
+  { id: 'tea', labelKey: 'cashoutReasonTea', icon: 'cafe-outline' },
+  { id: 'supplier', labelKey: 'cashoutReasonSupplier', icon: 'cart-outline' },
+  { id: 'bills', labelKey: 'cashoutReasonBills', icon: 'flash-outline' },
+  { id: 'salary', labelKey: 'cashoutReasonStaff', icon: 'people-outline' },
+  { id: 'personal', labelKey: 'cashoutReasonPersonal', icon: 'home-outline' },
+  { id: 'other', labelKey: 'cashoutReasonOther', icon: 'ellipsis-horizontal-circle-outline' },
+] as const;
 
 export const CashOutModal: React.FC<CashOutModalProps> = ({
   visible,
   onClose,
   onCashOutSaved,
 }) => {
-  const { settings, language, showAlert } = useShop();
+  const { settings, showAlert, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
-  const isUrdu = language === 'ur';
   const insets = useSafeAreaInsets();
   const keyboardOffset = useKeyboardOffset(visible);
 
   const [amount, setAmount] = useState('');
-  const [selectedReason, setSelectedReason] = useState(COMMON_REASONS[0]);
+  const [selectedReason, setSelectedReason] = useState<(typeof COMMON_REASONS)[number]>(COMMON_REASONS[0]);
   const [note, setNote] = useState('');
   const [recentEntries, setRecentEntries] = useState<CashOutEntry[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -91,8 +90,8 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'توجہ فرمائیں' : 'Notice',
-        message: isUrdu ? 'برائے مہربانی درست رقم درج کریں۔' : 'Please enter a valid amount.',
+        title: t('cashoutNoticeTitle'),
+        message: t('cashoutValidAmount'),
       });
       return;
     }
@@ -102,7 +101,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
       const newEntry: CashOutEntry = {
         id: 'cout_' + Date.now(),
         amount: parsedAmount,
-        reason: isUrdu ? selectedReason.labelUrdu : selectedReason.labelEn,
+        reason: t(selectedReason.labelKey),
         note: note.trim() || undefined,
         createdAt: Date.now(),
       };
@@ -119,10 +118,8 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
       console.error('Error saving cash out:', e);
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'خرابی' : 'Error',
-        message: isUrdu
-          ? 'اخراجات کا اندراج محفوظ کرنے میں خرابی پیش آگئی۔ دوبارہ کوشش کریں۔'
-          : 'Failed to record cash out. Please try again.',
+        title: t('error'),
+        message: t('cashoutSaveFail'),
       });
     } finally {
       setIsSubmitting(false);
@@ -162,10 +159,10 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.title, { color: theme.text }]}>
-                  {isUrdu ? 'دکان کا خرچہ (Cash Out)' : 'Record Shop Expense'}
+                  {t('cashoutTitle')}
                 </Text>
                 <Text style={[styles.sub, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {isUrdu ? 'دکان یا ذاتی اخراجات نقد کیش سے منہا کریں' : 'Deduct expense from cash in register'}
+                  {t('cashoutSub')}
                 </Text>
               </View>
             </View>
@@ -184,7 +181,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
             {/* Amount Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                {isUrdu ? 'خرچہ کی رقم *' : 'Expense Amount *'}
+                {t('cashoutAmountLabel')}
               </Text>
               <View style={[styles.amountBox, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <Text style={[styles.currencyPrefix, { color: theme.danger }]}>
@@ -232,7 +229,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
             {/* Reason Selector Chips */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                {isUrdu ? 'خرچہ کی مد / وجہ' : 'Reason / Category'}
+                {t('cashoutReasonLabel')}
               </Text>
               <View style={styles.reasonsGrid}>
                 {COMMON_REASONS.map((r) => {
@@ -258,7 +255,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
                           styles.reasonChipText,
                           { color: isSelected ? theme.danger : theme.text, fontWeight: isSelected ? '700' : '500' },
                         ]}>
-                        {isUrdu ? r.labelUrdu : r.labelEn}
+                        {t(r.labelKey)}
                       </Text>
                     </Pressable>
                   );
@@ -269,14 +266,14 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
             {/* Optional Note */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                {isUrdu ? 'تفصیل / نوٹ (اختیاری)' : 'Description / Note (Optional)'}
+                {t('cashoutNoteLabel')}
               </Text>
               <TextInput
                 style={[
                   styles.noteInput,
                   { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border },
                 ]}
-                placeholder={isUrdu ? 'مثلاً فریسکو بریڈ 5 پیکٹ' : 'e.g. 5 bread packets'}
+                placeholder={t('cashoutNotePlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 value={note}
                 onChangeText={setNote}
@@ -289,7 +286,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
             {recentEntries.length > 0 && (
               <View style={styles.todayLogSection}>
                 <Text style={[styles.todayLogTitle, { color: theme.textSecondary }]}>
-                  {isUrdu ? 'آج کے اخراجات کی تفصیل' : "Today's Cash-Out Log"} ({recentEntries.length})
+                  {t('cashoutTodayLog')} ({recentEntries.length})
                 </Text>
                 {recentEntries.map((item) => (
                   <View
@@ -334,7 +331,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
               onPress={onClose}
               style={[styles.cancelBtn, { borderColor: theme.border }]}>
               <Text style={[styles.cancelText, { color: theme.textSecondary }]}>
-                {isUrdu ? 'منسوخ' : 'Cancel'}
+                {t('prodsCancel')}
               </Text>
             </Pressable>
 
@@ -347,7 +344,7 @@ export const CashOutModal: React.FC<CashOutModalProps> = ({
               ]}>
               <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
               <Text style={styles.saveBtnText}>
-                {isUrdu ? 'خرچہ درج کریں' : 'Save Expense'}
+                {t('cashoutSaveBtn')}
               </Text>
             </Pressable>
           </View>

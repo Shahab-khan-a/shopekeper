@@ -25,9 +25,10 @@ export const CameraModal: React.FC<CameraModalProps> = ({
   visible,
   onClose,
   onCapture,
-  title = 'Take Product Photo',
+  title,
 }) => {
   const { settings, t } = useShop();
+  const displayTitle = title ?? t('cameraTitle');
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const [stream, setStream] = useState<any>(null);
@@ -62,7 +63,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
       if (status !== 'granted') {
         Alert.alert(
           t('warningAlert'),
-          'Camera permission is needed to take pictures of products.'
+          t('cameraPermissionMsg')
         );
         onClose();
         return;
@@ -89,7 +90,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 
   const startWebCamera = async () => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Webcam not supported in this browser. Please use file upload.');
+      setCameraError(t('cameraWebcamUnsupported'));
       return;
     }
 
@@ -117,7 +118,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     } catch (err: any) {
       console.warn('Webcam stream error:', err);
       setCameraError(
-        'Unable to access camera. Check browser permissions or click "Choose File".'
+        t('cameraAccessError')
       );
     }
   };
@@ -216,7 +217,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
               <View style={[styles.headerIconCircle, { backgroundColor: theme.primaryLight }]}>
                 <Ionicons name="camera" size={20} color={theme.primary} />
               </View>
-              <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
+              <Text style={[styles.title, { color: theme.text }]}>{displayTitle}</Text>
             </View>
             <Pressable onPress={handleClose} style={styles.closeBtn}>
               <Ionicons name="close" size={24} color={theme.textSecondary} />
@@ -230,7 +231,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                 <Image source={{ uri: capturedUri }} style={styles.capturedImage} />
                 <View style={styles.successBadge}>
                   <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.successBadgeText}>Photo Captured</Text>
+                  <Text style={styles.successBadgeText}>{t('cameraCaptured')}</Text>
                 </View>
               </View>
             ) : cameraError ? (
@@ -280,7 +281,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                 {/* Viewfinder Reticle Overlay */}
                 <View style={styles.reticleOverlay} pointerEvents="none">
                   <View style={styles.reticleBorder} />
-                  <Text style={styles.reticlePrompt}>Align product inside frame</Text>
+                  <Text style={styles.reticlePrompt}>{t('cameraAlign')}</Text>
                 </View>
 
                 {/* Flip camera toggle button */}
@@ -303,14 +304,14 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                   onPress={handleRetake}
                   style={[styles.footerBtn, styles.retakeBtn, { borderColor: theme.border }]}>
                   <Ionicons name="refresh" size={18} color={theme.text} />
-                  <Text style={[styles.footerBtnText, { color: theme.text }]}>Retake</Text>
+                  <Text style={[styles.footerBtnText, { color: theme.text }]}>{t('cameraRetake')}</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={handleConfirmCaptured}
                   style={[styles.footerBtn, styles.usePhotoBtn, { backgroundColor: theme.primary }]}>
                   <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-                  <Text style={[styles.footerBtnText, { color: '#FFFFFF' }]}>Use This Photo</Text>
+                  <Text style={[styles.footerBtnText, { color: '#FFFFFF' }]}>{t('cameraUsePhoto')}</Text>
                 </Pressable>
               </View>
             ) : (
@@ -319,7 +320,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
                   onPress={handlePickFile}
                   style={[styles.fileBtn, { backgroundColor: theme.surfaceSubtle }]}>
                   <Ionicons name="folder-open-outline" size={18} color={theme.text} />
-                  <Text style={[styles.fileBtnText, { color: theme.text }]}>Upload</Text>
+                  <Text style={[styles.fileBtnText, { color: theme.text }]}>{t('cameraUpload')}</Text>
                 </Pressable>
 
                 {/* Big Camera Shutter Button */}

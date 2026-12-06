@@ -47,7 +47,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
   onClose,
   onConfirm,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
   const isUrdu = language === 'ur';
@@ -128,7 +128,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
           ]}>
           <Ionicons name="cash-outline" size={15} color={theme.textSecondary} />
           <Text style={[styles.partialChipToggleText, { color: theme.textSecondary }]}>
-            {isUrdu ? 'کچھ نقد ابھی وصول ہوا؟' : 'Paid some cash now?'}
+            {t('udhaarPaidSomeCash')}
           </Text>
           <Ionicons name="add" size={15} color={theme.textMuted} />
         </Pressable>
@@ -140,7 +140,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
           ]}>
           <View style={styles.partialInputTop}>
             <Text style={[styles.partialLabel, { color: theme.textSecondary }]}>
-              {isUrdu ? 'نقد وصول رقم' : 'Cash received now'}
+              {t('udhaarCashReceivedNow')}
             </Text>
             <Pressable
               onPress={() => {
@@ -149,7 +149,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
               }}
               hitSlop={8}>
               <Text style={[styles.partialResetText, { color: theme.danger }]}>
-                {isUrdu ? 'ہٹائیں' : 'Clear'}
+                {t('udhaarClear')}
               </Text>
             </Pressable>
           </View>
@@ -175,7 +175,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
             </View>
             <View style={styles.partialSummaryPill}>
               <Text style={[styles.partialSummaryLabel, { color: theme.textMuted }]}>
-                {isUrdu ? 'کھاتہ میں' : 'On Udhaar'}
+                {t('udhaarOnUdhaar')}
               </Text>
               <Text style={[styles.partialSummaryVal, { color: theme.danger }]}>
                 {settings.currencySymbol}
@@ -237,7 +237,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                 ]}>
                 <Ionicons name="book" size={14} color={theme.danger} />
                 <Text style={[styles.udhaarTagText, { color: theme.danger }]}>
-                  {isUrdu ? 'ادھار کھاتہ' : 'Udhaar'}
+                  {t('udhaarTag')}
                 </Text>
               </View>
               <Text
@@ -253,7 +253,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'بند کریں' : 'Close'}
+              accessibilityLabel={t('close')}
               hitSlop={8}
               style={({ pressed }) => [
                 styles.closeBtn,
@@ -301,7 +301,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                     <Text
                       style={[styles.selectedPhone, { color: theme.textMuted }]}
                       numberOfLines={1}>
-                      {selectedCustomer.phone || (isUrdu ? 'فون نمبر نہیں' : 'No phone')}
+                      {selectedCustomer.phone || t('udhaarNoPhone')}
                     </Text>
                   </View>
 
@@ -313,7 +313,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                       pressed && { opacity: 0.75 },
                     ]}>
                     <Text style={[styles.changeBtnText, { color: theme.primary }]}>
-                      {isUrdu ? 'تبدیل' : 'Change'}
+                      {t('udhaarChange')}
                     </Text>
                   </Pressable>
                 </View>
@@ -321,7 +321,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                 <View style={[styles.ledgerPreviewRow, { borderTopColor: softBorder }]}>
                   <View style={styles.ledgerCol}>
                     <Text style={[styles.ledgerLabel, { color: theme.textMuted }]}>
-                      {isUrdu ? 'پہلے سے واجب' : 'Previous Due'}
+                      {t('udhaarPreviousDue')}
                     </Text>
                     <Text
                       style={[
@@ -335,9 +335,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                       ]}>
                       {selectedCustomer.totalDebt > 0
                         ? `${settings.currencySymbol}${formatCompactPrice(selectedCustomer.totalDebt)}`
-                        : isUrdu
-                          ? 'صاف (0)'
-                          : 'Settled'}
+                        : t('udhaarSettledZero')}
                     </Text>
                   </View>
 
@@ -345,7 +343,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
 
                   <View style={[styles.ledgerCol, { alignItems: 'flex-end' }]}>
                     <Text style={[styles.ledgerLabel, { color: theme.textMuted }]}>
-                      {isUrdu ? 'نیا کل بقایا' : 'New Total Due'}
+                      {t('udhaarNewTotalDue')}
                     </Text>
                     <Text style={[styles.ledgerValStrong, { color: theme.danger }]}>
                       {settings.currencySymbol}
@@ -361,7 +359,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
             <View style={styles.newCustomerSection}>
               <View style={styles.newHeaderRow}>
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  {isUrdu ? 'نیا گاہک شامل کریں' : 'New Customer'}
+                  {t('udhaarNewCustomerTitle')}
                 </Text>
                 <Pressable
                   onPress={() => setIsAddingNew(false)}
@@ -369,7 +367,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="arrow-back" size={14} color={theme.primary} />
                   <Text style={[styles.backLinkText, { color: theme.primary }]}>
-                    {isUrdu ? 'فہرست دیکھیں' : 'Pick from list'}
+                    {t('udhaarPickFromList')}
                   </Text>
                 </Pressable>
               </View>
@@ -377,7 +375,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
-                placeholder={isUrdu ? 'گاہک کا نام *' : 'Customer name *'}
+                placeholder={t('udhaarCustomerNamePlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 autoFocus
                 returnKeyType="next"
@@ -389,7 +387,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
               <TextInput
                 value={newPhone}
                 onChangeText={setNewPhone}
-                placeholder={isUrdu ? 'فون / واٹس ایپ (اختیاری)' : 'Phone / WhatsApp (optional)'}
+                placeholder={t('udhaarPhonePlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 keyboardType="phone-pad"
                 style={[
@@ -413,7 +411,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                   <TextInput
                     value={searchQuery}
                     onChangeText={setSearchQuery}
-                    placeholder={isUrdu ? 'گاہک کا نام یا فون...' : 'Search customer name or phone...'}
+                    placeholder={t('udhaarSearchPlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     style={[styles.searchInput, { color: theme.text }]}
                   />
@@ -437,7 +435,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                   ]}>
                   <Ionicons name="person-add" size={15} color="#FFFFFF" />
                   <Text style={styles.newCustomerBtnText}>
-                    {isUrdu ? 'نیا' : 'New'}
+                    {t('dashNew')}
                   </Text>
                 </Pressable>
               </View>
@@ -483,7 +481,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                           <Text
                             style={[styles.rowPhone, { color: theme.textMuted }]}
                             numberOfLines={1}>
-                            {cust.phone || (isUrdu ? 'فون نمبر نہیں' : 'No phone')}
+                            {cust.phone || t('udhaarNoPhone')}
                           </Text>
                         </View>
 
@@ -504,10 +502,8 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                               { color: hasDebt ? theme.danger : theme.textMuted },
                             ]}>
                             {hasDebt
-                              ? `${isUrdu ? 'واجب' : 'Due'} ${settings.currencySymbol}${formatCompactPrice(cust.totalDebt)}`
-                              : isUrdu
-                                ? 'صاف'
-                                : 'Settled'}
+                              ? `${t('udhaarDueWord')} ${settings.currencySymbol}${formatCompactPrice(cust.totalDebt)}`
+                              : t('khatFilterSettled')}
                           </Text>
                         </View>
                       </Pressable>
@@ -526,18 +522,14 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                     ]}>
                     <Ionicons name="person-add" size={18} color={theme.primary} />
                     <Text style={[styles.addSearchMatchText, { color: theme.primary }]}>
-                      {isUrdu
-                        ? `نیا گاہک شامل کریں: "${searchQuery.trim()}"`
-                        : `Add "${searchQuery.trim()}" as new customer`}
+                      {`${t('udhaarAddNewPre')}${searchQuery.trim()}${t('udhaarAddNewPost')}`}
                     </Text>
                   </Pressable>
                 ) : (
                   <View style={[styles.emptyCustomersCard, { backgroundColor: subtleBg }]}>
                     <Ionicons name="people-outline" size={26} color={theme.textMuted} />
                     <Text style={[styles.emptyCustomersText, { color: theme.textSecondary }]}>
-                      {isUrdu
-                        ? 'ابھی کوئی کھاتہ گاہک نہیں — نیا شامل کریں'
-                        : 'No customers yet — tap "+ New" to add one'}
+                      {t('udhaarEmptyCustomers')}
                     </Text>
                   </View>
                 )}
@@ -555,9 +547,7 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                     ]}>
                     <Ionicons name="person-add-outline" size={17} color={theme.primary} />
                     <Text style={[styles.addSearchMatchText, { color: theme.primary }]}>
-                      {isUrdu
-                        ? `نیا گاہک: "${searchQuery.trim()}"`
-                        : `Add "${searchQuery.trim()}" as new`}
+                      {`${t('udhaarAddNewShortPre')}${searchQuery.trim()}${t('udhaarAddNewShortPost')}`}
                     </Text>
                   </Pressable>
                 )}
@@ -601,24 +591,14 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
                   adjustsFontSizeToFit
                   minimumFontScale={0.82}>
                   {isProcessing
-                    ? isUrdu
-                      ? 'محفوظ ہو رہا ہے...'
-                      : 'Saving...'
+                    ? t('saleSaving')
                     : !canConfirm
-                      ? isUrdu
-                        ? 'اوپر سے گاہک منتخب کریں'
-                        : 'Select or add a customer'
+                      ? t('udhaarSelectCustomerPrompt')
                       : partialCashNum > 0 && udhaarDueNow > 0
-                        ? isUrdu
-                          ? `محفوظ کریں · نقد ${settings.currencySymbol}${formatCompactPrice(partialCashNum)} + ادھار ${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`
-                          : `Save · Cash ${settings.currencySymbol}${formatCompactPrice(partialCashNum)} + Udhaar ${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`
+                        ? `${t('udhaarConfirmSavePre')}${settings.currencySymbol}${formatCompactPrice(partialCashNum)}${t('udhaarConfirmUdhaarMid')}${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`
                         : udhaarDueNow === 0
-                          ? isUrdu
-                            ? `نقد مکمل کریں · ${settings.currencySymbol}${formatCompactPrice(billTotal)}`
-                            : `Save Cash · ${settings.currencySymbol}${formatCompactPrice(billTotal)}`
-                          : isUrdu
-                            ? `ادھار لکھیں · ${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`
-                            : `Save Udhaar · ${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`}
+                          ? `${t('udhaarConfirmSaveCashPre')}${settings.currencySymbol}${formatCompactPrice(billTotal)}`
+                          : `${t('udhaarConfirmSaveUdhaarPre')}${settings.currencySymbol}${formatCompactPrice(udhaarDueNow)}`}
                 </Text>
               </>
             )}

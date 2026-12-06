@@ -27,6 +27,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
     setLanguage,
     isOnline,
     setActiveTab,
+    t,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -38,11 +39,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
 
   const handleGoogleSignIn = async () => {
     if (!isOnline) {
-      setErrorMessage(
-        isUrdu
-          ? 'انٹرنیٹ کنکشن موجود نہیں ہے۔ گوگل سے لاگ ان کے لیے انٹرنیٹ درکار ہے، یا گیسٹ موڈ میں جاری رکھیں۔'
-          : 'No internet connection. Google Sign-In requires an active internet connection, or you can continue as Guest.'
-      );
+      setErrorMessage(t('loginNoInternet'));
       return;
     }
 
@@ -58,7 +55,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
         }
       }
     } catch (e: any) {
-      setErrorMessage(e?.message || 'An unexpected error occurred during Google sign-in.');
+      setErrorMessage(e?.message || t('loginGoogleSignInError'));
     } finally {
       setIsLoading(false);
     }
@@ -93,13 +90,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
                   { color: isOnline ? '#15803D' : '#B45309' },
                 ]}
               >
-                {isOnline
-                  ? isUrdu
-                    ? 'کلاؤڈ ریڈی'
-                    : 'Cloud Ready'
-                  : isUrdu
-                  ? 'آف لائن موڈ'
-                  : 'Offline Mode'}
+                {isOnline ? t('loginCloudReady') : t('loginOfflineMode')}
               </Text>
             </View>
 
@@ -154,13 +145,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
             </View>
 
             <Text style={[styles.appTitle, { color: theme.text }]}>
-              {isUrdu ? 'کیش رجسٹر و پی او ایس' : 'Offline POS Cash Register'}
+              {t('loginAppTitle')}
             </Text>
 
             <Text style={[styles.appSubtitle, { color: theme.textMuted }]}>
-              {isUrdu
-                ? 'تیز رفتار بلنگ، انوینٹری اور ادھار کھاتہ کا مکمل نظام'
-                : 'Smart POS, Inventory & Khata with Google Cloud Backup'}
+              {t('loginAppSubtitle')}
             </Text>
           </View>
 
@@ -180,10 +169,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
               </View>
               <View style={styles.featureTextWrap}>
                 <Text style={[styles.featureTitle, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'فوری بلنگ اور رسیدیں' : 'Fast Billing & Receipts'}
+                  {t('loginFastBillingTitle')}
                 </Text>
                 <Text style={[styles.featureDesc, { color: theme.textMuted, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'تھرمل رسیدیں پرنٹ اور واٹس ایپ کریں' : 'Instant thermal print & WhatsApp receipts'}
+                  {t('loginFastBillingDesc')}
                 </Text>
               </View>
             </View>
@@ -194,10 +183,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
               </View>
               <View style={styles.featureTextWrap}>
                 <Text style={[styles.featureTitle, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'گاہک ادھار کھاتہ' : 'Customer Credit Ledger'}
+                  {t('loginKhataTitle')}
                 </Text>
                 <Text style={[styles.featureDesc, { color: theme.textMuted, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'بقایا جات اور ادائیگیوں کا مکمل ریکارڈ' : 'Track dues, payments & WhatsApp follow-up'}
+                  {t('loginKhataDesc')}
                 </Text>
               </View>
             </View>
@@ -208,10 +197,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
               </View>
               <View style={styles.featureTextWrap}>
                 <Text style={[styles.featureTitle, { color: theme.text, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'گوگل کلاؤڈ بیک اپ' : 'Firebase Cloud Sync'}
+                  {t('loginCloudSyncTitle')}
                 </Text>
                 <Text style={[styles.featureDesc, { color: theme.textMuted, textAlign: isUrdu ? 'right' : 'left' }]}>
-                  {isUrdu ? 'موبائل گم یا تبدیل ہونے پر ڈیٹا محفوظ' : 'Seamless cloud sync across your devices'}
+                  {t('loginCloudSyncDesc')}
                 </Text>
               </View>
             </View>
@@ -232,7 +221,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
                 <View style={styles.loadingRow}>
                   <ActivityIndicator size="small" color="#FFFFFF" />
                   <Text style={styles.googleBtnText} numberOfLines={1}>
-                    {isUrdu ? 'گوگل سے تصدیق ہو رہی ہے...' : 'Signing in with Google...'}
+                    {t('loginSigningIn')}
                   </Text>
                 </View>
               ) : (
@@ -241,7 +230,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
                     <Ionicons name="logo-google" size={14} color="#EA4335" />
                   </View>
                   <Text style={styles.googleBtnText} numberOfLines={1} ellipsizeMode="tail">
-                    {isUrdu ? 'گوگل اکاؤنٹ سے لاگ ان کریں' : 'Continue with Google'}
+                    {t('loginContinueWithGoogle')}
                   </Text>
                 </View>
               )}
@@ -251,7 +240,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
             <View style={styles.dividerRow}>
               <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
               <Text style={[styles.dividerText, { color: theme.textMuted }]}>
-                {isUrdu ? 'یا' : 'OR'}
+                {t('loginOr')}
               </Text>
               <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
             </View>
@@ -259,7 +248,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
             {/* Secondary Action: Continue as Guest */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'مہمان کے طور پر جاری رکھیں' : 'Continue as Guest'}
+              accessibilityLabel={t('loginContinueAsGuest')}
               onPress={() => {
                 setActiveTab('dashboard');
                 onContinueAsGuest();
@@ -275,10 +264,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
               </View>
               <View style={{ flex: 1, marginHorizontal: 8 }}>
                 <Text style={[styles.guestBtnText, { color: theme.text }]} numberOfLines={1}>
-                  {isUrdu ? 'مہمان کے طور پر جاری رکھیں (آف لائن)' : 'Continue as Guest (Offline Mode)'}
+                  {t('loginContinueAsGuestOffline')}
                 </Text>
                 <Text style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 1 }}>
-                  {isUrdu ? 'بغیر سائن ان تمام فیچرز استعمال کریں • ڈیٹا اس ڈیوائس میں محفوظ' : 'Use all features without sign-in • Saved safely on device'}
+                  {t('loginGuestDesc')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={14} color={theme.textMuted} />
@@ -289,22 +278,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
           <View style={styles.footerWrap}>
             <Ionicons name="lock-closed" size={13} color="#64748B" />
             <Text style={[styles.footerText, { color: theme.textMuted }]}>
-              {isUrdu
-                ? 'آپ کا ریکارڈ محفوظ اور انکرپٹڈ ہے • گوگل فائر بیس کلاؤڈ'
-                : 'Encrypted & secured by Firebase Authentication'}
+              {t('loginFooterSecure')}
             </Text>
           </View>
 
           <View style={styles.legalLinksRow}>
             <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.privacyPolicyUrl)}>
               <Text style={[styles.legalLinkText, { color: theme.primary }]}>
-                {isUrdu ? 'پرائیویسی پالیسی' : 'Privacy Policy'}
+                {t('privacyPolicy')}
               </Text>
             </Pressable>
             <Text style={[styles.legalDot, { color: theme.textMuted }]}>•</Text>
             <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.termsOfServiceUrl)}>
               <Text style={[styles.legalLinkText, { color: theme.primary }]}>
-                {isUrdu ? 'شرائط و ضوابط' : 'Terms of Service'}
+                {t('termsOfService')}
               </Text>
             </Pressable>
           </View>

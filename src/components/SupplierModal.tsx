@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SupplierKhata } from '@/types';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import type { Language } from '@/constants/translations';
+import { useShop } from '@/context/ShopContext';
 
 export type SupplierModalMode = 'add_supplier' | 'add_purchase' | 'make_payment';
 
@@ -53,6 +54,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   onSavePurchase,
   onSavePayment,
 }) => {
+  const { t } = useShop();
   const theme = isDarkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
 
@@ -108,12 +110,12 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
   const getTitle = () => {
     if (mode === 'add_supplier') {
-      return isUrdu ? 'نیا سپلائر / ڈسٹری بیوٹر' : 'Add New Supplier';
+      return t('supplierAddTitle');
     }
     if (mode === 'add_purchase') {
-      return isUrdu ? 'مال آیا (ادھار خریداری)' : 'Stock Delivery (Purchase)';
+      return t('supplierPurchaseTitle');
     }
-    return isUrdu ? 'سپلائر کو ادائیگی (کیش پیڈ)' : 'Record Payment to Supplier';
+    return t('supplierPaymentTitle');
   };
 
   return (
@@ -154,11 +156,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               <View style={styles.fieldsWrap}>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'سپلائر / ڈسٹری بیوٹر کا نام *' : 'Supplier Name *'}
+                    {t('supplierNameLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
-                    placeholder={isUrdu ? 'مثال: یونی لیور ڈسٹری بیوٹر' : 'e.g. Unilever Distributor'}
+                    placeholder={t('supplierNamePlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={name}
                     onChangeText={setName}
@@ -168,11 +170,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'کمپنی یا برانڈ کا نام' : 'Company / Brand Name'}
+                    {t('supplierCompanyLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
-                    placeholder={isUrdu ? 'مثال: شان فوڈز / حبیب' : 'e.g. Shan Foods, Engro, Habib'}
+                    placeholder={t('supplierCompanyPlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={companyName}
                     onChangeText={setCompanyName}
@@ -181,7 +183,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'فون / واٹس ایپ نمبر' : 'Phone / WhatsApp'}
+                    {t('supplierPhoneLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
@@ -195,7 +197,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'ابتدائی سابقہ بقایا (اگر پہلے سے واجب الادا ہے)' : 'Opening Balance Due'}
+                    {t('supplierOpeningBalanceLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
@@ -211,7 +213,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               <View style={styles.fieldsWrap}>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'بل کی رقم (روپے) *' : 'Delivery Amount (PKR) *'}
+                    {t('supplierDeliveryAmountLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border, fontSize: 18, fontWeight: '800' }]}
@@ -242,11 +244,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'انوائس یا بل نمبر' : 'Invoice / Bill Number'}
+                    {t('supplierInvoiceLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
-                    placeholder={isUrdu ? 'مثال: INV-9042' : 'e.g. INV-9042'}
+                    placeholder={t('supplierInvoicePlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={billNumber}
                     onChangeText={setBillNumber}
@@ -255,11 +257,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'تفصیل یا اشیاء' : 'Delivery Note / Items'}
+                    {t('supplierDeliveryNoteLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
-                    placeholder={isUrdu ? 'مثال: 5 کارٹن گھی، 2 بوری چینی' : 'e.g. 5 cartons oil, 2 bags sugar'}
+                    placeholder={t('supplierDeliveryNotePlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={note}
                     onChangeText={setNote}
@@ -271,7 +273,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               <View style={styles.fieldsWrap}>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'ادا کی گئی رقم (روپے) *' : 'Payment Amount (PKR) *'}
+                    {t('supplierPaymentAmountLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border, fontSize: 18, fontWeight: '800' }]}
@@ -292,20 +294,18 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
                     style={[styles.fullPayPill, { backgroundColor: theme.primaryLight }]}>
                     <Ionicons name="flash" size={13} color={theme.primary} />
                     <Text style={[styles.fullPayText, { color: theme.primary }]}>
-                      {isUrdu
-                        ? `پورا بقایا ادا کریں: ${currencySymbol}${supplier.totalPayable.toLocaleString()}`
-                        : `Pay Full Due: ${currencySymbol}${supplier.totalPayable.toLocaleString()}`}
+                      {`${t('supplierPayFullDuePre')}${currencySymbol}${supplier.totalPayable.toLocaleString()}`}
                     </Text>
                   </Pressable>
                 ) : null}
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
-                    {isUrdu ? 'ادائیگی کا نوٹ' : 'Payment Note'}
+                    {t('supplierPaymentNoteLabel')}
                   </Text>
                   <TextInput
                     style={[styles.input, { backgroundColor: theme.surfaceSubtle, color: theme.text, borderColor: theme.border }]}
-                    placeholder={isUrdu ? 'مثال: نقد ادائیگی وان ڈرائیور کو' : 'e.g. Cash given to delivery driver'}
+                    placeholder={t('supplierPaymentNotePlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     value={note}
                     onChangeText={setNote}
@@ -320,12 +320,10 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
                   ]}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.syncTitle, { color: theme.text }]}>
-                      {isUrdu ? 'گلہ کے خرچ میں درج کریں' : 'Log as Cash Drawer Out'}
+                      {t('supplierDrawerOutTitle')}
                     </Text>
                     <Text style={[styles.syncSub, { color: theme.textMuted }]}>
-                      {isUrdu
-                        ? 'گلہ سے نقد رقم نکال کر دی ہے تو آج کے خرچ میں بھی شامل کریں۔'
-                        : 'Deduct from today cash drawer tally as a petty expense.'}
+                      {t('supplierDrawerOutSub')}
                     </Text>
                   </View>
                   <Switch
@@ -344,7 +342,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               onPress={onClose}
               style={[styles.cancelBtn, { borderColor: theme.border }]}>
               <Text style={[styles.cancelBtnText, { color: theme.textSecondary }]}>
-                {isUrdu ? 'منسوخ' : 'Cancel'}
+                {t('prodsCancel')}
               </Text>
             </Pressable>
 
@@ -353,7 +351,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               style={[styles.saveBtn, { backgroundColor: theme.primary }]}>
               <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
               <Text style={styles.saveBtnText}>
-                {isUrdu ? 'محفوظ کریں' : 'Save'}
+                {t('save')}
               </Text>
             </Pressable>
           </View>

@@ -20,7 +20,7 @@ export const ShopStoreLoader: React.FC<ShopStoreLoaderProps> = ({
   messageEn = 'Loading store products...',
   viewMode = 'grid',
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
 
@@ -87,7 +87,7 @@ export const ShopStoreLoader: React.FC<ShopStoreLoaderProps> = ({
             {isUrdu ? messageUrdu : messageEn}
           </Text>
           <Text style={[styles.subText, { color: settings.darkMode ? '#A7F3D0' : '#047857' }]}>
-            {isUrdu ? 'قیمتیں اور اسٹاک تیار کیا جا رہا ہے...' : 'Preparing prices & inventory stock...'}
+            {t('loaderPreparing')}
           </Text>
         </View>
 

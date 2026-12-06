@@ -36,7 +36,7 @@ const BUSINESS_CATEGORIES = [
 ];
 
 export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }) => {
-  const { settings, updateSettings, user, language } = useShop();
+  const { settings, updateSettings, user, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const [shopName, setShopName] = useState(settings.shopName || '');
@@ -124,10 +124,10 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
               </View>
               <View>
                 <Text style={[styles.modalTitle, { color: theme.text }]}>
-                  {language === 'ur' ? 'دکان کا نام اور پروفائل' : 'Update Shop Name'}
+                  {t('shopEditTitle')}
                 </Text>
                 <Text style={[styles.modalSubtitle, { color: theme.textMuted }]}>
-                  {language === 'ur' ? 'دکان کا نام اور معلومات تبدیل کریں' : 'Change store branding & business credentials'}
+                  {t('shopEditSubtitle')}
                 </Text>
               </View>
             </View>
@@ -161,7 +161,9 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
                 <View style={styles.googleSyncLeft}>
                   <Ionicons name="logo-google" size={16} color="#0284C7" />
                   <Text style={styles.googleSyncText}>
-                    {language === 'ur' ? 'گوگل اکاؤنٹ سے نام حاصل کریں' : `Use "${user.displayName || 'Google Account'}"`}
+                    {language === 'en'
+                      ? `${t('shopUsePrefix')} "${user.displayName || t('shopGoogleAccount')}"`
+                      : t('shopGoogleAutofill')}
                   </Text>
                 </View>
                 <Ionicons name="arrow-down-circle-outline" size={16} color="#0284C7" />
@@ -171,7 +173,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* Shop Name (English) */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                🏪 {language === 'ur' ? 'دکان کا نام (انگریزی)' : 'Shop / Business Name (English)'}
+                🏪 {t('shopNameEnLabel')}
                 <Text style={{ color: theme.danger }}> *</Text>
               </Text>
               <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
@@ -192,7 +194,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* Shop Name (Urdu) */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                🏪 {language === 'ur' ? 'دکان کا نام (اردو)' : 'Shop Name (Urdu)'}
+                🏪 {t('shopNameUrduLabel')}
               </Text>
               <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <TextInput
@@ -209,7 +211,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* Owner / Proprietor Name */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                👤 {language === 'ur' ? 'مالک / دکاندار کا نام' : 'Proprietor / Owner Name'}
+                👤 {t('shopOwnerNameLabel')}
               </Text>
               <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <TextInput
@@ -226,7 +228,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* Business Category Chips */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                🏷️ {language === 'ur' ? 'کاروبار کی قسم' : 'Business Category'}
+                🏷️ {t('shopBusinessCategoryLabel')}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
                 {BUSINESS_CATEGORIES.map((cat) => {
@@ -260,7 +262,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* Phone / WhatsApp */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                📞 {language === 'ur' ? 'فون / واٹس ایپ نمبر' : 'WhatsApp / Contact Phone'}
+                📞 {t('shopPhoneLabel')}
               </Text>
               <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <TextInput
@@ -277,7 +279,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
             {/* City / Area */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: theme.text }]}>
-                📍 {language === 'ur' ? 'شہر / علاقہ' : 'City / Location'}
+                📍 {t('shopCityLabel')}
               </Text>
               <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <TextInput
@@ -299,7 +301,7 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
               style={[styles.cancelBtn, { borderColor: theme.border }]}
             >
               <Text style={[styles.cancelBtnText, { color: theme.textSecondary }]}>
-                {language === 'ur' ? 'منسوخ' : 'Cancel'}
+                {t('prodsCancel')}
               </Text>
             </Pressable>
 
@@ -319,14 +321,14 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
                 <>
                   <Ionicons name="checkmark-done" size={18} color="#FFFFFF" />
                   <Text style={styles.saveBtnText}>
-                    {language === 'ur' ? 'محفوظ ہو گیا!' : 'Updated!'}
+                    {t('shopUpdated')}
                   </Text>
                 </>
               ) : (
                 <>
                   <Ionicons name="cloud-upload" size={16} color="#FFFFFF" />
                   <Text style={styles.saveBtnText}>
-                    {language === 'ur' ? 'دکان کا نام محفوظ کریں' : 'Save & Update Shop'}
+                    {t('shopSaveUpdate')}
                   </Text>
                 </>
               )}

@@ -21,7 +21,7 @@ interface SalesChartProps {
 }
 
 export const SalesChart: React.FC<SalesChartProps> = ({ sales }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
   const softBorder = settings.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(148, 163, 184, 0.2)';
@@ -87,9 +87,9 @@ export const SalesChart: React.FC<SalesChartProps> = ({ sales }) => {
     key: ChartTimeframe;
     label: string;
   }[] = [
-    { key: 'day', label: isUrdu ? 'آج' : 'Today' },
-    { key: 'week', label: isUrdu ? 'ہفتہ' : 'Week' },
-    { key: 'month', label: isUrdu ? 'مہینہ' : 'Month' },
+    { key: 'day', label: t('filterToday') },
+    { key: 'week', label: t('chartWeek') },
+    { key: 'month', label: t('chartMonth') },
   ];
 
   const analytics = useMemo(() => {
@@ -124,21 +124,21 @@ export const SalesChart: React.FC<SalesChartProps> = ({ sales }) => {
         <Pressable
           style={styles.menuBackdrop}
           onPress={closeMenu}
-          accessibilityLabel="Close timeframe menu"
+          accessibilityLabel={t('chartCloseMenuA11y')}
         />
       )}
 
       {/* ── Header: Title + Action pill with dropdown ── */}
       <View style={styles.headerRow}>
         <Text style={[styles.cardTitle, { color: theme.text }]}>
-          {isUrdu ? 'سیلز گراف اور اینالیٹکس' : 'Sales Trends & Chart'}
+          {t('chartTitle')}
         </Text>
 
         <View style={[styles.pillAnchor, { zIndex: isMenuMounted ? 60 : 40 }]}>
           <Pressable
             onPress={toggleMenu}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'ٹائم فریم فلٹر مینو' : 'Timeframe filter menu'}
+            accessibilityLabel={t('chartTimeframeMenuA11y')}
             style={({ pressed }) => [
               styles.actionPill,
               { backgroundColor: theme.primaryLight },
@@ -146,10 +146,10 @@ export const SalesChart: React.FC<SalesChartProps> = ({ sales }) => {
             ]}>
             <Text style={[styles.actionPillText, { color: theme.primary }]}>
               {timeframe === 'day'
-                ? (isUrdu ? 'آج' : 'Today')
+                ? t('filterToday')
                 : timeframe === 'week'
-                ? (isUrdu ? 'ہفتہ' : 'Week')
-                : (isUrdu ? 'مہینہ' : 'Month')}
+                ? t('chartWeek')
+                : t('chartMonth')}
             </Text>
             <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
               <Ionicons name="chevron-down" size={13} color={theme.primary} />

@@ -45,7 +45,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
       showAlert({
         type: 'warning',
         title: t('warningAlert') || 'Notice',
-        message: 'Please enter a valid payment amount.',
+        message: t('khataModalValidAmount'),
       });
       return;
     }
@@ -82,7 +82,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                 {customer.name}
               </Text>
               <Text style={[styles.customerPhone, { color: theme.textSecondary }]}>
-                📞 {customer.phone || 'No phone'}
+                📞 {customer.phone || t('saleNoPhone')}
               </Text>
 
               <View style={styles.debtRow}>
@@ -108,7 +108,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                     opacity: isSettled ? 0.6 : 1,
                   },
                 ]}
-                placeholder={isSettled ? '0 (Cleared)' : 'e.g. 500'}
+                placeholder={isSettled ? `0 (${t('cleared')})` : 'e.g. 500'}
                 placeholderTextColor={theme.textMuted}
                 keyboardType="numeric"
                 value={amount}
@@ -131,7 +131,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                     pressed && { opacity: 0.8 },
                   ]}>
                   <Text style={[styles.quickPillText, { color: theme.primary }]}>
-                    Half: {settings.currencySymbol} {Math.round(customer.totalDebt / 2).toLocaleString()}
+                    {t('khataModalHalfPre')}{settings.currencySymbol} {Math.round(customer.totalDebt / 2).toLocaleString()}
                   </Text>
                 </Pressable>
 
@@ -143,7 +143,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                     pressed && { opacity: 0.8 },
                   ]}>
                   <Text style={[styles.quickPillText, { color: theme.primary }]}>
-                    Full: {settings.currencySymbol} {customer.totalDebt.toLocaleString()}
+                    {t('khataModalFullPre')}{settings.currencySymbol} {customer.totalDebt.toLocaleString()}
                   </Text>
                 </Pressable>
               </View>
@@ -162,7 +162,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                     opacity: isSettled ? 0.6 : 1,
                   },
                 ]}
-                placeholder="e.g. Cash payment received at shop"
+                placeholder={t('khataModalNotePlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 value={note}
                 onChangeText={setNote}
@@ -200,7 +200,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({ customer, visible, onClo
                   styles.saveBtnText,
                   isSettled && { color: theme.textSecondary },
                 ]}>
-                {isSettled ? t('cleared') : isSubmitting ? 'Saving...' : t('recordPaymentBtn')}
+                {isSettled ? t('cleared') : isSubmitting ? t('saleSaving') : t('recordPaymentBtn')}
               </Text>
             </Pressable>
           </View>

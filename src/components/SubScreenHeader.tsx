@@ -21,7 +21,7 @@ export const SubScreenHeader: React.FC<SubScreenHeaderProps> = ({
   onBack,
   rightElement,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
   const softBorder = settings.darkMode
@@ -40,7 +40,7 @@ export const SubScreenHeader: React.FC<SubScreenHeaderProps> = ({
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel={isUrdu ? 'واپس ہوم پر جائیں' : 'Back to Home'}
+        accessibilityLabel={t('setBackToHome')}
         hitSlop={8}
         style={({ pressed }) => [
           styles.backPill,
@@ -56,7 +56,7 @@ export const SubScreenHeader: React.FC<SubScreenHeaderProps> = ({
           color={theme.text}
         />
         <Text style={[styles.backText, { color: theme.text }]}>
-          {isUrdu ? 'واپس' : 'Back'}
+          {t('setBack')}
         </Text>
       </Pressable>
 

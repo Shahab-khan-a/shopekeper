@@ -51,6 +51,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
   const {
     settings,
     language,
+    t,
     setIsAddProductOpen,
     isProductsLoading,
     loadStapleProducts,
@@ -102,9 +103,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
     setIsSeedingStarter(true);
     try {
       await loadStapleProducts(18);
-      setActionSuccessMessage(
-        isUrdu ? '18 نمونہ اشیاء شامل کر دی گئیں۔' : 'Loaded 18 sample items.'
-      );
+      setActionSuccessMessage(t('drawerLoadedSamples'));
       setTimeout(() => setActionSuccessMessage(null), 3000);
     } catch (err) {
       console.error('[ItemsSidebarDrawer] Error loading sample items:', err);
@@ -119,9 +118,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
       const removed = await removePreloadedProducts();
       setShowConfirmModal(false);
       setActionSuccessMessage(
-        isUrdu
-          ? `${removed} نمونہ اشیاء کامیابی سے ہٹا دی گئیں۔`
-          : `Removed ${removed} preloaded sample items.`
+        `${t('drawerRemovedPre')}${removed}${t('drawerRemovedPost')}`
       );
       setTimeout(() => setActionSuccessMessage(null), 3000);
     } catch (err) {
@@ -137,9 +134,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
       const cleared = await clearAllProducts();
       setShowConfirmModal(false);
       setActionSuccessMessage(
-        isUrdu
-          ? `تمام ${cleared} اشیاء کامیابی سے صاف کر دی گئیں۔`
-          : `Cleared all ${cleared} items from catalog.`
+        `${t('drawerClearedPre')}${cleared}${t('drawerClearedPost')}`
       );
       setTimeout(() => setActionSuccessMessage(null), 3000);
     } catch (err) {
@@ -242,7 +237,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={onClose}
-            accessibilityLabel={isUrdu ? 'بند کریں' : 'Close items sidebar'}
+            accessibilityLabel={t('drawerCloseSidebarA11y')}
           />
         </Animated.View>
 
@@ -275,17 +270,13 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
           <View style={[styles.headerRow, { borderBottomColor: softBorder }]}>
             <View style={styles.headerTitleCol}>
               <Text style={[styles.headerTitle, { color: theme.text }]}>
-                {isUrdu ? 'تمام اشیاء' : 'Items'}
+                {t('drawerTitle')}
               </Text>
               <Text style={[styles.headerSub, { color: theme.textMuted }]}>
                 {products.length}{' '}
-                {isUrdu
-                  ? 'اشیاء دستیاب'
-                  : products.length === 1
-                    ? 'item available'
-                    : 'items available'}
+                {t(products.length === 1 ? 'drawerAvailOne' : 'drawerAvailMany')}
                 {totalUnitsInBill > 0
-                  ? ` · ${totalUnitsInBill} ${isUrdu ? 'بل میں' : 'in bill'}`
+                  ? ` · ${totalUnitsInBill} ${t('drawerInBillSuffix')}`
                   : ''}
               </Text>
             </View>
@@ -293,7 +284,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'بند کریں' : 'Close'}
+              accessibilityLabel={t('close')}
               style={({ pressed }) => [
                 styles.closeBtn,
                 {
@@ -303,7 +294,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
               ]}>
               <Ionicons name="close" size={18} color={theme.text} />
               <Text style={[styles.closeBtnText, { color: theme.text }]}>
-                {isUrdu ? 'بند' : 'Close'}
+                {t('drawerCloseShort')}
               </Text>
             </Pressable>
           </View>
@@ -315,9 +306,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                 <SearchBar
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  placeholder={
-                    isUrdu ? 'نام یا بارکوڈ تلاش کریں...' : 'Search item or barcode...'
-                  }
+                  placeholder={t('drawerSearchPlaceholder')}
                   height={42}
                 />
               </View>
@@ -327,7 +316,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                   onOpenScanner();
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={isUrdu ? 'بارکوڈ اسکین' : 'Scan barcode'}
+                accessibilityLabel={t('saleScanBarcode')}
                 style={({ pressed }) => [
                   styles.scanBtn,
                   {
@@ -369,9 +358,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                       styles.preloadedNoticeText,
                       { color: settings.darkMode ? '#FCA5A5' : '#B91C1C' },
                     ]}>
-                    {isUrdu
-                      ? `${preloadedCount} نمونہ اشیاء موجود ہیں`
-                      : `${preloadedCount} preloaded starter items active`}
+                    {`${preloadedCount}${t('drawerPreloadedPost')}`}
                   </Text>
                 </View>
 
@@ -384,7 +371,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                   ]}>
                   <Ionicons name="trash-outline" size={12} color="#EF4444" />
                   <Text style={styles.preloadedNoticeActionText}>
-                    {isUrdu ? 'ہٹائیں' : 'Remove'}
+                    {t('drawerRemove')}
                   </Text>
                 </Pressable>
               </View>
@@ -396,7 +383,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                 setIsAddProductOpen(true);
               }}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add New Item'}
+              accessibilityLabel={t('drawerAddNewTitle')}
               style={({ pressed }) => [
                 styles.addNewBannerBtn,
                 {
@@ -412,12 +399,10 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
               </View>
               <View style={styles.addNewBannerTextCol}>
                 <Text style={styles.addNewBannerTitle} numberOfLines={1}>
-                  {isUrdu ? 'نیا آئٹم شامل کریں' : 'Add New Item'}
+                  {t('drawerAddNewTitle')}
                 </Text>
                 <Text style={styles.addNewBannerSub} numberOfLines={1}>
-                  {isUrdu
-                    ? 'نام، قیمت اور تصویر فوری درج کریں'
-                    : 'Create product with name, price & photo'}
+                  {t('drawerAddNewSub')}
                 </Text>
               </View>
               <View style={styles.addNewBannerArrow}>
@@ -455,7 +440,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                             color: active ? '#FFFFFF' : theme.textSecondary,
                           },
                         ]}>
-                        {cat === 'All' && isUrdu ? 'سب' : cat}
+                        {cat === 'All' ? t('drawerAll') : cat}
                       </Text>
                     </Pressable>
                   );
@@ -469,14 +454,14 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
             <View style={styles.emptyBox}>
               <ActivityIndicator size="large" color={theme.primary} />
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                {isUrdu ? 'نمونہ اشیاء لوڈ ہو رہی ہیں...' : 'Loading Sample Items...'}
+                {t('drawerLoadingSamples')}
               </Text>
             </View>
           ) : isProductsLoading && products.length === 0 ? (
             <View style={styles.emptyBox}>
               <ActivityIndicator size="large" color={theme.primary} />
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                {isUrdu ? 'اشیاء لوڈ ہو رہی ہیں...' : 'Loading Items...'}
+                {t('drawerLoadingItems')}
               </Text>
             </View>
           ) : products.length === 0 ? (
@@ -493,12 +478,10 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                 <Ionicons name="cube-outline" size={34} color={theme.primary} />
               </View>
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                {isUrdu ? 'کوئی آئٹم شامل نہیں' : 'No Items Added Yet'}
+                {t('drawerNoItemsTitle')}
               </Text>
               <Text style={[styles.emptySub, { color: theme.textMuted }]}>
-                {isUrdu
-                  ? 'اپنی اشیاء شامل کریں یا نمونہ اشیاء لوڈ کریں۔'
-                  : 'Add your own shop products or load sample items to get started.'}
+                {t('drawerNoItemsSub')}
               </Text>
               <Pressable
                 onPress={() => {
@@ -512,7 +495,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                 ]}>
                 <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.addFirstBtnText}>
-                  {isUrdu ? 'نیا آئٹم شامل کریں' : 'Add Product'}
+                  {t('drawerAddProductBtn')}
                 </Text>
               </Pressable>
               <Pressable
@@ -523,7 +506,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                   pressed && { opacity: 0.8 },
                 ]}>
                 <Text style={[styles.resetBtnText, { color: theme.text }]}>
-                  {isUrdu ? 'نمونہ اشیاء لوڈ کریں' : 'Load Sample Items'}
+                  {t('drawerLoadSamples')}
                 </Text>
               </Pressable>
             </View>
@@ -540,7 +523,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                 <View style={styles.emptyBox}>
                   <Ionicons name="search-outline" size={32} color={theme.textMuted} />
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    {isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No Matching Items'}
+                    {t('drawerNoMatch')}
                   </Text>
                   <Pressable
                     onPress={() => {
@@ -552,7 +535,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                       { borderColor: softBorder, backgroundColor: theme.card },
                     ]}>
                     <Text style={[styles.resetBtnText, { color: theme.text }]}>
-                      {isUrdu ? 'سب دکھائیں' : 'Show All Items'}
+                      {t('drawerShowAll')}
                     </Text>
                   </Pressable>
                 </View>
@@ -606,7 +589,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                       {isOut && (
                         <View style={styles.gridOutBadge}>
                           <Text style={styles.gridOutBadgeText}>
-                            {isUrdu ? 'ختم' : '0'}
+                            {t('drawerOutBadge')}
                           </Text>
                         </View>
                       )}
@@ -636,7 +619,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                           onPress={() => onUpdateQuantity(prod.id, -1)}
                           hitSlop={6}
                           accessibilityRole="button"
-                          accessibilityLabel={`Decrease ${prod.name}`}
+                          accessibilityLabel={`${t('drawerDecreasePre')}${prod.name}`}
                           style={({ pressed }) => [
                             styles.gridStepBtn,
                             {
@@ -668,7 +651,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                           onPress={() => onAddProduct(prod)}
                           hitSlop={6}
                           accessibilityRole="button"
-                          accessibilityLabel={`Increase ${prod.name}`}
+                          accessibilityLabel={`${t('drawerIncreasePre')}${prod.name}`}
                           style={({ pressed }) => [
                             styles.gridStepBtn,
                             { backgroundColor: theme.primary },
@@ -681,7 +664,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                       <Pressable
                         onPress={() => onAddProduct(prod)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Add ${prod.name}`}
+                        accessibilityLabel={`${t('drawerAddPre')}${prod.name}`}
                         style={({ pressed }) => [
                           styles.gridAddBtn,
                           {
@@ -696,7 +679,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                         ]}>
                         <Ionicons name="add" size={14} color={theme.primary} />
                         <Text style={[styles.gridAddText, { color: theme.primary }]}>
-                          {isUrdu ? 'شامل' : 'Add'}
+                          {t('addToBillShort')}
                         </Text>
                       </Pressable>
                     )}
@@ -715,10 +698,8 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
             <View style={styles.footerSummary}>
               <Text style={[styles.footerLabel, { color: theme.textMuted }]}>
                 {totalUnitsInBill > 0
-                  ? `${totalUnitsInBill} ${isUrdu ? 'اشیاء بل میں' : totalUnitsInBill === 1 ? 'item in bill' : 'items in bill'}`
-                  : isUrdu
-                    ? 'کوئی آئٹم منتخب نہیں'
-                    : 'Tap items to add'}
+                  ? `${totalUnitsInBill} ${t(totalUnitsInBill === 1 ? 'drawerFooterInBillOne' : 'drawerFooterInBillMany')}`
+                  : t('drawerFooterTap')}
               </Text>
               <Text style={[styles.footerTotal, { color: theme.text }]}>
                 {settings.currencySymbol} {billTotal.toLocaleString()}
@@ -728,7 +709,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel={isUrdu ? 'مکمل اور بند کریں' : 'Done and close'}
+              accessibilityLabel={t('drawerDoneA11y')}
               style={({ pressed }) => [
                 styles.doneBtn,
                 { backgroundColor: theme.primary },
@@ -736,7 +717,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
               ]}>
               <Ionicons name="checkmark" size={18} color="#FFFFFF" />
               <Text style={styles.doneBtnText}>
-                {isUrdu ? 'بند کریں' : 'Done'}
+                {t('drawerDone')}
               </Text>
             </Pressable>
           </View>
@@ -771,13 +752,11 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
             </View>
 
             <Text style={[styles.confirmTitle, { color: theme.text }]}>
-              {isUrdu ? 'نمونہ اشیاء ہٹائیں؟' : 'Remove Preloaded Items?'}
+              {t('drawerConfirmTitle')}
             </Text>
 
             <Text style={[styles.confirmDesc, { color: theme.textMuted }]}>
-              {isUrdu
-                ? `کیا آپ واقعی تمام ${preloadedCount} نمونہ اشیاء کو سائیڈبار سے ہٹانا چاہتے ہیں؟ آپ کی اپنی شامل کردہ ذاتی اشیاء محفوظ رہیں گی۔`
-                : `Remove all ${preloadedCount} preloaded starter items from your sidebar? Your own custom added products will remain untouched.`}
+              {`${t('drawerConfirmDescPre')}${preloadedCount}${t('drawerConfirmDescPost')}`}
             </Text>
 
             <View style={styles.confirmActionsCol}>
@@ -795,9 +774,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                   <>
                     <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
                     <Text style={styles.confirmDangerBtnText}>
-                      {isUrdu
-                        ? `صرف نمونہ اشیاء ہٹائیں (${preloadedCount})`
-                        : `Remove Preloaded Items (${preloadedCount})`}
+                      {`${t('drawerConfirmRemovePre')}${preloadedCount}${t('drawerConfirmCountPost')}`}
                     </Text>
                   </>
                 )}
@@ -813,9 +790,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                     pressed && { opacity: 0.8 },
                   ]}>
                   <Text style={styles.confirmSecondaryDangerText}>
-                    {isUrdu
-                      ? `تمام اشیاء صاف کریں (${products.length})`
-                      : `Clear All Products (${products.length})`}
+                    {`${t('drawerConfirmClearPre')}${products.length}${t('drawerConfirmCountPost')}`}
                   </Text>
                 </Pressable>
               )}
@@ -830,7 +805,7 @@ export const ItemsSidebarDrawer: React.FC<ItemsSidebarDrawerProps> = ({
                   pressed && { opacity: 0.8 },
                 ]}>
                 <Text style={[styles.confirmCancelText, { color: theme.text }]}>
-                  {isUrdu ? 'منسوخ' : 'Cancel'}
+                  {t('drawerCancel')}
                 </Text>
               </Pressable>
             </View>

@@ -50,8 +50,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
   onCommitItemWithWord,
   onSwitchToPricePad,
 }) => {
-  const { settings, language } = useShop();
-  const isUrdu = language === 'ur';
+  const { settings, t } = useShop();
   const dark = settings.darkMode;
 
   const trayBg = dark ? '#0F172A' : '#F4F7FB';
@@ -126,7 +125,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
               />
               <Text style={styles.typedActionChipText} numberOfLines={1}>
                 {hasPrice
-                  ? `${isUrdu ? 'شامل' : 'Add'} "${formattedTyped}" · ${currencySymbol}${formatCompactPrice(entryNum)}`
+                  ? `${t('addToBillShort')} "${formattedTyped}" · ${currencySymbol}${formatCompactPrice(entryNum)}`
                   : `"${formattedTyped}"`}
               </Text>
             </Pressable>
@@ -157,7 +156,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
                 <Pressable
                   onPress={() => onCommitItemWithWord(word)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${word} to bill`}
+                  accessibilityLabel={`${t('kbdAddToBillPre')}${word}${t('kbdAddToBillPost')}`}
                   style={({ pressed }) => [
                     styles.suggestionQuickAddBtn,
                     { backgroundColor: '#10B981' },
@@ -185,7 +184,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
             onPress={() => onPressChar(digit)}
             hitSlop={2}
             accessibilityRole="button"
-            accessibilityLabel={`Digit ${digit}`}
+            accessibilityLabel={`${t('kbdDigitPre')}${digit}`}
             style={({ pressed }) => [
               styles.digitKey,
               {
@@ -222,7 +221,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
             onLongPress={onClearWord}
             delayLongPress={300}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'حذف کریں' : 'Backspace'}
+            accessibilityLabel={t('kbdBackspace')}
             style={({ pressed }) => [
               styles.backspaceKey,
               { backgroundColor: softFnBg },
@@ -237,7 +236,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
           <Pressable
             onPress={onSwitchToPricePad}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'بڑا قیمت پیڈ' : 'Open full price keypad'}
+            accessibilityLabel={t('kbdPricePadA11y')}
             style={({ pressed }) => [
               styles.priceSwitchKey,
               { backgroundColor: softFnBg },
@@ -251,7 +250,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
           <Pressable
             onPress={() => onPressChar(' ')}
             accessibilityRole="button"
-            accessibilityLabel="Space"
+            accessibilityLabel={t('kbdSpaceA11y')}
             style={({ pressed }) => [
               styles.spaceKey,
               {
@@ -265,7 +264,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
                 styles.spaceLabel,
                 { color: dark ? '#94A3B8' : '#64748B' },
               ]}>
-              {isUrdu ? 'اسپیس' : 'space'}
+              {t('kbdSpace')}
             </Text>
           </Pressable>
 
@@ -277,13 +276,7 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
             }
             accessibilityRole="button"
             accessibilityLabel={
-              hasPrice
-                ? isUrdu
-                  ? 'بل میں شامل کریں'
-                  : 'Add item to bill'
-                : isUrdu
-                  ? 'اگلا: قیمت درج کریں'
-                  : 'Next: Enter Price'
+              hasPrice ? t('kbdAddItemToBillA11y') : t('kbdNextPriceA11y')
             }
             style={({ pressed }) => [
               styles.primaryActionKey,
@@ -299,10 +292,8 @@ export const CounterAlphaKeyboard: React.FC<CounterAlphaKeyboardProps> = ({
             />
             <Text style={styles.primaryActionText} numberOfLines={1}>
               {hasPrice
-                ? `${isUrdu ? 'شامل' : 'Add'} ${currencySymbol}${formatCompactPrice(entryNum)}`
-                : isUrdu
-                  ? 'قیمت لکھیں ➔'
-                  : 'Next: Price ➔'}
+                ? `${t('addToBillShort')} ${currencySymbol}${formatCompactPrice(entryNum)}`
+                : t('kbdNextPrice')}
             </Text>
           </Pressable>
         </View>

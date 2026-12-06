@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SupplierKhata } from '@/types';
 import { Colors, Shadows } from '@/constants/theme';
 import type { Language } from '@/constants/translations';
+import { useShop } from '@/context/ShopContext';
 
 interface SupplierCardProps {
   supplier: SupplierKhata;
@@ -35,6 +36,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
   onMakePayment,
   onDelete,
 }) => {
+  const { t } = useShop();
   const theme = isDarkMode ? Colors.dark : Colors.light;
 
   const handleWhatsApp = () => {
@@ -89,7 +91,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
         onPress={onToggleExpand}
         style={styles.cardHeaderArea}
         accessibilityRole="button"
-        accessibilityLabel={`${supplier.name}, payable ${supplier.totalPayable}`}>
+        accessibilityLabel={`${supplier.name}${t('supplierCardA11yPayableMid')}${supplier.totalPayable}`}>
         {/* Soft squircle Avatar */}
         <View
           style={[
@@ -129,7 +131,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
           </View>
 
           <Text style={[styles.metaLine, { color: theme.textMuted }]} numberOfLines={1}>
-            {supplier.phone || (isUrdu ? 'ہول سیل سپلائر' : 'Wholesale Supplier')}
+            {supplier.phone || t('supplierCardWholesaleFallback')}
           </Text>
         </View>
 
@@ -178,17 +180,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
                       : theme.textSecondary,
                 },
               ]}>
-              {isPayable
-                ? isUrdu
-                  ? 'دینے ہیں'
-                  : 'Payable'
-                : isAdvance
-                  ? isUrdu
-                    ? 'ایڈوانس'
-                    : 'Advance'
-                  : isUrdu
-                    ? 'برابر ✓'
-                    : 'Cleared ✓'}
+              {isPayable ? t('supplierCardPayable') : isAdvance ? t('supplierCardAdvance') : t('supplierCardCleared')}
             </Text>
           </View>
         </View>
@@ -206,7 +198,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
           ]}>
           <Ionicons name="cash" size={16} color="#FFFFFF" />
           <Text style={styles.primaryPillText}>
-            {isUrdu ? 'ادائیگی کریں' : 'Make Payment'}
+            {t('supplierCardMakePayment')}
           </Text>
         </Pressable>
 
@@ -274,7 +266,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
               ]}>
               <Ionicons name="add-circle" size={14} color="#D97706" />
               <Text style={[styles.secondaryPillText, { color: '#D97706' }]}>
-                {isUrdu ? '+ مال آیا (نیا بل)' : '+ New Delivery / Bill'}
+                {t('supplierCardNewDelivery')}
               </Text>
             </Pressable>
 
@@ -290,7 +282,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
               ]}>
               <Ionicons name="trash-outline" size={13} color={theme.danger} />
               <Text style={[styles.secondaryPillText, { color: theme.danger }]}>
-                {isUrdu ? 'حذف کریں' : 'Delete'}
+                {t('supplierCardDelete')}
               </Text>
             </Pressable>
           </View>
@@ -298,7 +290,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
           {/* Ledger History */}
           <View style={styles.historyList}>
             <Text style={[styles.historyHeader, { color: theme.textMuted }]}>
-              {isUrdu ? 'کھاتہ کی تفصیلات (ہسٹری)' : 'Ledger History'} ({supplier.transactions?.length || 0})
+              {t('supplierCardLedgerHistory')} ({supplier.transactions?.length || 0})
             </Text>
 
             {supplier.transactions && supplier.transactions.length > 0 ? (
@@ -337,13 +329,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
                             { color: isPurchase ? '#D97706' : '#16A34A' },
                           ]}
                           numberOfLines={1}>
-                          {isPurchase
-                            ? isUrdu
-                              ? 'مال آیا (ادھار خریداری)'
-                              : 'Stock Delivery'
-                            : isUrdu
-                              ? 'ادائیگی کی (کیش پیڈ)'
-                              : 'Payment Made'}
+                          {isPurchase ? t('supplierCardStockDelivery') : t('supplierCardPaymentMade')}
                           {tx.billNumber ? ` · #${tx.billNumber}` : ''}
                         </Text>
                         <Text style={[styles.txMeta, { color: theme.textMuted }]} numberOfLines={1}>
@@ -367,9 +353,7 @@ export const SupplierCard: React.FC<SupplierCardProps> = ({
               })
             ) : (
               <Text style={[styles.noTxText, { color: theme.textMuted }]}>
-                {isUrdu
-                  ? 'ابھی کوئی سابقہ بل یا ادائیگی ریکارڈ نہیں ہے۔'
-                  : 'No delivery or payment history recorded yet.'}
+                {t('supplierCardNoHistory')}
               </Text>
             )}
           </View>

@@ -1,4 +1,5 @@
 import type { AlertConfig } from '@/context/ShopContext';
+import { Translations } from '@/constants/translations';
 
 interface TriggerCloudBackupParams {
   user: unknown;
@@ -22,6 +23,7 @@ export async function triggerCloudBackupFlow({
   syncNow,
   showAlert,
 }: TriggerCloudBackupParams): Promise<void> {
+  const dict = isUrdu ? Translations.ur : Translations.en;
   if (!user) {
     setIsAuthModalOpen(true);
     return;
@@ -29,10 +31,8 @@ export async function triggerCloudBackupFlow({
   if (!isOnline) {
     showAlert({
       type: 'info',
-      title: isUrdu ? 'آف لائن موڈ' : 'Offline Mode',
-      message: isUrdu
-        ? 'انٹرنیٹ نہیں ہے۔ آپ کا ریکارڈ فون میں محفوظ ہے اور انٹرنیٹ آتے ہی بیک اپ ہو جائے گا۔'
-        : 'You are offline. Your records stay safely on this phone and will back up when internet returns.',
+      title: dict.backupOfflineTitle,
+      message: dict.backupOfflineMsg,
     });
     return;
   }
@@ -42,4 +42,3 @@ export async function triggerCloudBackupFlow({
     setIsAuthModalOpen(true);
   }
 }
-

@@ -40,7 +40,7 @@ const ITEM_ROW_H = 38;
 const ZIGZAG_POINTS = Array.from({ length: 21 }, (_, i) => `${i * 10},${i % 2 ? 9 : 0}`).join(' ');
 
 export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, onClose, onUndo }) => {
-  const { settings, language, user } = useShop();
+  const { settings, language, user, t } = useShop();
   const sym = settings.currencySymbol;
   const isUrdu = language === 'ur';
 
@@ -352,7 +352,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 12 }}>
             <Ionicons name="sparkles" size={16} color="#064E3B" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#064E3B' }}>
-              {isUrdu ? 'بوہنی اسٹیٹس شیئر کریں' : 'Share Bohani Status'}
+              {t('savedShareBohani')}
             </Text>
           </Pressable>
         )}
@@ -361,14 +361,14 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
             onPress={() => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en')}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 12 }}>
             <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
-            <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>WhatsApp</Text>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{t('whatsapp')}</Text>
           </Pressable>
           <Pressable
             onPress={handlePrint}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)', backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 12 }}>
             <Ionicons name="print-outline" size={17} color="#FFFFFF" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>
-              {isPrinting ? (isUrdu ? 'پرنٹ ہو رہا ہے…' : 'Printing…') : isUrdu ? 'پرنٹ' : 'Print'}
+              {isPrinting ? t('savedPrinting') : t('rcptPrintBtn')}
             </Text>
           </Pressable>
         </View>
@@ -376,7 +376,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
           onPress={onClose}
           style={{ backgroundColor: '#059669', borderRadius: 14, paddingVertical: 14, alignItems: 'center' }}>
           <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#FFFFFF' }}>
-            {isUrdu ? 'نیا بل ←' : 'Naya Bill →'}
+            {t('savedNewBill')}
           </Text>
         </Pressable>
         {hasUdhaar && undoLeft > 0 && (
@@ -386,8 +386,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: '#D97706', backgroundColor: 'rgba(255,247,224,0.95)', borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8 }}>
               <Ionicons name="arrow-undo-outline" size={14} color="#92400E" />
               <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#92400E' }}>
-                {isUrdu ? `واپس کریں · ${undoLeft} سیکنڈ` : `Undo · ${undoLeft}s`}
-                {isUrdu ? ' — غلط گاہک؟' : ' — wrong customer?'}
+                {t('savedUndoPre')}{undoLeft}{t('savedUndoSecSuffix')}{t('savedUndoWrong')}
               </Text>
             </Pressable>
             <View style={{ width: 150, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>

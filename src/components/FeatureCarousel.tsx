@@ -24,6 +24,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing } from '@/constants/theme';
+import { useShop } from '@/context/ShopContext';
+import type { TranslationKey } from '@/constants/translations';
 
 const AUTO_ADVANCE_DELAY_MS = 2000;
 const CARD_GAP = 12;
@@ -45,14 +47,10 @@ interface FeatureSlide {
   accent: string;
   lightAccent: string;
   icon: keyof typeof Ionicons.glyphMap;
-  tagEn: string;
-  tagUr: string;
-  titleEn: string;
-  titleUr: string;
-  subtitleEn: string;
-  subtitleUr: string;
-  ctaEn: string;
-  ctaUr: string;
+  tagKey: TranslationKey;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
+  ctaKey: TranslationKey;
   action: FeatureSlideAction;
 }
 
@@ -64,14 +62,10 @@ const SLIDES: FeatureSlide[] = [
     accent: '#10B981',
     lightAccent: '#059669',
     icon: 'calculator-outline',
-    tagEn: 'Quick Bill',
-    tagUr: 'تیز بلنگ',
-    titleEn: '2-Tap Counter Billing',
-    titleUr: '2 کلک میں فوری بل',
-    subtitleEn: 'Fast calculator billing — cash or split udhaar.',
-    subtitleUr: 'کیلکولیٹر کی طرح تیز بل — نقد یا ادھار فوراً۔',
-    ctaEn: 'Try Billing',
-    ctaUr: 'بل بنائیں',
+    tagKey: 'carouselQuickTag',
+    titleKey: 'carouselQuickTitle',
+    subtitleKey: 'carouselQuickSub',
+    ctaKey: 'carouselQuickCta',
     action: { type: 'tab', tab: 'sale' },
   },
   {
@@ -81,14 +75,10 @@ const SLIDES: FeatureSlide[] = [
     accent: '#FB7185',
     lightAccent: '#E11D48',
     icon: 'book-outline',
-    tagEn: 'Digital Khata',
-    tagUr: 'ڈیجیٹل کھاتہ',
-    titleEn: 'Udhaar & WhatsApp Alerts',
-    titleUr: 'ادھار کھاتہ اور واٹس ایپ',
-    subtitleEn: '1-tap Gave/Got entries & WhatsApp alerts.',
-    subtitleUr: '1 کلک میں دیے یا لیے درج کریں اور واٹس ایپ بھیجیں۔',
-    ctaEn: 'Open Khata',
-    ctaUr: 'کھاتہ کھولیں',
+    tagKey: 'carouselKhataTag',
+    titleKey: 'carouselKhataTitle',
+    subtitleKey: 'carouselKhataSub',
+    ctaKey: 'carouselKhataCta',
     action: { type: 'tab', tab: 'khata' },
   },
   {
@@ -98,14 +88,10 @@ const SLIDES: FeatureSlide[] = [
     accent: '#38BDF8',
     lightAccent: '#0284C7',
     icon: 'barcode-outline',
-    tagEn: 'Stock & Scan',
-    tagUr: 'اسٹاک اور اسکین',
-    titleEn: 'Fast Barcode & Stock Alerts',
-    titleUr: 'بارکوڈ اسکین اور اسٹاک',
-    subtitleEn: 'Scan barcodes & catch low-stock items early.',
-    subtitleUr: 'بارکوڈ اسکین کریں اور کم اسٹاک کی اطلاع پائیں۔',
-    ctaEn: 'View Items',
-    ctaUr: 'سامان دیکھیں',
+    tagKey: 'carouselStockTag',
+    titleKey: 'carouselStockTitle',
+    subtitleKey: 'carouselStockSub',
+    ctaKey: 'carouselStockCta',
     action: { type: 'tab', tab: 'products' },
   },
   {
@@ -115,14 +101,10 @@ const SLIDES: FeatureSlide[] = [
     accent: '#34D399',
     lightAccent: '#047857',
     icon: 'shield-checkmark-outline',
-    tagEn: 'Offline Safe',
-    tagUr: 'آف لائن محفوظ',
-    titleEn: 'Works Offline, Backs Up Safe',
-    titleUr: 'بغیر انٹرنیٹ چلے، بیک اپ محفوظ',
-    subtitleEn: 'Works offline; sync anytime to Google Drive.',
-    subtitleUr: 'بغیر انٹرنیٹ چلے، گوگل ڈرائیو پر بیک اپ محفوظ۔',
-    ctaEn: 'Check Backup',
-    ctaUr: 'بیک اپ دیکھیں',
+    tagKey: 'carouselOfflineTag',
+    titleKey: 'carouselOfflineTitle',
+    subtitleKey: 'carouselOfflineSub',
+    ctaKey: 'carouselOfflineCta',
     action: { type: 'backup' },
   },
 ];
@@ -141,6 +123,7 @@ interface CarouselCardProps {
 
 const CarouselCard: React.FC<CarouselCardProps> = React.memo(
   ({ slide, index, cardWidth, scrollX, anchors, reducedMotion, isDark, isUrdu, onPress }) => {
+    const { t } = useShop();
     const anchor = anchors[index];
 
     const animatedCardStyle = useAnimatedStyle(() => {
@@ -195,7 +178,7 @@ const CarouselCard: React.FC<CarouselCardProps> = React.memo(
         <Pressable
           onPress={() => onPress(slide.action)}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? slide.titleUr : slide.titleEn}
+          accessibilityLabel={t(slide.titleKey)}
           style={({ pressed }) => [
             styles.cardPressable,
             { backgroundColor: cardBg, borderColor: cardBorder },
@@ -238,7 +221,7 @@ const CarouselCard: React.FC<CarouselCardProps> = React.memo(
                   style={[styles.tagText, { color: tagInk }]}
                   maxFontSizeMultiplier={1.15}
                   numberOfLines={1}>
-                  {isUrdu ? slide.tagUr : slide.tagEn}
+                  {t(slide.tagKey)}
                 </Text>
               </View>
             </View>
@@ -250,14 +233,14 @@ const CarouselCard: React.FC<CarouselCardProps> = React.memo(
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 maxFontSizeMultiplier={1.15}>
-                {isUrdu ? slide.titleUr : slide.titleEn}
+                {t(slide.titleKey)}
               </Text>
               <Text
                 style={[styles.cardSub, { color: subColor }]}
                 numberOfLines={2}
                 ellipsizeMode="tail"
                 maxFontSizeMultiplier={1.15}>
-                {isUrdu ? slide.subtitleUr : slide.subtitleEn}
+                {t(slide.subtitleKey)}
               </Text>
             </View>
 
@@ -267,7 +250,7 @@ const CarouselCard: React.FC<CarouselCardProps> = React.memo(
                   style={[styles.ctaText, { color: ctaInk }]}
                   maxFontSizeMultiplier={1.15}
                   numberOfLines={1}>
-                  {isUrdu ? slide.ctaUr : slide.ctaEn}
+                  {t(slide.ctaKey)}
                 </Text>
                 <Ionicons
                   name={isUrdu ? 'arrow-back' : 'arrow-forward'}
@@ -313,6 +296,7 @@ const IndicatorDot: React.FC<IndicatorDotProps> = React.memo(
     isUrdu,
     onPress,
   }) => {
+    const { t } = useShop();
     const progress = useSharedValue(0);
 
     useEffect(() => {
@@ -385,7 +369,7 @@ const IndicatorDot: React.FC<IndicatorDotProps> = React.memo(
         onPress={() => onPress(index)}
         hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
         accessibilityRole="button"
-        accessibilityLabel={`${isUrdu ? 'سلائیڈ' : 'Slide'} ${index + 1}`}>
+        accessibilityLabel={`${t('carouselSlideWord')} ${index + 1}`}>
         <Animated.View style={[styles.morphDot, animatedDotStyle]}>
           <Animated.View style={[styles.morphDotFill, animatedFillStyle]} />
         </Animated.View>
@@ -407,6 +391,7 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({
   isUrdu,
   onSelectAction,
 }) => {
+  const { t } = useShop();
   const theme = isDark ? Colors.dark : Colors.light;
   const reducedMotion = Boolean(useReducedMotion());
   const { width: windowWidth } = useWindowDimensions();
@@ -538,7 +523,7 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({
             ]}
           />
           <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-            {isUrdu ? 'ایپ کی خصوصیات' : 'DISCOVER FEATURES'}
+            {t('carouselDiscover')}
           </Text>
         </View>
 

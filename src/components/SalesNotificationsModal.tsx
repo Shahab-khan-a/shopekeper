@@ -42,14 +42,14 @@ const formatSaleTime = (sale: Sale) => {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
-const paymentLabel = (sale: Sale, isUrdu: boolean) => {
+const paymentLabel = (sale: Sale, t: (key: Parameters<ReturnType<typeof useShop>['t']>[0]) => string) => {
   const { isSplit } = getPaymentBreakdown(sale);
   if (isSplit) {
-    return isUrdu ? 'نقد + ادھار' : 'Split';
+    return t('notifSplit');
   }
-  if (sale.paymentMethod === 'cash') return isUrdu ? 'نقد' : 'Cash';
-  if (sale.paymentMethod === 'online') return isUrdu ? 'آن لائن' : 'Online';
-  return isUrdu ? 'ادھار' : 'Udhaar';
+  if (sale.paymentMethod === 'cash') return t('dashPayCash');
+  if (sale.paymentMethod === 'online') return t('dashPayOnline');
+  return t('saleUdhaarWord');
 };
 
 export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = ({
@@ -65,6 +65,7 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
     lowStockProducts,
     outOfStockProducts,
     setActiveTab,
+    t,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -116,13 +117,13 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
             ]}>
             <View style={[styles.sheetHeader, { borderBottomColor: softBorder }]}>
               <Text style={[styles.sheetTitle, { color: theme.text }]} numberOfLines={1}>
-                {isUrdu ? 'سیل' : 'Sales'}
+                {t('notifSalesTitle')}
               </Text>
               <Pressable
                 onPress={onClose}
                 style={styles.closeBtn}
                 hitSlop={8}
-                accessibilityLabel="Close notifications">
+                accessibilityLabel={t('notifCloseA11y')}>
                 <Ionicons name="close" size={16} color={theme.textMuted} />
               </Pressable>
             </View>
@@ -136,7 +137,7 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
                 <View style={styles.emptyWrap}>
                   <Ionicons name="receipt-outline" size={22} color={theme.textMuted} />
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    {isUrdu ? 'کوئی سیل نہیں' : 'No sales yet'}
+                    {t('notifNoSales')}
                   </Text>
                 </View>
               ) : (
@@ -159,7 +160,7 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
                       ]}>
                       <View style={styles.saleTop}>
                         <Text style={[styles.saleBill, { color: theme.text }]} numberOfLines={1}>
-                          {sale.billNumber || sale.invoiceNumber || 'Bill'}
+                          {sale.billNumber || sale.invoiceNumber || t('saleBillWord')}
                         </Text>
                         <Text
                           style={[
@@ -171,8 +172,8 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
                         </Text>
                       </View>
                       <Text style={[styles.saleMeta, { color: theme.textMuted }]} numberOfLines={1}>
-                        {formatSaleTime(sale)} · {paymentLabel(sale, isUrdu)}
-                        {isRefunded ? (isUrdu ? ' · واپس' : ' · Ref') : ''}
+                        {formatSaleTime(sale)} · {paymentLabel(sale, t)}
+                        {isRefunded ? t('notifRefundedSuffix') : ''}
                       </Text>
                     </Pressable>
                   );
@@ -195,9 +196,7 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
                   ]}>
                   <Ionicons name="warning" size={13} color={theme.warning} />
                   <Text style={[styles.stockAlertText, { color: theme.text }]} numberOfLines={2}>
-                    {isUrdu
-                      ? `${stockAlertCount} کم اسٹاک`
-                      : `${stockAlertCount} low stock`}
+                    {`${stockAlertCount}${t('notifLowStockSuffix')}`}
                   </Text>
                 </Pressable>
               )}
@@ -212,7 +211,7 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
                   pressed && { opacity: 0.9 },
                 ]}>
                 <Text style={styles.viewAllBtnText}>
-                  {isUrdu ? 'تمام بل' : 'View all bills'}
+                  {t('notifViewAllBills')}
                 </Text>
                 <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
               </Pressable>

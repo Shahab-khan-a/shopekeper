@@ -22,6 +22,7 @@ export const ShopHeader: React.FC = () => {
     pendingSyncCount,
     syncNow,
     showAlert,
+    t,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -33,9 +34,7 @@ export const ShopHeader: React.FC = () => {
       : settings.shopName ||
       (user?.displayName
         ? `${user.displayName}'s Store`
-        : isUrdu
-          ? 'میری دکان'
-          : 'My Shop');
+        : t('headerMyShop'));
 
   const storeInitials =
     (storeDisplayName || 'MS')
@@ -52,19 +51,11 @@ export const ShopHeader: React.FC = () => {
 
   const statusLabel = user
     ? !isOnline
-      ? isUrdu
-        ? 'آف لائن محفوظ'
-        : 'Saved offline'
+      ? t('headerSavedOffline')
       : pendingSyncCount > 0
-        ? isUrdu
-          ? `${pendingSyncCount} بیک اپ باقی`
-          : `${pendingSyncCount} pending backup`
-        : isUrdu
-          ? 'کلاؤڈ بیک اپ آن'
-          : 'Backup on'
-    : isUrdu
-      ? 'فون میں محفوظ'
-      : 'Saved on phone';
+        ? `${pendingSyncCount} ${t('headerPendingBackup')}`
+        : t('headerBackupOn')
+    : t('headerSavedOnPhone');
 
   const statusDotColor = user ? (isOnline ? '#10B981' : '#F59E0B') : '#0284C7';
 
@@ -86,7 +77,7 @@ export const ShopHeader: React.FC = () => {
         <Pressable
           onPress={() => setIsEditShopOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'دکان کا نام تبدیل کریں' : 'Edit shop profile'}
+          accessibilityLabel={t('headerEditShopProfile')}
           style={({ pressed }) => [
             styles.avatarWrap,
             pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
@@ -115,7 +106,7 @@ export const ShopHeader: React.FC = () => {
             onPress={() => setIsEditShopOpen(true)}
             hitSlop={{ top: 6, bottom: 2, left: 4, right: 8 }}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'دکان کا نام تبدیل کریں' : 'Edit shop profile'}>
+            accessibilityLabel={t('headerEditShopProfile')}>
             <Text style={[styles.shopTitle, { color: theme.text }]} numberOfLines={1}>
               {storeDisplayName}
             </Text>
@@ -125,7 +116,7 @@ export const ShopHeader: React.FC = () => {
             onPress={handleBackupPress}
             hitSlop={{ top: 2, bottom: 8, left: 4, right: 12 }}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'گوگل بیک اپ دیکھیں' : 'Manage backup'}
+            accessibilityLabel={t('headerManageBackup')}
             style={({ pressed }) => [styles.statusRow, pressed && { opacity: 0.72 }]}>
             <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
             <Text style={[styles.statusText, { color: theme.textMuted }]} numberOfLines={1}>
@@ -145,7 +136,7 @@ export const ShopHeader: React.FC = () => {
         <Pressable
           onPress={() => setActiveTab('settings')}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'سیٹنگز' : 'Settings'}
+          accessibilityLabel={t('headerSettings')}
           style={({ pressed }) => [
             styles.roundCircleBtn,
             {

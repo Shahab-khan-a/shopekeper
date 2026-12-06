@@ -84,11 +84,11 @@ function computeDayAnalytics(sales: Sale[], now: Date, language: Language): Anal
   });
 
   const slots = [
-    { id: 'morning', label: '8-11 AM', labelUrdu: 'صبح', minH: 8, maxH: 11 },
-    { id: 'noon', label: '11-2 PM', labelUrdu: 'دوپہر', minH: 11, maxH: 14 },
-    { id: 'afternoon', label: '2-5 PM', labelUrdu: 'سہ پہر', minH: 14, maxH: 17 },
-    { id: 'evening', label: '5-8 PM', labelUrdu: 'شام', minH: 17, maxH: 20 },
-    { id: 'night', label: '8-11 PM', labelUrdu: 'رات', minH: 20, maxH: 24 },
+    { id: 'morning', label: '8-11 AM', labelUrdu: 'صبح', labelRoman: 'Subah', minH: 8, maxH: 11 },
+    { id: 'noon', label: '11-2 PM', labelUrdu: 'دوپہر', labelRoman: 'Dopahar', minH: 11, maxH: 14 },
+    { id: 'afternoon', label: '2-5 PM', labelUrdu: 'سہ پہر', labelRoman: 'Se Pehar', minH: 14, maxH: 17 },
+    { id: 'evening', label: '5-8 PM', labelUrdu: 'شام', labelRoman: 'Shaam', minH: 17, maxH: 20 },
+    { id: 'night', label: '8-11 PM', labelUrdu: 'رات', labelRoman: 'Raat', minH: 20, maxH: 24 },
   ];
 
   const currentHour = now.getHours();
@@ -104,7 +104,7 @@ function computeDayAnalytics(sales: Sale[], now: Date, language: Language): Anal
 
     return {
       id: slot.id,
-      label: language === 'ur' ? slot.labelUrdu : slot.label,
+      label: language === 'ur' ? slot.labelUrdu : language === 'roman' ? slot.labelRoman : slot.label,
       subLabel: `${slot.minH}:00`,
       revenue,
       profit,
@@ -147,6 +147,7 @@ function computeDayAnalytics(sales: Sale[], now: Date, language: Language): Anal
 function computeWeekAnalytics(sales: Sale[], now: Date, language: Language): AnalyticsSummary {
   const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const dayNamesUr = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
+  const dayNamesRoman = ['Itwaar', 'Peer', 'Mangal', 'Budh', 'Jumerat', 'Jummah', 'Hafta'];
 
   const bars: ChartBarItem[] = [];
   const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
@@ -168,7 +169,7 @@ function computeWeekAnalytics(sales: Sale[], now: Date, language: Language): Ana
 
     bars.push({
       id: `day-${i}`,
-      label: language === 'ur' ? dayNamesUr[dayIdx] : dayNamesEn[dayIdx],
+      label: language === 'ur' ? dayNamesUr[dayIdx] : language === 'roman' ? dayNamesRoman[dayIdx] : dayNamesEn[dayIdx],
       subLabel: `${dayDate.getDate()}/${dayDate.getMonth() + 1}`,
       revenue,
       profit,
@@ -225,6 +226,7 @@ function computeMonthAnalytics(sales: Sale[], now: Date, language: Language): An
 
   const weekLabelsEn = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'];
   const weekLabelsUr = ['ہفتہ 1', 'ہفتہ 2', 'ہفتہ 3', 'ہفتہ 4'];
+  const weekLabelsRoman = ['Hafta 1', 'Hafta 2', 'Hafta 3', 'Hafta 4'];
 
   for (let w = 3; w >= 0; w--) {
     const blockStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (w * 7 + 6));
@@ -241,7 +243,7 @@ function computeMonthAnalytics(sales: Sale[], now: Date, language: Language): An
 
     bars.push({
       id: `week-${w}`,
-      label: language === 'ur' ? weekLabelsUr[labelIdx] : weekLabelsEn[labelIdx],
+      label: language === 'ur' ? weekLabelsUr[labelIdx] : language === 'roman' ? weekLabelsRoman[labelIdx] : weekLabelsEn[labelIdx],
       subLabel: `${blockStart.getDate()}-${blockEnd.getDate()}`,
       revenue,
       profit,

@@ -21,7 +21,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onPress,
   onEdit,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUr = language === 'ur';
 
@@ -41,13 +41,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     : product.name.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim();
 
   const stockLabel = isOutOfStock
-    ? isUr
-      ? 'اسٹاک ختم'
-      : 'Out of stock'
+    ? t('prodcardOutOfStock')
     : isLowStock
-      ? isUr
-        ? `${product.stock} باقی`
-        : `${product.stock} left`
+      ? `${product.stock} ${t('prodcardLeft')}`
       : `${product.stock} ${product.unit}`;
 
   const softBorder = settings.darkMode ? 'rgba(255,255,255,0.09)' : 'rgba(148,163,184,0.28)';
@@ -76,7 +72,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         borderless: false,
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${displayName}, ${settings.currencySymbol}${product.price}, ${product.stock} ${product.unit}. Tap for details.`}
+      accessibilityLabel={`${displayName}, ${settings.currencySymbol}${product.price}, ${product.stock} ${product.unit}. ${t('prodcardTapForDetails')}`}
       style={({ pressed }) => [
         styles.card,
         {

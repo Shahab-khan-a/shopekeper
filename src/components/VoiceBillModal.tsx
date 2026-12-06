@@ -26,7 +26,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
   onClose,
   onConfirmItem,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const isUrdu = language === 'ur';
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
@@ -195,7 +195,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
                 <Ionicons name="mic" size={18} color="#0284C7" />
               </View>
               <Text style={[styles.title, { color: theme.text }]}>
-                {isUrdu ? 'آواز سے بل بنائیں' : 'Voice Bill Entry'}
+                {t('voiceTitle')}
               </Text>
             </View>
 
@@ -203,7 +203,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
               onPress={onClose}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Close voice modal">
+              accessibilityLabel={t('voiceCloseA11y')}>
               <Ionicons
                 name="close-circle-outline"
                 size={24}
@@ -244,13 +244,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
                 styles.statusText,
                 { color: isListening ? '#0284C7' : theme.textSecondary },
               ]}>
-              {isListening
-                ? isUrdu
-                  ? 'سن رہے ہیں... بولیں'
-                  : 'Listening... speak now'
-                : isUrdu
-                  ? 'بولنے کے لیے مائیک دبائیں یا لکھیں'
-                  : 'Tap mic to speak or type below'}
+              {isListening ? t('voiceListening') : t('voiceTapMic')}
             </Text>
           </View>
 
@@ -271,11 +265,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
               style={[styles.textInput, { color: theme.text }]}
               value={spokenText}
               onChangeText={handleManualTextChange}
-              placeholder={
-                isUrdu
-                  ? 'مثلاً: چائے 150 یا چینی 240'
-                  : 'e.g. "Chai 150" or "Sugar 240"'
-              }
+              placeholder={t('voicePlaceholder')}
               placeholderTextColor={theme.textMuted}
               autoFocus={!speechSupported}
             />
@@ -321,7 +311,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
             <View style={styles.parsedCard}>
               <View style={styles.parsedLeft}>
                 <Text style={styles.parsedLabel}>
-                  {isUrdu ? 'آئٹم:' : 'Detected:'}
+                  {t('voiceDetected')}
                 </Text>
                 <Text style={styles.parsedName} numberOfLines={1}>
                   {parsedItem.name}
@@ -375,10 +365,8 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
                 },
               ]}>
               {parsedItem && parsedItem.price > 0
-                ? `${isUrdu ? 'بل میں شامل کریں' : 'Add to Bill'} · ${settings.currencySymbol}${formatCompactPrice(parsedItem.price)}`
-                : isUrdu
-                  ? 'نام اور رقم بولیں'
-                  : 'Speak name & price to add'}
+                ? `${t('voiceAddToBill')} · ${settings.currencySymbol}${formatCompactPrice(parsedItem.price)}`
+                : t('voiceSpeakPrompt')}
             </Text>
           </Pressable>
         </Pressable>

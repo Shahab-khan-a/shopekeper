@@ -10,6 +10,7 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { TourFeedback } from '@/utils/tourSoundHaptics';
+import { useShop } from '@/context/ShopContext';
 
 const MASCOT_GET_STARTED = require('../../assets/images/mascot-ustad-get-started.jpg');
 
@@ -46,6 +47,7 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
   onPress,
   onDismiss,
 }) => {
+  const { t } = useShop();
   // 1. Entrance backdrop fade
   const backdropFadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -59,9 +61,7 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
   const cardScaleAnim = useRef(new Animated.Value(0.94)).current;
 
   // Progressive streaming text (2 words every 60ms)
-  const fullDialogue = isUrdu
-    ? 'نیا بل بنانے اور کاؤنٹر شروع کرنے کے لیے اوپر "نیا بل" بٹن پر ٹیپ کریں۔'
-    : "Tap the 'New Bill' button above to open your sales counter and start billing.";
+  const fullDialogue = t('guideDialogue');
   const dialogueWords = fullDialogue.split(' ');
   const [revealedWordCount, setRevealedWordCount] = useState<number>(2);
   const streamingTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -207,13 +207,13 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
           onPress={onDismiss}
           hitSlop={14}
           accessibilityRole="button"
-          accessibilityLabel={isUrdu ? 'چھوڑیں' : 'Skip guide'}
+          accessibilityLabel={t('guideSkipA11y')}
           style={({ pressed }) => [
             styles.skipPill,
             pressed && styles.skipPillPressed,
           ]}>
           <Text style={styles.skipPillText}>
-            {isUrdu ? 'چھوڑیں ✕' : 'Skip ✕'}
+            {t('guideSkip')}
           </Text>
         </Pressable>
       </View>
@@ -265,7 +265,7 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
           <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={isUrdu ? 'نیا بل بنائیں' : 'Start a new bill'}
+            accessibilityLabel={t('guideStartA11y')}
             style={({ pressed }) => [
               styles.highlightedCard,
               { backgroundColor: primarySaleBg },
@@ -291,7 +291,7 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
               <View style={styles.startBadgePill}>
                 <View style={styles.startBadgeDot} />
                 <Text style={styles.startBadgeText}>
-                  {isUrdu ? 'یہاں ٹیپ کریں' : 'Tap to start'}
+                  {t('guideTapToStart')}
                 </Text>
               </View>
 
@@ -306,10 +306,10 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
 
             <View style={styles.duoTextCol}>
               <Text style={styles.newBillTitle} numberOfLines={1}>
-                {isUrdu ? 'نیا بل' : 'New Bill'}
+                {t('saleNewBillTitle')}
               </Text>
               <Text style={styles.newBillSub} numberOfLines={1}>
-                {isUrdu ? 'تیز نقد یا ادھار' : 'Fast cash & udhaar'}
+                {t('guideNewBillSub')}
               </Text>
             </View>
           </Pressable>
@@ -356,18 +356,14 @@ export const HomeSpotlightGuide: React.FC<HomeSpotlightGuideProps> = ({
         <Pressable
           onPress={isTextStreamingDone ? handleStartPress : completeTextInstantly}
           accessibilityRole="button"
-          accessibilityLabel={
-            isUrdu
-              ? 'نیا بل شروع کرنے کے لیے یہاں ٹیپ کریں'
-              : 'Tap here to start your first bill'
-          }
+          accessibilityLabel={t('guideSpeechA11y')}
           style={({ pressed }) => [
             styles.speechBubbleCard,
             pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
           ]}>
           <View style={styles.speakerTagRow}>
             <Text style={styles.speakerNameText}>
-              {isUrdu ? 'اسمارٹ کاؤنٹر گائیڈ' : "Quick Guide (Sales Counter)"}
+              {t('guideSpeaker')}
             </Text>
           </View>
 

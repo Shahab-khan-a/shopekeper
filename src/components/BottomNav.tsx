@@ -54,11 +54,11 @@ export const BottomNav: React.FC = () => {
     () => [
       { key: 'dashboard', label: t('home'), icon: 'grid-outline', activeIcon: 'grid' },
       { key: 'products', label: t('products'), icon: 'layers-outline', activeIcon: 'layers' },
-      { key: 'sale', label: settings.language === 'ur' ? 'نیا بل' : 'New Bill', icon: 'receipt-outline', activeIcon: 'receipt' },
+      { key: 'sale', label: t('saleNewBillTitle'), icon: 'receipt-outline', activeIcon: 'receipt' },
       { key: 'khata', label: t('khata'), icon: 'book-outline', activeIcon: 'book' },
       { key: 'history', label: t('history'), icon: 'time-outline', activeIcon: 'time' },
     ],
-    [t, settings.language]
+    [t]
   );
 
   const activeIndex = tabs.findIndex((tab) => tab.key === activeTab);

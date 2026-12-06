@@ -33,6 +33,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
     products,
     sales,
     khata,
+    t,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -49,15 +50,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
 
       const result = await signInWithGoogle();
       if (!result.success) {
-        setErrorMessage(result.error || 'Failed to sign in with Google');
+        setErrorMessage(result.error || t('setGoogleSignInFail'));
       } else {
-        setSuccessMessage('Successfully connected to Google Cloud!');
+        setSuccessMessage(t('authConnected'));
         setTimeout(() => {
           setSuccessMessage(null);
         }, 3500);
       }
     } catch (e: any) {
-      setErrorMessage(e?.message || 'An unexpected error occurred during Google sign-in.');
+      setErrorMessage(e?.message || t('authSignInUnexpected'));
     } finally {
       setIsLoading(false);
     }
@@ -69,13 +70,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
       setErrorMessage(null);
       const res = await syncNow();
       if (res && !res.success) {
-        setErrorMessage(res.error || 'Sync failed.');
+        setErrorMessage(res.error || t('authSyncFailed'));
       } else {
-        setSuccessMessage('All store records synced with Firebase Cloud!');
+        setSuccessMessage(t('authSynced'));
         setTimeout(() => setSuccessMessage(null), 3500);
       }
     } catch (e: any) {
-      setErrorMessage(e?.message || 'Sync failed.');
+      setErrorMessage(e?.message || t('authSyncFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -95,16 +96,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
     };
 
     if (Platform.OS === 'web') {
-      if (window.confirm('Are you sure you want to sign out? Your local records will remain safe.')) {
+      if (window.confirm(t('authSignOutConfirmWeb'))) {
         doLogout();
       }
     } else {
       Alert.alert(
-        'Sign Out',
-        'Are you sure you want to sign out? Your local records will remain safe on this device.',
+        t('signOut'),
+        t('authSignOutConfirmDevice'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Out', style: 'destructive', onPress: doLogout },
+          { text: t('cancel'), style: 'cancel' },
+          { text: t('signOut'), style: 'destructive', onPress: doLogout },
         ]
       );
     }
@@ -133,10 +134,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
               </View>
               <View>
                 <Text style={[styles.headerTitle, { color: theme.text }]}>
-                  {user ? 'Google Cloud Backup' : 'Sign in with Google'}
+                  {user ? t('authCloudBackupTitle') : t('authSignInTitle')}
                 </Text>
                 <Text style={[styles.headerSub, { color: theme.textMuted }]}>
-                  {user ? 'Cloud Database Connected' : 'Safeguard your shopkeeper records'}
+                  {user ? t('authCloudConnected') : t('authSignInSub')}
                 </Text>
               </View>
             </View>
@@ -188,14 +189,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
 
                   <View style={styles.userInfo}>
                     <Text style={[styles.userName, { color: theme.text }]} numberOfLines={1}>
-                      {user.displayName || 'Google User'}
+                      {user.displayName || t('setGoogleUser')}
                     </Text>
                     <Text style={[styles.userEmail, { color: theme.textMuted }]} numberOfLines={1}>
                       {user.email}
                     </Text>
                     <View style={styles.activePill}>
                       <View style={styles.greenDot} />
-                      <Text style={styles.activePillText}>Sync Active</Text>
+                      <Text style={styles.activePillText}>{t('authSyncActive')}</Text>
                     </View>
                   </View>
                 </View>
@@ -204,17 +205,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                 <View style={[styles.statsRow, { borderColor: theme.border }]}>
                   <View style={styles.statBox}>
                     <Text style={[styles.statNumber, { color: theme.primary }]}>{products.length}</Text>
-                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Products</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>{t('products')}</Text>
                   </View>
                   <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
                   <View style={styles.statBox}>
                     <Text style={[styles.statNumber, { color: '#059669' }]}>{sales.length}</Text>
-                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Bills & Sales</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>{t('authBillsSales')}</Text>
                   </View>
                   <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
                   <View style={styles.statBox}>
                     <Text style={[styles.statNumber, { color: '#D97706' }]}>{khata.length}</Text>
-                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Khata Ledgers</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>{t('authKhataLedgers')}</Text>
                   </View>
                 </View>
 
@@ -234,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                     <Ionicons name="refresh" size={18} color="#fff" />
                   )}
                   <Text style={styles.syncNowBtnText}>
-                    {isLoading ? 'Syncing...' : 'Sync Store with Cloud Now'}
+                    {isLoading ? t('authSyncing') : t('authSyncNowBtn')}
                   </Text>
                 </Pressable>
 
@@ -248,7 +249,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                   ]}
                 >
                   <Ionicons name="log-out-outline" size={17} color={theme.danger} />
-                  <Text style={[styles.signOutBtnText, { color: theme.danger }]}>Sign Out from Google</Text>
+                  <Text style={[styles.signOutBtnText, { color: theme.danger }]}>{t('authSignOutBtn')}</Text>
                 </Pressable>
               </View>
             ) : (
@@ -261,9 +262,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                       <Ionicons name="shield-checkmark" size={18} color="#0284C7" />
                     </View>
                     <View style={styles.benefitTextWrap}>
-                      <Text style={[styles.benefitTitle, { color: theme.text }]}>Reliable Cloud Backup</Text>
+                      <Text style={[styles.benefitTitle, { color: theme.text }]}>{t('authBenefitBackupTitle')}</Text>
                       <Text style={[styles.benefitDesc, { color: theme.textMuted }]}>
-                        Keep your store records protected if your phone is lost or upgraded.
+                        {t('authBenefitBackupDesc')}
                       </Text>
                     </View>
                   </View>
@@ -273,9 +274,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                       <Ionicons name="sync" size={18} color="#15803D" />
                     </View>
                     <View style={styles.benefitTextWrap}>
-                      <Text style={[styles.benefitTitle, { color: theme.text }]}>Automatic Cloud Sync</Text>
+                      <Text style={[styles.benefitTitle, { color: theme.text }]}>{t('authBenefitSyncTitle')}</Text>
                       <Text style={[styles.benefitDesc, { color: theme.textMuted }]}>
-                        Your sales, products, and Khata payments sync seamlessly when online.
+                        {t('authBenefitSyncDesc')}
                       </Text>
                     </View>
                   </View>
@@ -285,9 +286,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                       <Ionicons name="phone-portrait-outline" size={18} color="#D97706" />
                     </View>
                     <View style={styles.benefitTextWrap}>
-                      <Text style={[styles.benefitTitle, { color: theme.text }]}>Multi-Device Access</Text>
+                      <Text style={[styles.benefitTitle, { color: theme.text }]}>{t('authBenefitMultiTitle')}</Text>
                       <Text style={[styles.benefitDesc, { color: theme.textMuted }]}>
-                        Log in on your counter tablet, phone, or laptop browser with one account.
+                        {t('authBenefitMultiDesc')}
                       </Text>
                     </View>
                   </View>
@@ -309,23 +310,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
                       <View style={styles.googleIconBox}>
                         <Ionicons name="logo-google" size={20} color="#EA4335" />
                       </View>
-                      <Text style={styles.googleLoginBtnText}>Continue with Google</Text>
+                      <Text style={styles.googleLoginBtnText}>{t('continueWithGoogle')}</Text>
                     </View>
                   )}
                 </Pressable>
 
                 <Text style={[styles.privacyNote, { color: theme.textMuted }]}>
-                  🔒 Encrypted and secured via Firebase Authentication.
+                  {t('authPrivacyNote')}
                 </Text>
 
                 <View style={styles.legalRow}>
-                  <Text style={[styles.legalText, { color: theme.textMuted }]}>By continuing, you agree to our </Text>
+                  <Text style={[styles.legalText, { color: theme.textMuted }]}>{t('authAgreePre')}</Text>
                   <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.privacyPolicyUrl)}>
-                    <Text style={[styles.legalLink, { color: theme.primary }]}>Privacy Policy</Text>
+                    <Text style={[styles.legalLink, { color: theme.primary }]}>{t('privacyPolicy')}</Text>
                   </Pressable>
-                  <Text style={[styles.legalText, { color: theme.textMuted }]}> & </Text>
+                  <Text style={[styles.legalText, { color: theme.textMuted }]}>{t('setAgreeAnd')}</Text>
                   <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.termsOfServiceUrl)}>
-                    <Text style={[styles.legalLink, { color: theme.primary }]}>Terms</Text>
+                    <Text style={[styles.legalLink, { color: theme.primary }]}>{t('authTerms')}</Text>
                   </Pressable>
                 </View>
 

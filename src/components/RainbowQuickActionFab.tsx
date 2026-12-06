@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Shadows } from '@/constants/theme';
+import { useShop } from '@/context/ShopContext';
 
 interface RainbowQuickActionFabProps {
   onNewSale: () => void;
@@ -71,6 +72,7 @@ export const RainbowQuickActionFab: React.FC<RainbowQuickActionFabProps> = ({
   isDark,
   language = 'en',
 }) => {
+  const { t } = useShop();
   const [isOpen, setIsOpen] = useState(false);
   const rotateAnim = useRef(new Animated.Value(0)).current;
   const toggleAnim = useRef(new Animated.Value(0)).current;
@@ -333,7 +335,7 @@ export const RainbowQuickActionFab: React.FC<RainbowQuickActionFabProps> = ({
             <Pressable
               onPress={() => setIsOpen((prev) => !prev)}
               accessibilityRole="button"
-              accessibilityLabel={isOpen ? 'Close quick actions' : 'Open quick actions'}
+              accessibilityLabel={isOpen ? t('fabCloseQuickActions') : t('fabOpenQuickActions')}
               style={({ pressed }) => [
                 styles.innerButton,
                 { backgroundColor: isOpen ? '#1F2937' : primaryColor },

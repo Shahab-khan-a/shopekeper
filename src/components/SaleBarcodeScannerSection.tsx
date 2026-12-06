@@ -196,7 +196,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
             { backgroundColor: theme.surfaceSubtle },
             pressed && { opacity: 0.8 },
           ]}
-          accessibilityLabel="Back to catalog"
+          accessibilityLabel={t('scanBackToCatalogA11y')}
           accessibilityRole="button">
           <Ionicons
             name={isUrdu ? 'arrow-forward' : 'arrow-back'}
@@ -204,19 +204,19 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
             color={theme.text}
           />
           <Text style={[styles.backBtnText, { color: theme.text }]}>
-            {isUrdu ? 'اشیاء' : 'Catalog'}
+            {t('scanCatalog')}
           </Text>
         </Pressable>
 
         {/* Title */}
         <View style={styles.titleWrap}>
           <Text style={[styles.headerTitle, { color: theme.text }]}>
-            {isUrdu ? 'بارکوڈ اسکینر' : 'Barcode Scanner'}
+            {t('scanTitle')}
           </Text>
           <View style={styles.liveIndicatorRow}>
             <View style={[styles.liveDot, { backgroundColor: theme.primary }]} />
             <Text style={[styles.liveText, { color: theme.primary }]}>
-              {isUrdu ? 'مستقل اسکین چالو ہے' : 'Continuous Scan Active'}
+              {t('scanContinuous')}
             </Text>
           </View>
         </View>
@@ -281,7 +281,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
             <TextInput
               value={manualCode}
               onChangeText={setManualCode}
-              placeholder={isUrdu ? 'بارکوڈ درج کریں یا گن اسکین...' : 'Type barcode or use scanner gun...'}
+              placeholder={t('scanManualPlaceholder')}
               placeholderTextColor={theme.textMuted}
               style={[styles.manualTextInput, { color: theme.text }]}
               autoFocus={true}
@@ -317,12 +317,10 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               <Ionicons name="camera-outline" size={28} color={theme.primary} />
             </View>
             <Text style={[styles.permissionTitle, { color: theme.text }]}>
-              {isUrdu ? 'کیمرہ کی اجازت درکار ہے' : 'Camera permission needed'}
+              {t('scanCamPermTitle')}
             </Text>
             <Text style={[styles.permissionSub, { color: theme.textSecondary }]}>
-              {isUrdu
-                ? 'پروڈکٹس اسکین کرنے کے لیے کیمرہ کو اجازت دیں'
-                : 'Allow camera access to scan barcodes continuously'}
+              {t('scanCamPermSub')}
             </Text>
             <Pressable
               onPress={requestPermission}
@@ -333,7 +331,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               ]}>
               <Ionicons name="shield-checkmark-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
               <Text style={styles.permissionBtnText}>
-                {isUrdu ? 'اجازت دیں' : 'Allow camera'}
+                {t('scanAllowCamera')}
               </Text>
             </Pressable>
           </View>
@@ -358,7 +356,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
 
               <View style={styles.helperOverlayBadge}>
                 <Text style={styles.helperOverlayText}>
-                  {isUrdu ? 'بارکوڈ فریم کے اندر لائیں' : 'Align barcode within frame'}
+                  {t('scanAlignHint')}
                 </Text>
               </View>
             </View>
@@ -384,7 +382,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
                   {lastFeedback.productName}
                 </Text>
                 <Text style={[styles.feedbackSub, { color: settings.darkMode ? '#A7F3D0' : '#047857' }]}>
-                  {settings.currencySymbol}{lastFeedback.productPrice} · {isUrdu ? `بل میں کل: ${lastFeedback.cartQty}` : `Qty in bill: ${lastFeedback.cartQty}`}
+                  {settings.currencySymbol}{lastFeedback.productPrice} · {t('scanQtyInBillPre')}{lastFeedback.cartQty}
                 </Text>
               </View>
             </View>
@@ -400,7 +398,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               <Ionicons name="alert-circle" size={20} color="#EF4444" />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.feedbackTitle, { color: settings.darkMode ? '#FEE2E2' : '#991B1B' }]}>
-                  {isUrdu ? 'غیر درج شدہ بارکوڈ' : 'Unregistered Barcode'}
+                  {t('scanUnregistered')}
                 </Text>
                 <Text style={[styles.feedbackSub, { color: settings.darkMode ? '#FECDD3' : '#B91C1C' }]} numberOfLines={1}>
                   {lastFeedback.code}
@@ -411,7 +409,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
                   onPress={() => onAddNewProductWithBarcode(lastFeedback.code)}
                   style={[styles.addUnregisteredBtn, { backgroundColor: '#DC2626' }]}>
                   <Text style={styles.addUnregisteredBtnText}>
-                    {isUrdu ? '+ بنائیں' : '+ Create'}
+                    {t('scanCreateBtn')}
                   </Text>
                 </Pressable>
               )}
@@ -424,30 +422,28 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
       <View style={styles.billItemsSection}>
         <View style={styles.billItemsHeader}>
           <Text style={[styles.billItemsTitle, { color: theme.text }]}>
-            {isUrdu ? 'بل میں شامل اشیاء' : 'Items in Current Bill'} ({totalItemsCount})
+            {t('scanItemsInBill')} ({totalItemsCount})
           </Text>
           {cart.length > 0 && (
             <Pressable
               onPress={() => {
                 showAlert({
                   type: 'warning',
-                  title: isUrdu ? 'بل خالی کریں؟' : 'Clear Current Bill?',
-                  message: isUrdu
-                    ? 'کیا آپ تمام اشیاء کو بل سے نکالنا چاہتے ہیں؟'
-                    : 'Remove all scanned items from the bill?',
+                  title: t('scanClearBillTitle'),
+                  message: t('scanClearBillMsg'),
                   buttons: [
                     {
-                      text: isUrdu ? 'ہاں، خالی کریں' : 'Clear',
+                      text: t('scanClearConfirmBtn'),
                       style: 'destructive',
                       onPress: onClearCart,
                     },
-                    { text: isUrdu ? 'منسوخ' : 'Cancel', style: 'cancel' },
+                    { text: t('scanCancelBtn'), style: 'cancel' },
                   ],
                 });
               }}
               hitSlop={6}>
               <Text style={[styles.clearLinkText, { color: theme.danger }]}>
-                {isUrdu ? 'خالی کریں' : 'Clear all'}
+                {t('scanClearAll')}
               </Text>
             </Pressable>
           )}
@@ -459,12 +455,10 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               <Ionicons name="barcode-outline" size={32} color={theme.textMuted} />
             </View>
             <Text style={[styles.emptyPromptTitle, { color: theme.text }]}>
-              {isUrdu ? 'کیمرہ کے سامنے بارکوڈ لائیں' : 'Scan items one by one'}
+              {t('scanEmptyTitle')}
             </Text>
             <Text style={[styles.emptyPromptSub, { color: theme.textMuted }]}>
-              {isUrdu
-                ? 'ہر اسکین شدہ چیز خود بخود بل میں شامل ہوتی جائے گی'
-                : 'Scanned products are added to the active bill continuously'}
+              {t('scanEmptySub')}
             </Text>
           </View>
         ) : (
@@ -550,7 +544,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
         <View style={styles.dockSummaryRow}>
           <View>
             <Text style={[styles.dockTotalLabel, { color: theme.textMuted }]}>
-              {isUrdu ? 'موجودہ بل کا ٹوٹل' : 'Current Bill Total'}
+              {t('scanCurrentBillTotal')}
             </Text>
             <Text style={[styles.dockGrandTotal, { color: theme.text }]} numberOfLines={1}>
               <Text style={{ color: theme.primary }}>{settings.currencySymbol} </Text>
@@ -571,13 +565,11 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               opacity: cart.length === 0 ? 0.7 : pressed ? 0.92 : 1,
             },
           ]}
-          accessibilityLabel="Open current bill for payment"
+          accessibilityLabel={t('scanOpenBillA11y')}
           accessibilityRole="button">
           <Ionicons name="receipt-outline" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
           <Text style={styles.openBillCtaText}>
-            {isUrdu
-              ? `بل کھولیں اور وصولی کریں (${totalItemsCount} اشیاء)`
-              : `Open Current Bill & Pay (${totalItemsCount} items)`}
+            {t('scanOpenBillPre')}{totalItemsCount}{t('scanOpenBillPost')}
           </Text>
           <Ionicons
             name={isUrdu ? 'arrow-back' : 'arrow-forward'}

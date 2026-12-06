@@ -49,9 +49,8 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
   currentBarcode = '',
   productIdToExclude,
 }) => {
-  const { products, settings, language, t } = useShop();
+  const { products, settings, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
-  const isUrdu = language === 'ur';
 
   const [permission, requestPermission] = useCameraPermissions();
   const [inputCode, setInputCode] = useState(currentBarcode);
@@ -136,10 +135,10 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: theme.text }]}>
-                  {isUrdu ? 'بارکوڈ سکین یا درج کریں' : 'Scan or enter barcode'}
+                  {t('prodbarcodeTitle')}
                 </Text>
                 <Text style={[styles.modalSub, { color: theme.textMuted }]}>
-                  {isUrdu ? 'کیمرہ، گن، یا دستی' : 'Camera, gun, or type'}
+                  {t('prodbarcodeSubtitle')}
                 </Text>
               </View>
             </View>
@@ -168,7 +167,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                   />
                   <Text
                     style={[styles.modeBtnText, { color: useCamera ? '#FFFFFF' : theme.text }]}>
-                    {isUrdu ? 'کیمرہ' : 'Camera'}
+                    {t('setCamera')}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -185,7 +184,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                   />
                   <Text
                     style={[styles.modeBtnText, { color: !useCamera ? '#FFFFFF' : theme.text }]}>
-                    {isUrdu ? 'دستی / گن' : 'Manual / Gun'}
+                    {t('prodbarcodeManualGun')}
                   </Text>
                 </Pressable>
               </View>
@@ -208,12 +207,10 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                       <Ionicons name="camera-outline" size={28} color={theme.primary} />
                     </View>
                     <Text style={[styles.permissionTitle, { color: theme.text }]}>
-                      {isUrdu ? 'کیمرہ کی اجازت درکار ہے' : 'Camera permission needed'}
+                      {t('prodbarcodeCamPermTitle')}
                     </Text>
                     <Text style={[styles.permissionSub, { color: theme.textSecondary }]}>
-                      {isUrdu
-                        ? 'پروڈکٹ بارکوڈ اسکین کرنے کے لیے کیمرہ آن کریں'
-                        : 'Allow camera access to scan product barcodes'}
+                      {t('prodbarcodeCamPermSub')}
                     </Text>
                     <Pressable
                       onPress={requestPermission}
@@ -224,7 +221,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                       ]}>
                       <Ionicons name="shield-checkmark-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
                       <Text style={styles.permissionBtnText}>
-                        {isUrdu ? 'اجازت دیں' : 'Allow camera'}
+                        {t('prodbarcodeAllowCamera')}
                       </Text>
                     </Pressable>
                   </View>
@@ -244,7 +241,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                       <View style={[styles.corner, styles.cornerBR]} />
                     </View>
                     <Text style={styles.cameraHint}>
-                      {isUrdu ? 'بارکوڈ فریم میں رکھیں' : 'Align barcode in the frame'}
+                      {t('prodbarcodeAlignHint')}
                     </Text>
                     <Pressable
                       onPress={() => setTorchOn((v) => !v)}
@@ -265,7 +262,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
 
             <View style={styles.inputWrap}>
               <Text style={[styles.inputLabel, { color: theme.text }]}>
-                {isUrdu ? 'بارکوڈ / SKU نمبر' : 'Barcode / SKU'}
+                {t('prodbarcodeLabel')}
               </Text>
               <View
                 style={[
@@ -279,7 +276,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                 <TextInput
                   ref={inputRef}
                   style={[styles.barcodeInput, { color: theme.text }]}
-                  placeholder={isUrdu ? '89640001234...' : 'Type or scan barcode...'}
+                  placeholder={t('prodbarcodePlaceholder')}
                   placeholderTextColor={theme.textMuted}
                   value={inputCode}
                   onChangeText={setInputCode}
@@ -301,9 +298,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
               <View style={[styles.warningBox, { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5' }]}>
                 <Ionicons name="alert-circle" size={18} color="#DC2626" />
                 <Text style={styles.warningText}>
-                  {isUrdu
-                    ? `یہ بارکوڈ پہلے سے "${duplicateProduct.name}" پر ہے`
-                    : `Already used by "${duplicateProduct.name}"`}
+                  {t('prodbarcodeDupPre')}{duplicateProduct.name}{t('prodbarcodeDupPost')}
                 </Text>
               </View>
             ) : null}
@@ -317,7 +312,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
               ]}>
               <Ionicons name="sparkles" size={15} color={theme.primary} />
               <Text style={[styles.quickSkuText, { color: theme.primaryDark }]}>
-                {isUrdu ? 'خودکار SKU بنائیں' : 'Generate internal SKU'}
+                {t('prodbarcodeGenerateSku')}
               </Text>
             </Pressable>
 
@@ -345,7 +340,7 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
                 ]}>
                 <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.applyBtnText}>
-                  {isUrdu ? 'بارکوڈ محفوظ کریں' : 'Apply barcode'}
+                  {t('prodbarcodeApply')}
                 </Text>
               </Pressable>
             </View>

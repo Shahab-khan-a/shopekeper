@@ -180,7 +180,7 @@ export const CurrencyPickerModal: React.FC<CurrencyPickerModalProps> = ({
             ListEmptyComponent={
               canUseCustom ? null : (
                 <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                  {language === 'ur' ? 'کوئی کرنسی نہیں ملی' : 'No currency found'}
+                  {t('currencyNoCurrencyFound')}
                 </Text>
               )
             }

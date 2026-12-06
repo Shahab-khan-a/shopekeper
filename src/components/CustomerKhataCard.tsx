@@ -37,7 +37,7 @@ export const CustomerKhataCard: React.FC<CustomerKhataCardProps> = ({
   customer,
   onPress,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const rawBalance = customer.balance ?? customer.totalDebt ?? 0;
@@ -74,28 +74,28 @@ export const CustomerKhataCard: React.FC<CustomerKhataCardProps> = ({
         : 0;
 
   const progressLabel = isZeroDebt
-    ? (isUrdu ? 'حساب صاف ✓ (100% مکمل)' : 'Settled ✓ (100% Clear)')
+    ? t('khataCardSettledFull')
     : hasAdvance
-      ? (isUrdu ? 'پیشگی رقم ✓' : 'Advance ✓')
+      ? t('khataCardAdvance')
       : recoveryPercent > 0
-        ? (isUrdu ? `${recoveryPercent}% وصول شدہ` : `${recoveryPercent}% Recovered`)
-        : (isUrdu ? 'غیر وصول شدہ (کل ادھار)' : '0% Paid (Full Due)');
+        ? `${recoveryPercent}%${t('khataCardRecoveredSuffix')}`
+        : t('khataCardZeroPaid');
 
   const billCount = customer.transactions?.filter(
     (tx) => tx.type === 'credit_sale' || tx.type === 'credit'
   ).length || 0;
 
   const subtitle = customer.phone
-    ? `${customer.phone}${billCount > 0 ? ` · ${billCount} ${isUrdu ? 'بلز' : 'bills'}` : ''}`
+    ? `${customer.phone}${billCount > 0 ? ` · ${billCount} ${t('custBillsWord')}` : ''}`
     : billCount > 0
-      ? `${billCount} ${isUrdu ? 'بلز' : 'bills'}`
-      : (isUrdu ? 'کھاتہ فعال' : 'Active Account');
+      ? `${billCount} ${t('custBillsWord')}`
+      : t('custActiveAccount');
 
   return (
     <Pressable
       onPress={() => onPress(customer)}
       accessibilityRole="button"
-      accessibilityLabel={`${primaryName}, ${customer.totalDebt} rupees. Tap for actions.`}
+      accessibilityLabel={`${primaryName}, ${customer.totalDebt}${t('khataCardA11ySuffix')}`}
       style={({ pressed }) => [
         styles.card,
         {

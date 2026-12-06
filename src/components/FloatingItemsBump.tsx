@@ -41,8 +41,7 @@ export const FloatingItemsBump: React.FC<FloatingItemsBumpProps> = ({
   cartCount = 0,
   onPressOpen,
 }) => {
-  const { settings, language } = useShop();
-  const isUrdu = language === 'ur';
+  const { settings, t } = useShop();
 
   const [hasLoadedState, setHasLoadedState] = useState(false);
 
@@ -254,7 +253,7 @@ export const FloatingItemsBump: React.FC<FloatingItemsBumpProps> = ({
       <Animated.View
         {...panResponder.panHandlers}
         accessibilityRole="button"
-        accessibilityLabel={isUrdu ? 'اشیاء کی فہرست کھولیں' : 'Open items drawer'}
+        accessibilityLabel={t('bumpOpenItemsDrawer')}
         style={[
           styles.flushTabShell,
           {
@@ -285,7 +284,7 @@ export const FloatingItemsBump: React.FC<FloatingItemsBumpProps> = ({
 
           {/* High-contrast bold label */}
           <Text style={styles.tabLabel} numberOfLines={1}>
-            {isUrdu ? 'اشیاء' : 'ITEMS'}
+            {t('bumpItems')}
           </Text>
         </View>
       </Animated.View>

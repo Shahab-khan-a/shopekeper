@@ -14,6 +14,8 @@ import { Image as ExpoImage } from 'expo-image';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Product } from '@/types';
 import { TourFeedback } from '@/utils/tourSoundHaptics';
+import { useShop } from '@/context/ShopContext';
+import type { TranslationKey } from '@/constants/translations';
 
 interface TargetLayout {
   x: number;
@@ -80,6 +82,7 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
   isDrawerOpen,
   drawerWidth,
 }) => {
+  const { t } = useShop();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
 
@@ -113,32 +116,15 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
   const streamingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Clean, professional, direct dialogue lines
-  const storyLines: Record<1 | 2 | 3 | 4 | 5, { ur: string; en: string }> = {
-    1: {
-      ur: 'بل شروع کرنے کے لیے نیچے شیلف سے کسی بھی آئٹم پر ٹیپ کریں۔',
-      en: "Tap any item on the shelf below to start your customer's bill.",
-    },
-    2: {
-      ur: 'آپ کا کل بل اور آئٹمز کی تعداد یہاں خود بخود لائیو اپڈیٹ ہوتی ہے۔ رسید کی تفصیلات کے لیے کارڈ دبائیں۔',
-      en: 'Your running total updates live right here. Tap this card to inspect the full receipt drawer.',
-    },
-    3: {
-      ur: 'یہاں گاہک کی مکمل رسید، آئٹمز اور قیمتیں موجود ہیں۔ سائیڈ بار بند کرنے کے لیے اوپر تیر پر ٹیپ کریں۔',
-      en: "Here is your customer's live receipt with items and totals. Tap the arrow above to close.",
-    },
-    4: {
-      ur: 'گاہک ادھار مانگے؟ ایک ٹیپ سے کھاتے میں محفوظ کریں، بغیر کسی ڈائری کے۔',
-      en: 'Customer needs credit? One tap logs it safely to ledger without paper diaries.',
-    },
-    5: {
-      ur: 'آپ کا ڈیجیٹل کاؤنٹر اب مکمل تیار ہے۔ اصلی بل بنانا شروع کریں!',
-      en: 'Your digital counter is live. Start billing your customers now!',
-    },
+  const storyKeys: Record<1 | 2 | 3 | 4 | 5, TranslationKey> = {
+    1: 'tourStory1',
+    2: 'tourStory2',
+    3: 'tourStory3',
+    4: 'tourStory4',
+    5: 'tourStory5',
   };
 
-  const currentFullText = isUrdu
-    ? storyLines[currentStep].ur
-    : storyLines[currentStep].en;
+  const currentFullText = t(storyKeys[currentStep]);
   const currentWords = currentFullText.split(' ');
   const isTextStreamingDone = revealedWordCount >= currentWords.length;
 
@@ -349,25 +335,14 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
       : AVATAR_CELEBRATING;
 
   // Professional Step Titles
-  const currentStepTitle = isUrdu
-    ? currentStep === 1
-      ? 'فوری سیل (ٹیپ کریں)'
-      : currentStep === 2
-      ? 'حالیہ بل (کارڈ پر ٹیپ کریں)'
-      : currentStep === 3
-      ? 'بل کی رسید (سائیڈ بار)'
-      : currentStep === 4
-      ? 'ادھار کھاتہ (بغیر ڈائری)'
-      : 'کاؤنٹر تیار ہے!'
-    : currentStep === 1
-    ? 'Quick Sale (Tap Item)'
-    : currentStep === 2
-    ? 'Live Bill (Tap for Details)'
-    : currentStep === 3
-    ? 'Customer Receipt Drawer'
-    : currentStep === 4
-    ? 'Credit Khata'
-    : 'Counter Ready!';
+  const stepTitleKeys: Record<1 | 2 | 3 | 4 | 5, TranslationKey> = {
+    1: 'tourTitle1',
+    2: 'tourTitle2',
+    3: 'tourTitle3',
+    4: 'tourTitle4',
+    5: 'tourTitle5',
+  };
+  const currentStepTitle = t(stepTitleKeys[currentStep]);
 
   // Dynamic header top positioning so it never overlaps the highlighted element
   const headerTop =
@@ -408,7 +383,7 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
             pressed && { opacity: 0.7 },
           ]}>
           <Text style={styles.skipButtonText}>
-            {isUrdu ? 'چھوڑیں ✕' : 'Skip ✕'}
+            {t('tourSkip')}
           </Text>
         </Pressable>
       </View>
@@ -455,7 +430,7 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
             {!isTextStreamingDone ? (
               <View style={styles.tapToSkipPill}>
                 <Text style={styles.tapToSkipText}>
-                  {isUrdu ? 'مکمل پڑھیں' : 'Tap to read'}
+                  {t('tourTapToRead')}
                 </Text>
               </View>
             ) : (
@@ -737,10 +712,10 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
               </View>
               <View style={styles.dockTextCol}>
                 <Text style={styles.dockUdhaarTopLabel}>
-                  {isUrdu ? 'ادھار کھاتہ' : 'UDHAAR'}
+                  {t('tourUdhaarTop')}
                 </Text>
                 <Text style={styles.dockUdhaarSubLabel} numberOfLines={1}>
-                  {isUrdu ? 'کھاتہ درج کریں' : 'Credit Khata'}
+                  {t('tourUdhaarSub')}
                 </Text>
               </View>
             </Pressable>
@@ -780,12 +755,10 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
                 </View>
                 <View style={styles.minimalHeaderTextCol}>
                   <Text style={styles.minimalTitle}>
-                    {isUrdu ? 'کھاتہ اور بل محفوظ!' : 'Udhaar & Bill Saved!'}
+                    {t('tourVictoryTitle')}
                   </Text>
                   <Text style={styles.minimalSub}>
-                    {isUrdu
-                      ? 'اب ایک پائی کا حساب بھی ضائع نہیں ہوگا'
-                      : 'Zero paper registers, zero lost money.'}
+                    {t('tourVictorySub')}
                   </Text>
                 </View>
               </View>
@@ -812,16 +785,14 @@ export const CounterSpotlightTour: React.FC<CounterSpotlightTourProps> = ({
               <Pressable
                 onPress={handleFinishVictory}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  isUrdu ? 'اصلی کاؤنٹر شروع کریں' : 'Start Real Selling'
-                }
+                accessibilityLabel={t('tourStartSellingA11y')}
                 style={({ pressed }) => [
                   styles.minimalStartBtn,
                   pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
                 ]}>
                 <Ionicons name="rocket-outline" size={19} color="#FFFFFF" />
                 <Text style={styles.minimalStartBtnText}>
-                  {isUrdu ? 'اصلی کاؤنٹر شروع کریں ➔' : 'Start Real Selling ➔'}
+                  {t('tourStartSelling')}
                 </Text>
               </Pressable>
             </View>
