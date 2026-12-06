@@ -45,16 +45,6 @@ function fmtClock(ts: number): string {
   return `${h}:${m} ${suffix}`;
 }
 
-function timeAgo(ts: number, tr: (key: TranslationKey) => string): string {
-  const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
-  if (mins < 1) return tr('dashJustNow');
-  if (mins < 60) return `${mins} ${tr('dashMinAgo')}`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} ${tr('dashHrAgo')}`;
-  const days = Math.floor(hrs / 24);
-  return `${days} ${tr('dashDayAgo')}`;
-}
-
 /** Count-up from the last value this screen showed (never from zero). */
 function useCountUp(target: number): number {
   const [display, setDisplay] = useState(target);
@@ -109,36 +99,24 @@ interface NeuActionButtonProps {
   icon: string;
   iconColor: string;
   label: string;
-  value: string;
-  sub: string;
-  valueColor: string;
   paper: string;
   dark: boolean;
   ink: string;
-  muted: string;
   onPress: () => void;
 }
 
-// Neumorphic quick-action tile — N2 centred layout (user pick, 2026-12-06):
-// the tile is extruded from the paper itself (dual boxShadow), the icon sits
-// plain and centred on the tile (the pressed-in well was removed by the user
-// after the first phone render), label / value / sub centred under it.
+// Neumorphic quick-action tile (user pick, 2026-12-06): extruded from the
+// paper itself (dual boxShadow), icon + name only — the value/sub lines and
+// the pressed-in icon well were both removed by the user after phone renders.
 const NeuActionButton: React.FC<NeuActionButtonProps> = ({
   icon,
   iconColor,
   label,
-  value,
-  sub,
-  valueColor,
   paper,
   dark,
   ink,
-  muted,
   onPress,
 }) => {
-  // Strengthened after the first real render (2026-12-06): the first pass was
-  // too soft — tiles read flat and the well read as a pale disc. Deeper warm
-  // shadow, full-white light edge, and the well gets its own deeper tint.
   const outer = dark
     ? '5px 5px 10px rgba(0,0,0,0.45), -5px -5px 10px rgba(255,255,255,0.05)'
     : '5px 5px 10px rgba(146,136,100,0.34), -5px -5px 10px rgba(255,255,255,0.9)';
@@ -154,15 +132,9 @@ const NeuActionButton: React.FC<NeuActionButtonProps> = ({
       ]}
       onPress={onPress}
     >
-      <Ionicons name={icon as any} size={24} color={iconColor} style={styles.btnIcon} />
+      <Ionicons name={icon as any} size={26} color={iconColor} style={styles.btnIcon} />
       <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
         {label}
-      </Text>
-      <Text style={[styles.btnValue, { color: valueColor }]} numberOfLines={1}>
-        {value}
-      </Text>
-      <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-        {sub}
       </Text>
     </Pressable>
   );
@@ -174,7 +146,6 @@ export const DashboardScreen: React.FC = () => {
     todayProfit,
     sales,
     khata,
-    totalUdhaarReceivable,
     lowStockProducts,
     outOfStockProducts,
     settings,
@@ -315,35 +286,6 @@ export const DashboardScreen: React.FC = () => {
     return { count, first, last };
   }, [sales]);
 
-  const pendingKhataCount = useMemo(
-    () => (khata || []).filter((c) => (c.totalDebt ?? c.balance ?? 0) > 0).length,
-    [khata]
-  );
-
-  const overdue = useMemo(() => {
-    let best: { name: string; days: number } | null = null;
-    for (const c of khata || []) {
-      const debt = c.totalDebt ?? c.balance ?? 0;
-      if (debt <= 0) continue;
-      const upd = c.lastUpdated ?? c.updatedAt ?? c.createdAt ?? Date.now();
-      const days = Math.floor((Date.now() - upd) / 86400000);
-      if (!best || days > best.days) best = { name: c.name, days };
-    }
-    return best;
-  }, [khata]);
-
-  const stockAlert = useMemo(() => {
-    if (outOfStockProducts.length > 0) {
-      const p = outOfStockProducts[0];
-      return { product: p, out: true, extra: outOfStockProducts.length - 1 + lowStockProducts.length };
-    }
-    if (lowStockProducts.length > 0) {
-      const p = lowStockProducts[0];
-      return { product: p, out: false, extra: lowStockProducts.length - 1 };
-    }
-    return null;
-  }, [lowStockProducts, outOfStockProducts]);
-
   const dateLabel = useMemo(
     () =>
       new Date().toLocaleDateString(isUrdu ? 'ur-PK' : 'en-GB', {
@@ -388,15 +330,6 @@ export const DashboardScreen: React.FC = () => {
     todayInfo.last ??
     sales.filter((s) => s.status !== 'refunded' && s.status !== 'cancelled')[0] ??
     null;
-  const payLabel = (m?: string) =>
-    m === 'cash'
-      ? t('dashPayCash')
-      : m === 'online'
-        ? t('dashPayOnline')
-        : m === 'udhaar'
-          ? t('dashPayKhata')
-          : '';
-
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: paper }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -469,56 +402,34 @@ export const DashboardScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Quick actions — neumorphic N2 Centre Well tiles, 3 x 2; New Bill first.
+        {/* Quick actions — neumorphic tiles, icon + name only, 3 x 2; New Bill first.
             Day-End moved to Settings (2026-12-06); the 6th tile is Settings. */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           <NeuActionButton
             icon="receipt"
             iconColor="#059669"
             label={t('dashNewBill')}
-            value={t('dashStart')}
-            sub={t('dashStartSelling')}
-            valueColor={ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab('sale')}
           />
           <NeuActionButton
             icon="book"
             iconColor="#D97706"
             label={t('khata')}
-            value={fmtRs(totalUdhaarReceivable)}
-            sub={
-              pendingKhataCount === 0
-                ? t('dashAllClear')
-                : `${pendingKhataCount} ${t('dashCustomersWord')}`
-            }
-            valueColor={ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab('khata')}
           />
           <NeuActionButton
             icon="alert-circle"
             iconColor="#DC2626"
             label={t('dashStockAlert')}
-            value={
-              stockAlert
-                ? stockAlert.out
-                  ? t('dashOut')
-                  : `${stockAlert.product.stock} ${t('dashLeftSuffix')}`
-                : t('dashAllFine')
-            }
-            sub={stockAlert ? stockAlert.product.name : t('dashAllStockFine')}
-            valueColor={stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab('products')}
           />
         </View>
@@ -528,43 +439,27 @@ export const DashboardScreen: React.FC = () => {
             icon="arrow-undo"
             iconColor="#0284C7"
             label={t('dashLastBill')}
-            value={lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
-            sub={
-              lastBill
-                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), t)}`
-                : t('dashNoBillsYet')
-            }
-            valueColor={ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
           />
           <NeuActionButton
             icon="add-circle"
             iconColor="#7C3AED"
             label={t('dashAddItem')}
-            value={t('dashNew')}
-            sub={t('dashNewProduct')}
-            valueColor={ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab('products')}
           />
           <NeuActionButton
             icon="settings"
             iconColor="#64748B"
             label={t('settings')}
-            value={t('dashSettingsValue')}
-            sub={t('dashSettingsSub')}
-            valueColor={ink}
             paper={paper}
             dark={dark}
             ink={ink}
-            muted={muted}
             onPress={() => setActiveTab('settings')}
           />
         </View>
@@ -609,7 +504,7 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   btnCard: {
     flex: 1,
-    aspectRatio: 1.18,
+    aspectRatio: 1.3,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -617,9 +512,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   btnIcon: { marginBottom: 6 },
-  btnLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  btnValue: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2, textAlign: 'center' },
-  btnSub: { fontSize: 10, marginTop: 1, textAlign: 'center' },
+  btnLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
 
   root: { flex: 1 },
   content: { padding: 16, paddingBottom: 30 },
