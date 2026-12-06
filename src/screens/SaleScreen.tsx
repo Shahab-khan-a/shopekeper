@@ -153,6 +153,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [isQuickItemOpen, setIsQuickItemOpen] = useState(false);
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
   const [chargeScrollEnabled, setChargeScrollEnabled] = useState(true);
+  // Safety: a slider drag can never leave the Charge page scroll locked —
+  // every (re)open of the checkout starts with scroll enabled.
+  useEffect(() => {
+    if (isCheckoutDrawerOpen) setChargeScrollEnabled(true);
+  }, [isCheckoutDrawerOpen]);
   // Charge screen (final design): cash part of the split; null = full cash.
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
