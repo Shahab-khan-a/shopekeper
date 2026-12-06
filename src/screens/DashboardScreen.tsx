@@ -350,100 +350,131 @@ export const DashboardScreen: React.FC = () => {
           />
         </View>
 
-        {/* One quiet list */}
-        <View style={[styles.card, styles.listCard, { backgroundColor: cardBg }, cardShadow]}>
+        {/* Three quick buttons — one row, three columns (user layout) */}
+        <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           {/* Khata */}
           <Pressable
-            style={[styles.row, { borderBottomColor: rowBorder }]}
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+            ]}
             onPress={() => setActiveTab('khata')}
-            android_ripple={{ color: 'rgba(5,150,105,0.08)' }}
           >
-            <View style={[styles.sevDot, { backgroundColor: '#059669' }]} />
-            <View style={styles.rowGrow}>
-              <Text style={[styles.rowTitle, { color: ink }, isUrdu && styles.rtl]}>
-                {isUrdu ? 'کھاتہ' : 'Khata'}
-              </Text>
-              <Text style={[styles.rowSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={1}>
-                {pendingKhataCount === 0
-                  ? isUrdu
-                    ? 'سب صاف — کوئی ادھار نہیں'
-                    : 'All clear — no udhaar'
-                  : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}${
-                      overdue && overdue.days >= 7
-                        ? isUrdu
-                          ? ` · ${overdue.name} — ${overdue.days} دن، نرمی سے یاد دہانی`
-                          : ` · ${overdue.name} — ${overdue.days} days, gentle reminder`
-                        : ''
-                    }`}
-              </Text>
+            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(5,150,105,0.22)' : '#DCFCE7' }]}>
+              <Ionicons name="book-outline" size={18} color="#059669" />
             </View>
-            <Text style={[styles.rowAmount, { color: ink }]}>{fmtRs(totalUdhaarReceivable)}</Text>
-            <Ionicons name="chevron-forward" size={17} color={muted} />
+            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+              {isUrdu ? 'کھاتہ' : 'Khata'}
+            </Text>
+            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
+              {fmtRs(totalUdhaarReceivable)}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
+              {pendingKhataCount === 0
+                ? isUrdu
+                  ? 'سب صاف — کوئی ادھار نہیں'
+                  : 'All clear — no udhaar'
+                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}${
+                    overdue && overdue.days >= 7
+                      ? isUrdu
+                        ? ` · ${overdue.name} — ${overdue.days} دن، یاد دہانی`
+                        : ` · ${overdue.name} — ${overdue.days} days, reminder`
+                      : ''
+                  }`}
+            </Text>
           </Pressable>
 
           {/* Stock */}
           <Pressable
-            style={[styles.row, { borderBottomColor: rowBorder }]}
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+            ]}
             onPress={() => setActiveTab('products')}
-            android_ripple={{ color: 'rgba(5,150,105,0.08)' }}
           >
             <View
               style={[
-                styles.sevDot,
-                { backgroundColor: stockAlert ? (stockAlert.out ? '#DC2626' : '#F59E0B') : '#B9C2B4' },
+                styles.btnChip,
+                {
+                  backgroundColor: stockAlert
+                    ? stockAlert.out
+                      ? dark
+                        ? 'rgba(220,38,38,0.22)'
+                        : '#FEE2E2'
+                      : dark
+                        ? 'rgba(245,158,11,0.22)'
+                        : '#FEF3C7'
+                    : dark
+                      ? 'rgba(148,163,184,0.18)'
+                      : '#EEF1EA',
+                },
               ]}
-            />
-            <View style={styles.rowGrow}>
-              <Text style={[styles.rowTitle, { color: ink }, isUrdu && styles.rtl]}>
-                {isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
-              </Text>
-              <Text style={[styles.rowSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={1}>
-                {stockAlert
-                  ? stockAlert.out
-                    ? isUrdu
-                      ? `${stockAlert.product.name} ختم ہو گیا${stockAlert.extra > 0 ? ` · +${stockAlert.extra} مزید` : ''}`
-                      : `${stockAlert.product.name} is out of stock${stockAlert.extra > 0 ? ` · +${stockAlert.extra} more` : ''}`
-                    : isUrdu
-                      ? `${stockAlert.product.name} صرف ${stockAlert.product.stock} بچی${stockAlert.extra > 0 ? ` · +${stockAlert.extra} مزید` : ''}`
-                      : `${stockAlert.product.name} — only ${stockAlert.product.stock} left${stockAlert.extra > 0 ? ` · +${stockAlert.extra} more` : ''}`
-                  : isUrdu
-                    ? 'تمام اسٹاک ٹھیک ہے'
-                    : 'All stock is fine'}
-              </Text>
+            >
+              <Ionicons
+                name="cube-outline"
+                size={18}
+                color={stockAlert ? (stockAlert.out ? '#DC2626' : '#D97706') : muted}
+              />
             </View>
-            {stockAlert && (
-              <Text style={[styles.rowAmount, { color: stockAlert.out ? '#DC2626' : goldText }]}>
-                {stockAlert.out ? (isUrdu ? 'ختم' : 'Out') : `${stockAlert.product.stock} left`}
-              </Text>
-            )}
-            <Ionicons name="chevron-forward" size={17} color={muted} />
+            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+              {isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
+            </Text>
+            <Text
+              style={[
+                styles.btnValue,
+                { color: stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink },
+              ]}
+              numberOfLines={1}
+            >
+              {stockAlert
+                ? stockAlert.out
+                  ? isUrdu
+                    ? 'ختم'
+                    : 'Out'
+                  : `${stockAlert.product.stock} left`
+                : isUrdu
+                  ? 'ٹھیک ہے'
+                  : 'All fine'}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
+              {stockAlert
+                ? `${stockAlert.product.name}${stockAlert.extra > 0 ? ` · +${stockAlert.extra} ${isUrdu ? 'مزید' : 'more'}` : ''}`
+                : isUrdu
+                  ? 'تمام اسٹاک ٹھیک ہے'
+                  : 'All stock is fine'}
+            </Text>
           </Pressable>
 
           {/* Last bill */}
           <Pressable
-            style={[styles.row, styles.rowLast]}
+            style={({ pressed }) => [
+              styles.btnCard,
+              { backgroundColor: cardBg },
+              cardShadow,
+              pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+            ]}
             onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
-            android_ripple={{ color: 'rgba(5,150,105,0.08)' }}
           >
-            <View style={[styles.sevDot, { backgroundColor: '#B9C2B4' }]} />
-            <View style={styles.rowGrow}>
-              <Text style={[styles.rowTitle, { color: ink }, isUrdu && styles.rtl]}>
-                {isUrdu ? 'آخری بل' : 'Last bill'}
-              </Text>
-              <Text style={[styles.rowSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={1}>
-                {lastBill
-                  ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
-                  : isUrdu
-                    ? 'ابھی کوئی بل نہیں — پہلا بل بنائیں'
-                    : 'No bills yet — make the first one'}
-              </Text>
+            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(148,163,184,0.18)' : '#EEF1EA' }]}>
+              <Ionicons name="receipt-outline" size={18} color={muted} />
             </View>
-            {lastBill && (
-              <Text style={[styles.rowAmount, { color: ink }]}>
-                {fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0)}
-              </Text>
-            )}
-            <Ionicons name="chevron-forward" size={17} color={muted} />
+            <Text style={[styles.btnLabel, { color: ink }, isUrdu && styles.rtl]}>
+              {isUrdu ? 'آخری بل' : 'Last bill'}
+            </Text>
+            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
+              {lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
+            </Text>
+            <Text style={[styles.btnSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={2}>
+              {lastBill
+                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
+                : isUrdu
+                  ? 'ابھی کوئی بل نہیں'
+                  : 'No bills yet'}
+            </Text>
           </Pressable>
         </View>
 
@@ -460,6 +491,25 @@ export const DashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  btnRow: { flexDirection: 'row', gap: 10 },
+  btnCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 12,
+    minHeight: 118,
+  },
+  btnChip: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  btnLabel: { fontSize: 12.5, fontWeight: '800' },
+  btnValue: { fontSize: 15.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
+  btnSub: { fontSize: 10.5, lineHeight: 14, marginTop: 2 },
+
   root: { flex: 1 },
   content: { padding: 16, paddingBottom: 30 },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
