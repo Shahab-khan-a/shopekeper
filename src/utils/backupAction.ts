@@ -1,11 +1,12 @@
 import type { AlertConfig } from '@/context/ShopContext';
 import { Translations } from '@/constants/translations';
+import type { Language } from '@/constants/translations';
 
 interface TriggerCloudBackupParams {
   user: unknown;
   isOnline: boolean;
   pendingSyncCount: number;
-  isUrdu: boolean;
+  language: Language;
   setIsAuthModalOpen: (open: boolean) => void;
   syncNow: () => Promise<unknown> | void;
   showAlert: (options: AlertConfig) => void;
@@ -18,12 +19,12 @@ export async function triggerCloudBackupFlow({
   user,
   isOnline,
   pendingSyncCount,
-  isUrdu,
+  language,
   setIsAuthModalOpen,
   syncNow,
   showAlert,
 }: TriggerCloudBackupParams): Promise<void> {
-  const dict = isUrdu ? Translations.ur : Translations.en;
+  const dict = Translations[language] || Translations.en;
   if (!user) {
     setIsAuthModalOpen(true);
     return;

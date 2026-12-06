@@ -47,10 +47,9 @@ export const UdhaarQuickSheet: React.FC<UdhaarQuickSheetProps> = ({
   onClose,
   onConfirm,
 }) => {
-  const { settings, language, t } = useShop();
+  const { settings, t } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
-  const isUrdu = language === 'ur';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerKhata | null>(null);

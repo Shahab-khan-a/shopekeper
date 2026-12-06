@@ -60,7 +60,6 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
   const {
     sales,
     settings,
-    language,
     setActiveReceipt,
     lowStockProducts,
     outOfStockProducts,
@@ -68,7 +67,6 @@ export const SalesNotificationsModal: React.FC<SalesNotificationsModalProps> = (
     t,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
-  const isUrdu = language === 'ur';
   const softBorder = settings.darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(148,163,184,0.22)';
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();

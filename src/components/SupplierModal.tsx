@@ -47,7 +47,6 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   mode,
   supplier,
   currencySymbol,
-  language,
   isDarkMode,
   onClose,
   onSaveSupplier,
@@ -56,7 +55,6 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 }) => {
   const { t } = useShop();
   const theme = isDarkMode ? Colors.dark : Colors.light;
-  const isUrdu = language === 'ur';
 
   // Form states
   const [name, setName] = useState('');
