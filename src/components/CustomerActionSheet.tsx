@@ -514,95 +514,73 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                   {t('custChooseAction')}
                 </Text>
 
-                {/* ── 3 PRIMARY ACTION BLOCKS (Including Dedicated History Section) ── */}
-                <View style={styles.primaryActionsWrap}>
-                  {/* Green Action Card: Receive Payment / وصولی درج کریں */}
+                {/* ── Clean Rows: one list card, colour only in the icon chips ── */}
+                <View style={[styles.actionListCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                  {/* Receive Payment */}
                   <Pressable
                     onPress={() => goToSection('payment')}
                     style={({ pressed }) => [
-                      styles.actionBlockCard,
-                      {
-                        backgroundColor: '#16A34A',
-                        borderColor: '#15803D',
-                      },
-                      Shadows.sm,
-                      pressed && { transform: [{ scale: 0.985 }], opacity: 0.92 },
+                      styles.actionRow,
+                      pressed && { backgroundColor: theme.surfaceSubtle },
                     ]}>
-                    <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(255, 255, 255, 0.2)' }]}>
-                      <Ionicons name="cash" size={22} color="#FFFFFF" />
+                    <View style={[styles.actionRowChip, { backgroundColor: settings.darkMode ? 'rgba(5, 150, 105, 0.16)' : '#E7F6EE' }]}>
+                      <Ionicons name="cash" size={20} color="#059669" />
                     </View>
-                    <View style={styles.actionTextWrap}>
-                      <Text style={[styles.actionTitle, { color: '#FFFFFF' }]}>
+                    <View style={styles.actionRowTextWrap}>
+                      <Text style={[styles.actionRowTitle, { color: theme.text }]}>
                         {t('custReceivePaymentTitle')}
                       </Text>
-                      <Text style={[styles.actionDesc, { color: 'rgba(255, 255, 255, 0.88)' }]}>
+                      <Text style={[styles.actionRowDesc, { color: theme.textSecondary }]}>
                         {t('custReceivePaymentDesc')}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+                    <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
                   </Pressable>
 
-                  {/* Red Action Card: Add Udhaar / ادھار درج کریں (No "new"!) */}
+                  {/* Add Udhaar */}
                   <Pressable
                     onPress={() => goToSection('credit')}
                     style={({ pressed }) => [
-                      styles.actionBlockCard,
-                      {
-                        backgroundColor: '#DC2626',
-                        borderColor: '#B91C1C',
-                      },
-                      Shadows.sm,
-                      pressed && { transform: [{ scale: 0.985 }], opacity: 0.92 },
+                      styles.actionRow,
+                      styles.actionRowDivider,
+                      { borderTopColor: theme.border },
+                      pressed && { backgroundColor: theme.surfaceSubtle },
                     ]}>
-                    <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(255, 255, 255, 0.2)' }]}>
-                      <Ionicons name="add-circle" size={22} color="#FFFFFF" />
+                    <View style={[styles.actionRowChip, { backgroundColor: settings.darkMode ? 'rgba(217, 119, 6, 0.18)' : '#FDF3E0' }]}>
+                      <Ionicons name="add-circle" size={20} color="#D97706" />
                     </View>
-                    <View style={styles.actionTextWrap}>
-                      <Text style={[styles.actionTitle, { color: '#FFFFFF' }]}>
+                    <View style={styles.actionRowTextWrap}>
+                      <Text style={[styles.actionRowTitle, { color: theme.text }]}>
                         {t('custAddUdhaarTitle')}
                       </Text>
-                      <Text style={[styles.actionDesc, { color: 'rgba(255, 255, 255, 0.88)' }]}>
+                      <Text style={[styles.actionRowDesc, { color: theme.textSecondary }]}>
                         {t('custAddUdhaarDesc')}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+                    <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
                   </Pressable>
 
-                  {/* Compact Secondary Action Button: Recent Transactions */}
+                  {/* Recent Transactions */}
                   <Pressable
                     onPress={() => goToSection('history')}
                     style={({ pressed }) => [
-                      styles.compactHistoryBtn,
-                      {
-                        backgroundColor: settings.darkMode ? 'rgba(99, 102, 241, 0.1)' : '#F1F5F9',
-                        borderColor: settings.darkMode ? 'rgba(99, 102, 241, 0.25)' : '#E2E8F0',
-                      },
-                      pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] },
+                      styles.actionRow,
+                      styles.actionRowDivider,
+                      { borderTopColor: theme.border },
+                      pressed && { backgroundColor: theme.surfaceSubtle },
                     ]}>
-                    <View style={styles.compactHistoryLeft}>
-                      <View
-                        style={[
-                          styles.compactHistoryIconWrap,
-                          { backgroundColor: settings.darkMode ? 'rgba(99, 102, 241, 0.2)' : '#E0E7FF' },
-                        ]}>
-                        <Ionicons name="receipt-outline" size={16} color="#6366F1" />
-                      </View>
-                      <Text style={[styles.compactHistoryTitle, { color: theme.text }]}>
+                    <View style={[styles.actionRowChip, { backgroundColor: settings.darkMode ? 'rgba(99, 102, 241, 0.18)' : '#EEF2FF' }]}>
+                      <Ionicons name="receipt-outline" size={19} color="#6366F1" />
+                    </View>
+                    <View style={styles.actionRowTextWrap}>
+                      <Text style={[styles.actionRowTitle, { color: theme.text }]}>
                         {t('custRecentTransactions')}
                       </Text>
-                      <View style={styles.compactHistoryBadge}>
-                        <Text style={styles.compactHistoryBadgeText}>
-                          {customer.transactions?.length || 0}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.compactHistoryRight}>
-                      <Text style={[styles.compactHistoryHint, { color: theme.textSecondary }]}>
-                        {t('custView')}
+                      <Text style={[styles.actionRowDesc, { color: theme.textSecondary }]}>
+                        {customer.transactions?.length || 0} {t('itemsCount')}
                       </Text>
-                      <Ionicons name="chevron-forward" size={15} color={theme.textSecondary} />
                     </View>
+                    <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
                   </Pressable>
                 </View>
 
@@ -1430,82 +1408,40 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // ── Primary Action Cards ──
-  primaryActionsWrap: {
-    gap: 10,
+  // ── Clean Rows action list ──
+  actionListCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
-  actionBlockCard: {
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 13,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    paddingVertical: 13,
+    paddingHorizontal: 13,
     gap: 12,
   },
-  actionIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+  actionRowDivider: {
+    borderTopWidth: 1,
+  },
+  actionRowChip: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionTextWrap: {
+  actionRowTextWrap: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  compactHistoryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginTop: 2,
-  },
-  compactHistoryLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  compactHistoryIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  compactHistoryTitle: {
-    fontSize: 13,
+  actionRowTitle: {
+    fontSize: 14.5,
     fontWeight: '700',
-  },
-  compactHistoryBadge: {
-    backgroundColor: '#E0E7FF',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
-  compactHistoryBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#4338CA',
-  },
-  compactHistoryRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  compactHistoryHint: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  actionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
     letterSpacing: -0.2,
   },
-  actionDesc: {
+  actionRowDesc: {
     fontSize: 11.5,
     fontWeight: '500',
   },

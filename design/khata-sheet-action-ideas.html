@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Khata Customer Sheet — Action Area Ideas</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#ECEAE2; margin:0; padding:28px; color:#1C2521; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:#5C665F; margin:0 0 24px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; max-width:1340px; }
+  .idea { background:#fff; border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(20,30,25,.08); }
+  .idea h2 { font-size:16px; margin:0 0 2px; } .idea .why { font-size:13px; color:#5C665F; margin:0 0 14px; line-height:1.45; }
+  .sheet { background:#F7F6F2; border-radius:20px 20px 14px 14px; padding:14px 14px 16px; border:1px solid #E7E2D2; }
+  .handle { width:44px; height:5px; border-radius:3px; background:#D8D2BE; margin:0 auto 12px; }
+  .cust { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .avatar { width:40px; height:40px; border-radius:20px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; }
+  .cust .nm { font-weight:800; font-size:15px; } .cust .bl { font-size:12px; color:#8A6D1F; font-weight:700; }
+  .head { font-size:10.5px; letter-spacing:.12em; color:#7A827B; font-weight:700; margin:12px 2px 8px; }
+  .card { display:flex; align-items:center; gap:11px; border-radius:14px; padding:13px 12px; margin-bottom:9px; }
+  .chip { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex:none; }
+  .card .tt { font-weight:800; font-size:14px; } .card .ds { font-size:11.5px; opacity:.75; margin-top:1px; }
+  .chev { margin-left:auto; opacity:.55; font-size:15px; }
+  .hist { display:flex; align-items:center; gap:9px; background:#fff; border:1px solid #E7E2D2; border-radius:12px; padding:10px 12px; font-size:13px; font-weight:700; }
+  .hist .n { background:#EEF2FF; color:#4F46E5; border-radius:8px; font-size:11px; padding:1px 7px; font-weight:800; }
+  /* A soft tints */
+  .a-pay { background:#E7F6EE; border:1px solid #BFE6D2; color:#123B28; } .a-pay .chip { background:#059669; color:#fff; } .a-pay .tt { color:#047857; }
+  .a-udh { background:#FDF3E0; border:1px solid #F3DFAE; color:#43320A; } .a-udh .chip { background:#D97706; color:#fff; } .a-udh .tt { color:#B45309; }
+  /* B hero + quiet */
+  .b-pay { background:#059669; color:#fff; box-shadow:0 6px 14px rgba(5,150,105,.35); } .b-pay .chip { background:rgba(255,255,255,.22); color:#fff; }
+  .b-udh { background:#fff; border:1.5px solid #E3DCC4; color:#1C2521; } .b-udh .chip { background:#FDF3E0; color:#B45309; } .b-udh .tt { color:#1C2521; }
+  /* C clean rows */
+  .listcard { background:#fff; border:1px solid #E7E2D2; border-radius:14px; overflow:hidden; }
+  .row { display:flex; align-items:center; gap:11px; padding:12px; } .row + .row { border-top:1px solid #EFEAD8; }
+  .row .chip { width:34px; height:34px; border-radius:10px; font-size:16px; }
+  .c-pay .chip { background:#E7F6EE; } .c-udh .chip { background:#FDF3E0; } .c-hist .chip { background:#EEF2FF; }
+  .row .tt { font-weight:700; font-size:13.5px; } .row .ds { font-size:11px; color:#7A827B; }
+  /* D split pill */
+  .pill { display:flex; border-radius:16px; overflow:hidden; border:1px solid #E0D9BE; margin-bottom:9px; }
+  .pill .half { flex:1; padding:14px 8px; text-align:center; }
+  .pill .ic { font-size:19px; } .pill .tt { font-weight:800; font-size:13.5px; margin-top:3px; } .pill .ds { font-size:10.5px; opacity:.75; }
+  .d-pay { background:#E7F6EE; color:#047857; } .d-udh { background:#FDF3E0; color:#B45309; border-left:1px solid #EFE3BC; }
+</style></head><body>
+<h1>Khata customer sheet — the two big buttons, 4 ways</h1>
+<p class="sub">Same sheet, same words, same order. Only the action area changes. Today: solid bright green + solid alarm red. Red also wrongly shouts "danger" for a routine action.</p>
+<div class="grid">
+
+  <div class="idea"><h2>1 · Soft Tints</h2><p class="why">Smallest change. Same stacked cards, but pale tints with ink text and a coloured icon chip. Udhaar turns amber — routine, not danger. Calm, matches the rest of the app.</p>
+    <div class="sheet"><div class="handle"></div>
+      <div class="cust"><div class="avatar">AR</div><div><div class="nm">Ahmed Raza</div><div class="bl">Rs. 4,250 lena hai</div></div></div>
+      <div class="head">CHOOSE ACTION</div>
+      <div class="card a-pay"><div class="chip">💵</div><div><div class="tt">Vasooli — Payment Received</div><div class="ds">Cash mila, hisaab kam karein</div></div><div class="chev">›</div></div>
+      <div class="card a-udh"><div class="chip">＋</div><div><div class="tt">Udhaar Add Karein</div><div class="ds">Naya udhaar is ke naam</div></div><div class="chev">›</div></div>
+      <div class="hist">🧾 Recent Transactions <span class="n">12</span><span class="chev">›</span></div>
+    </div></div>
+
+  <div class="idea"><h2>2 · One Hero, One Quiet</h2><p class="why">Vasooli is the tap used most — it gets the one strong emerald button. Udhaar steps back to a quiet white card. The eye lands on the right action first, every time.</p>
+    <div class="sheet"><div class="handle"></div>
+      <div class="cust"><div class="avatar">AR</div><div><div class="nm">Ahmed Raza</div><div class="bl">Rs. 4,250 lena hai</div></div></div>
+      <div class="head">CHOOSE ACTION</div>
+      <div class="card b-pay"><div class="chip">💵</div><div><div class="tt">Vasooli — Payment Received</div><div class="ds">Cash mila, hisaab kam karein</div></div><div class="chev">›</div></div>
+      <div class="card b-udh"><div class="chip">＋</div><div><div class="tt">Udhaar Add Karein</div><div class="ds">Naya udhaar is ke naam</div></div><div class="chev">›</div></div>
+      <div class="hist">🧾 Recent Transactions <span class="n">12</span><span class="chev">›</span></div>
+    </div></div>
+
+  <div class="idea"><h2>3 · Clean Rows</h2><p class="why">The premium fintech look (Wise / Revolut style). All three actions live in one white list card; colour survives only in the small icon chips. Quietest and most "expensive" feeling.</p>
+    <div class="sheet"><div class="handle"></div>
+      <div class="cust"><div class="avatar">AR</div><div><div class="nm">Ahmed Raza</div><div class="bl">Rs. 4,250 lena hai</div></div></div>
+      <div class="head">CHOOSE ACTION</div>
+      <div class="listcard">
+        <div class="row c-pay"><div class="chip">💵</div><div><div class="tt">Vasooli — Payment Received</div><div class="ds">Cash mila, hisaab kam karein</div></div><div class="chev">›</div></div>
+        <div class="row c-udh"><div class="chip">＋</div><div><div class="tt">Udhaar Add Karein</div><div class="ds">Naya udhaar is ke naam</div></div><div class="chev">›</div></div>
+        <div class="row c-hist"><div class="chip">🧾</div><div><div class="tt">Recent Transactions</div><div class="ds">12 entries</div></div><div class="chev">›</div></div>
+      </div>
+    </div></div>
+
+  <div class="idea"><h2>4 · Split Pill</h2><p class="why">Both actions side by side in one joined pill — shortest sheet, biggest tap targets, a little playful. Soft tints again: green for vasooli, amber for udhaar.</p>
+    <div class="sheet"><div class="handle"></div>
+      <div class="cust"><div class="avatar">AR</div><div><div class="nm">Ahmed Raza</div><div class="bl">Rs. 4,250 lena hai</div></div></div>
+      <div class="head">CHOOSE ACTION</div>
+      <div class="pill">
+        <div class="half d-pay"><div class="ic">💵</div><div class="tt">Vasooli</div><div class="ds">Payment mila</div></div>
+        <div class="half d-udh"><div class="ic">＋</div><div class="tt">Udhaar</div><div class="ds">Naya udhaar</div></div>
+      </div>
+      <div class="hist">🧾 Recent Transactions <span class="n">12</span><span class="chev">›</span></div>
+    </div></div>
+
+</div></body></html>
