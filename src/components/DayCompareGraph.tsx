@@ -10,6 +10,8 @@ import {
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Sale } from '@/types';
+import { useShop } from '@/context/ShopContext';
+import type { Language, TranslationKey } from '@/constants/translations';
 
 /**
  * DayCompareGraph — the Calm Ring home graph (custom-built, premium finish).
@@ -25,7 +27,6 @@ import { Sale } from '@/types';
 interface DayCompareGraphProps {
   sales: Sale[];
   businessHours?: string; // e.g. "09:00 AM - 10:00 PM"
-  isUrdu: boolean;
   darkMode: boolean;
 }
 
@@ -80,7 +81,13 @@ interface ModeData {
   labelEvery: number;
 }
 
-function buildModes(sales: Sale[], businessHours: string | undefined, isUrdu: boolean): Record<Mode, ModeData> {
+function buildModes(
+  sales: Sale[],
+  businessHours: string | undefined,
+  language: Language,
+  tr: (key: TranslationKey) => string
+): Record<Mode, ModeData> {
+  const isUrdu = language === 'ur';
   const locale = isUrdu ? 'ur-PK' : 'en-US';
   const valid = sales.filter((s) => s.status !== 'refunded' && s.status !== 'cancelled');
   const amountOf = (s: Sale) => s.grandTotal ?? s.total ?? 0;
@@ -171,24 +178,24 @@ function buildModes(sales: Sale[], businessHours: string | undefined, isUrdu: bo
   return {
     daily: {
       buckets: dailyBuckets,
-      curName: isUrdu ? 'آج' : 'Aaj',
-      prevName: isUrdu ? 'کل' : 'Kal',
+      curName: tr('graphToday'),
+      prevName: tr('graphYesterday'),
       curTotal: dCurTotal,
       prevTotal: dPrevTotal,
       labelEvery: 3,
     },
     weekly: {
       buckets: weeklyBuckets,
-      curName: isUrdu ? 'اس ہفتہ' : 'Is hafta',
-      prevName: isUrdu ? 'پچھلا ہفتہ' : 'Pichla hafta',
+      curName: tr('graphThisWeek'),
+      prevName: tr('graphLastWeek'),
       curTotal: wCur,
       prevTotal: wPrev,
       labelEvery: 1,
     },
     monthly: {
       buckets: monthlyBuckets,
-      curName: isUrdu ? 'اس مہینہ' : 'Is mahina',
-      prevName: isUrdu ? 'پچھلا مہینہ' : 'Pichla mahina',
+      curName: tr('graphThisMonth'),
+      prevName: tr('graphLastMonth'),
       curTotal: mCur,
       prevTotal: mPrev,
       labelEvery: 5,
@@ -237,9 +244,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   sales,
   businessHours,
-  isUrdu,
   darkMode,
 }) => {
+  const { t, language } = useShop();
   const [width, setWidth] = useState(0);
   const [mode, setMode] = useState<Mode>('daily');
   const [selected, setSelected] = useState<number | null>(null);
@@ -252,7 +259,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   const popupBg = darkMode ? '#1E293B' : '#14201B';
   const segBg = darkMode ? '#1E293B' : '#EFECE1';
 
-  const modes = useMemo(() => buildModes(sales, businessHours, isUrdu), [sales, businessHours, isUrdu]);
+  const modes = useMemo(() => buildModes(sales, businessHours, language, t), [sales, businessHours, language, t]);
   const data = modes[mode];
 
   const targetMax = Math.max(1, ...data.buckets.map((b) => Math.max(b.cur, b.prev)));
@@ -357,17 +364,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
   const popupAbove = selPt ? selPt.y > 74 : true;
 
   const modeLabel = (md: Mode) =>
-    md === 'daily'
-      ? isUrdu
-        ? 'روزانہ'
-        : 'Daily'
-      : md === 'weekly'
-        ? isUrdu
-          ? 'ہفتہ وار'
-          : 'Weekly'
-        : isUrdu
-          ? 'ماہانہ'
-          : 'Monthly';
+    md === 'daily' ? t('graphDaily') : md === 'weekly' ? t('graphWeekly') : t('graphMonthly');
 
   return (
     <View>
@@ -393,7 +390,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
           </View>
         ) : (
           <Text style={[styles.noPrev, { color: muted }]}>
-            {isUrdu ? 'پچھلا ڈیٹا نہیں' : 'No earlier data'}
+            {t('graphNoEarlierData')}
           </Text>
         )}
       </View>
@@ -534,7 +531,7 @@ export const DayCompareGraph: React.FC<DayCompareGraphProps> = ({
           <Text style={[styles.legendText, { color: muted }]}>{data.prevName}</Text>
         </View>
         <Text style={[styles.legendText, { color: muted, marginLeft: 'auto' }]}>
-          {isUrdu ? 'نقطہ دبائیں — تفصیل' : 'Tap a point for details'}
+          {t('graphTapPoint')}
         </Text>
       </View>
 

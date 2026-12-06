@@ -65,6 +65,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
   const {
     settings,
     language,
+    t,
     addCustomerPayment,
     addCustomerCredit,
     showAlert,
@@ -212,10 +213,8 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
     if (isNaN(num) || num <= 0) {
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'رقم درج کریں' : 'Enter Valid Amount',
-        message: isUrdu
-          ? 'براہ کرم وصول شدہ رقم درست طریقے سے درج کریں۔'
-          : 'Please enter a valid payment amount greater than 0.',
+        title: t('custEnterAmountTitle'),
+        message: t('custPaymentInvalidMsg'),
       });
       return;
     }
@@ -231,18 +230,19 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
 
       showAlert({
         type: 'success',
-        title: isUrdu ? 'وصولی محفوظ ہو گئی ✓' : 'Payment Recorded ✓',
-        message: isUrdu
-          ? `${primaryName} سے ${settings.currencySymbol} ${num.toLocaleString()} کی وصولی کامیابی سے درج ہو گئی۔`
-          : `Received ${settings.currencySymbol} ${num.toLocaleString()} from ${primaryName}.`,
+        title: t('custPaymentRecorded'),
+        message:
+          language === 'en'
+            ? `${t('custPayOkPre')}${settings.currencySymbol} ${num.toLocaleString()}${t('custPayOkMid')}${primaryName}${t('custPayOkPost')}`
+            : `${t('custPayOkPre')}${primaryName}${t('custPayOkMid')}${settings.currencySymbol} ${num.toLocaleString()}${t('custPayOkPost')}`,
       });
 
       goBackToMenu();
     } catch (err: any) {
       showAlert({
         type: 'error',
-        title: isUrdu ? 'خطا' : 'Error',
-        message: err?.message || (isUrdu ? 'وصولی درج کرنے میں مسئلہ پیش آیا۔' : 'Failed to record payment.'),
+        title: t('custError'),
+        message: err?.message || t('custPaymentFailed'),
       });
     } finally {
       setIsSubmittingPayment(false);
@@ -254,10 +254,8 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
     if (isNaN(num) || num <= 0) {
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'رقم درج کریں' : 'Enter Valid Amount',
-        message: isUrdu
-          ? 'براہ کرم ادھار کی رقم درست طریقے سے درج کریں۔'
-          : 'Please enter a valid credit amount greater than 0.',
+        title: t('custEnterAmountTitle'),
+        message: t('custCreditInvalidMsg'),
       });
       return;
     }
@@ -268,18 +266,19 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
 
       showAlert({
         type: 'success',
-        title: isUrdu ? 'ادھار درج ہو گیا ✓' : 'Udhaar Added ✓',
-        message: isUrdu
-          ? `${primaryName} کے کھاتے میں ${settings.currencySymbol} ${num.toLocaleString()} کا ادھار شامل کر دیا گیا۔`
-          : `Added ${settings.currencySymbol} ${num.toLocaleString()} credit for ${primaryName}.`,
+        title: t('custUdhaarAdded'),
+        message:
+          language === 'en'
+            ? `${t('custCreditOkPre')}${settings.currencySymbol} ${num.toLocaleString()}${t('custCreditOkMid')}${primaryName}${t('custCreditOkPost')}`
+            : `${t('custCreditOkPre')}${primaryName}${t('custCreditOkMid')}${settings.currencySymbol} ${num.toLocaleString()}${t('custCreditOkPost')}`,
       });
 
       goBackToMenu();
     } catch (err: any) {
       showAlert({
         type: 'error',
-        title: isUrdu ? 'خطا' : 'Error',
-        message: err?.message || (isUrdu ? 'ادھار درج کرنے میں مسئلہ پیش آیا۔' : 'Failed to add credit.'),
+        title: t('custError'),
+        message: err?.message || t('custCreditFailed'),
       });
     } finally {
       setIsSubmittingCredit(false);
@@ -441,7 +440,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                   </View>
 
                   <Text style={[styles.phoneLine, { color: theme.textSecondary }]} numberOfLines={1}>
-                    {customer.phone || (billCount > 0 ? `${billCount} ${isUrdu ? 'بلز' : 'bills'}` : (isUrdu ? 'کھاتہ فعال' : 'Active Account'))}
+                    {customer.phone || (billCount > 0 ? `${billCount} ${t('custBillsWord')}` : t('custActiveAccount'))}
                   </Text>
                 </View>
 
@@ -485,11 +484,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                         styles.heroBalanceLabel,
                         { color: isSettled || hasAdvance ? '#15803D' : '#991B1B' },
                       ]}>
-                      {isSettled
-                        ? (isUrdu ? 'حساب بالکل صاف ہے' : 'ACCOUNT SETTLED')
-                        : hasAdvance
-                          ? (isUrdu ? 'پیشگی رقم موجود ہے' : 'ADVANCE BALANCE')
-                          : (isUrdu ? 'کل واجب الادا ادھار' : 'TOTAL DUE (UDHAAR)')}
+                      {isSettled ? t('custSettled') : hasAdvance ? t('custAdvance') : t('custTotalDue')}
                     </Text>
                   </View>
 
@@ -509,14 +504,14 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
 
                   <Text style={[styles.heroBalanceSub, { color: theme.textSecondary }]}>
                     {lastTxLabel()
-                      ? `${isUrdu ? 'آخری لین دین' : 'Last activity'}: ${lastTxLabel()}`
-                      : (isUrdu ? 'کھاتہ اپ ٹو ڈیٹ ہے' : 'Account is active and ready')}
+                      ? `${t('custLastActivityPre')}${lastTxLabel()}`
+                      : t('custAccountReady')}
                   </Text>
                 </View>
 
                 {/* Section Header: Choose Action */}
                 <Text style={[styles.sectionHeading, { color: theme.textSecondary }]}>
-                  {isUrdu ? 'کیا کرنا چاہتے ہیں؟' : 'CHOOSE ACTION'}
+                  {t('custChooseAction')}
                 </Text>
 
                 {/* ── 3 PRIMARY ACTION BLOCKS (Including Dedicated History Section) ── */}
@@ -538,10 +533,10 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     </View>
                     <View style={styles.actionTextWrap}>
                       <Text style={[styles.actionTitle, { color: '#FFFFFF' }]}>
-                        {isUrdu ? 'وصولی درج کریں (پیسے ملے)' : 'Receive Payment (Got Cash)'}
+                        {t('custReceivePaymentTitle')}
                       </Text>
                       <Text style={[styles.actionDesc, { color: 'rgba(255, 255, 255, 0.88)' }]}>
-                        {isUrdu ? 'گاہک بقایا ادھار جمع کرا رہا ہے' : 'Customer is paying cash to clear dues'}
+                        {t('custReceivePaymentDesc')}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
@@ -564,10 +559,10 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     </View>
                     <View style={styles.actionTextWrap}>
                       <Text style={[styles.actionTitle, { color: '#FFFFFF' }]}>
-                        {isUrdu ? 'ادھار درج کریں' : 'Add Udhaar (Gave Credit)'}
+                        {t('custAddUdhaarTitle')}
                       </Text>
                       <Text style={[styles.actionDesc, { color: 'rgba(255, 255, 255, 0.88)' }]}>
-                        {isUrdu ? 'گاہک کھاتے پر سودا لے جا رہا ہے' : 'Customer is taking items on credit'}
+                        {t('custAddUdhaarDesc')}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
@@ -593,7 +588,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                         <Ionicons name="receipt-outline" size={16} color="#6366F1" />
                       </View>
                       <Text style={[styles.compactHistoryTitle, { color: theme.text }]}>
-                        {isUrdu ? 'سابقہ لین دین کی تفصیل' : 'Recent Transactions'}
+                        {t('custRecentTransactions')}
                       </Text>
                       <View style={styles.compactHistoryBadge}>
                         <Text style={styles.compactHistoryBadgeText}>
@@ -604,7 +599,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
 
                     <View style={styles.compactHistoryRight}>
                       <Text style={[styles.compactHistoryHint, { color: theme.textSecondary }]}>
-                        {isUrdu ? 'دیکھیں' : 'View'}
+                        {t('custView')}
                       </Text>
                       <Ionicons name="chevron-forward" size={15} color={theme.textSecondary} />
                     </View>
@@ -627,7 +622,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                         ]}>
                         <Ionicons name="logo-whatsapp" size={18} color={settings.darkMode ? '#34D399' : '#15803D'} />
                         <Text style={[styles.shortcutBtnText, { color: settings.darkMode ? '#34D399' : '#15803D' }]}>
-                          {isUrdu ? 'واٹس ایپ یاد دہانی' : 'WhatsApp Reminder'}
+                          {t('custWhatsAppReminder')}
                         </Text>
                       </Pressable>
                     )}
@@ -645,7 +640,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                       ]}>
                       <Ionicons name="call" size={16} color="#2563EB" />
                       <Text style={[styles.shortcutBtnText, { color: '#2563EB' }]}>
-                        {isUrdu ? 'کال کریں' : 'Call Customer'}
+                        {t('custCallCustomer')}
                       </Text>
                     </Pressable>
                   </View>
@@ -689,17 +684,17 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                   ]}>
                   <Ionicons name="arrow-back" size={18} color={theme.text} />
                   <Text style={[styles.backNavText, { color: theme.text }]}>
-                    {isUrdu ? 'واپسی' : 'Back'}
+                    {t('custBack')}
                   </Text>
                 </Pressable>
 
                 <View style={styles.subviewNavCenter}>
                   <Text style={[styles.subviewNavTitle, { color: theme.text }]}>
                     {activeSection === 'payment'
-                      ? (isUrdu ? 'وصولی درج کریں' : 'Receive Payment')
+                      ? t('custReceivePayment')
                       : activeSection === 'credit'
-                        ? (isUrdu ? 'ادھار درج کریں' : 'Add Udhaar')
-                        : (isUrdu ? 'سابقہ لین دین کی تفصیل' : 'Previous Transactions')}
+                        ? t('custAddUdhaar')
+                        : t('custPreviousTransactions')}
                   </Text>
                   <Text style={[styles.subviewNavSubtitle, { color: theme.textSecondary }]} numberOfLines={1}>
                     {primaryName}
@@ -733,7 +728,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     ]}>
                     <View style={styles.ledgerSummaryItem}>
                       <Text style={[styles.ledgerSummaryLabel, { color: '#DC2626' }]}>
-                        {isUrdu ? 'کل ادھار' : 'Total Udhaar'}
+                        {t('custTotalUdhaar')}
                       </Text>
                       <Text style={[styles.ledgerSummaryValue, { color: '#DC2626' }]}>
                         {settings.currencySymbol}{totalCredit.toLocaleString()}
@@ -742,7 +737,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     <View style={styles.ledgerSummaryDivider} />
                     <View style={styles.ledgerSummaryItem}>
                       <Text style={[styles.ledgerSummaryLabel, { color: '#16A34A' }]}>
-                        {isUrdu ? 'کل وصولی' : 'Total Received'}
+                        {t('custTotalReceived')}
                       </Text>
                       <Text style={[styles.ledgerSummaryValue, { color: '#16A34A' }]}>
                         {settings.currencySymbol}{totalPaid.toLocaleString()}
@@ -751,7 +746,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     <View style={styles.ledgerSummaryDivider} />
                     <View style={styles.ledgerSummaryItem}>
                       <Text style={[styles.ledgerSummaryLabel, { color: theme.textSecondary }]}>
-                        {isUrdu ? 'بقایا بیلنس' : 'Balance Due'}
+                        {t('custBalanceDue')}
                       </Text>
                       <Text
                         style={[
@@ -781,7 +776,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                           styles.historyFilterPillText,
                           { color: historyFilter === 'all' ? '#FFFFFF' : theme.text },
                         ]}>
-                        {isUrdu ? `تمام (${customer.transactions?.length || 0})` : `All (${customer.transactions?.length || 0})`}
+                        {`${t('custAllWord')} (${customer.transactions?.length || 0})`}
                       </Text>
                     </Pressable>
 
@@ -801,7 +796,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                           styles.historyFilterPillText,
                           { color: historyFilter === 'payment' ? '#FFFFFF' : theme.text },
                         ]}>
-                        {isUrdu ? 'وصولیاں (Payments)' : 'Payments'}
+                        {t('custPaymentsPill')}
                       </Text>
                     </Pressable>
 
@@ -821,7 +816,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                           styles.historyFilterPillText,
                           { color: historyFilter === 'credit' ? '#FFFFFF' : theme.text },
                         ]}>
-                        {isUrdu ? 'ادھار (Udhaar)' : 'Udhaar'}
+                        {t('custUdhaarPill')}
                       </Text>
                     </Pressable>
                   </View>
@@ -835,12 +830,10 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                       <View style={styles.historyEmptyBox}>
                         <Ionicons name="receipt-outline" size={36} color={theme.textSecondary} />
                         <Text style={[styles.historyEmptyTitle, { color: theme.text }]}>
-                          {isUrdu ? 'کوئی ریکارڈ نہیں ملا' : 'No Transactions Found'}
+                          {t('custNoTxTitle')}
                         </Text>
                         <Text style={[styles.historyEmptySub, { color: theme.textSecondary }]}>
-                          {isUrdu
-                            ? 'اس گاہک کا کوئی لین دین درج نہیں ہے۔'
-                            : 'No entries recorded for this filter.'}
+                          {t('custNoTxSub')}
                         </Text>
                       </View>
                     ) : (
@@ -892,9 +885,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                                     styles.txStatementTitle,
                                     { color: isPayment ? '#15803D' : '#991B1B' },
                                   ]}>
-                                  {isPayment
-                                    ? (isUrdu ? 'وصولی / ادائیگی' : 'Payment Received')
-                                    : (isUrdu ? 'ادھار خریداری' : 'Credit Purchase')}
+                                  {isPayment ? t('custTxPayment') : t('custTxCredit')}
                                 </Text>
                                 {tx.billNumber ? (
                                   <View style={styles.txBillBadge}>
@@ -965,7 +956,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                         styles.currentDebtCalloutLabel,
                         { color: activeSection === 'payment' ? '#15803D' : '#991B1B' },
                       ]}>
-                      {isUrdu ? 'موجودہ واجب الادا بقایا ادھار:' : 'Current Outstanding Balance:'}
+                      {t('custCurrentBalance')}
                     </Text>
                     <Text
                       style={[
@@ -990,16 +981,14 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                           ]}>
                           <Ionicons name="flash" size={15} color="#16A34A" />
                           <Text style={styles.fullSettlementText}>
-                            {isUrdu
-                              ? `مکمل بقایا ادا کریں (${settings.currencySymbol} ${customer.totalDebt.toLocaleString()})`
-                              : `Full Due Amount (${settings.currencySymbol} ${customer.totalDebt.toLocaleString()})`}
+                            {`${t('custFullDuePre')}${settings.currencySymbol} ${customer.totalDebt.toLocaleString()})`}
                           </Text>
                         </Pressable>
                       ) : null}
 
                       {/* Big Amount Input Box */}
                       <Text style={[styles.inputFieldLabel, { color: theme.textSecondary }]}>
-                        {isUrdu ? 'وصول شدہ رقم (روپے)' : 'Payment Amount'}
+                        {t('custPaymentAmountLabel')}
                       </Text>
                       <View
                         style={[
@@ -1058,14 +1047,14 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             { backgroundColor: settings.darkMode ? 'rgba(239,68,68,0.12)' : '#FEE2E2' },
                           ]}>
                           <Text style={[styles.incrementChipText, { color: '#DC2626' }]}>
-                            {isUrdu ? 'صاف' : 'Clear'}
+                            {t('custClear')}
                           </Text>
                         </Pressable>
                       </View>
 
                       {/* Payment Mode (Cash vs Online) */}
                       <Text style={[styles.inputFieldLabel, { color: theme.textSecondary, marginTop: 12 }]}>
-                        {isUrdu ? 'ادائیگی کا ذریعہ' : 'Payment Method'}
+                        {t('custPaymentMethodLabel')}
                       </Text>
                       <View style={styles.paymentMethodRow}>
                         <Pressable
@@ -1089,7 +1078,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                               styles.paymentMethodText,
                               { color: paymentMode === 'cash' ? '#FFFFFF' : theme.text },
                             ]}>
-                            {isUrdu ? 'نقد (Cash)' : 'Cash'}
+                            {t('custCashPill')}
                           </Text>
                         </Pressable>
 
@@ -1114,14 +1103,14 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                               styles.paymentMethodText,
                               { color: paymentMode === 'online' ? '#FFFFFF' : theme.text },
                             ]}>
-                            {isUrdu ? 'آن لائن / بینک' : 'Online / Bank'}
+                            {t('custOnlinePill')}
                           </Text>
                         </Pressable>
                       </View>
 
                       {/* Note / Remarks with onFocus Auto-Scroll */}
                       <Text style={[styles.inputFieldLabel, { color: theme.textSecondary, marginTop: 12 }]}>
-                        {isUrdu ? 'تفصیل یا حوالہ نوٹ (اختیاری)' : 'Note / Reference (Optional)'}
+                        {t('custNoteLabel')}
                       </Text>
                       <TextInput
                         value={paymentNote}
@@ -1131,7 +1120,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             formScrollRef.current?.scrollToEnd({ animated: true });
                           }, 150);
                         }}
-                        placeholder={isUrdu ? 'مثلاً بھائی نے جمع کرایا، بینک حوالہ وغیرہ' : 'e.g. Paid by brother, reference #'}
+                        placeholder={t('custNotePlaceholder')}
                         placeholderTextColor={theme.textSecondary}
                         style={[
                           styles.noteInput,
@@ -1159,12 +1148,8 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
                             <Text style={styles.submitActionBtnText}>
                               {paymentAmount && parseFloat(paymentAmount) > 0
-                                ? isUrdu
-                                  ? `وصولی درج کریں · ${settings.currencySymbol} ${parseFloat(paymentAmount).toLocaleString()}`
-                                  : `Confirm Payment · ${settings.currencySymbol} ${parseFloat(paymentAmount).toLocaleString()}`
-                                : isUrdu
-                                  ? 'وصولی محفوظ کریں'
-                                  : 'Confirm Payment'}
+                                ? `${t('custConfirmPayment')} · ${settings.currencySymbol} ${parseFloat(paymentAmount).toLocaleString()}`
+                                : t('custConfirmPaymentPlain')}
                             </Text>
                           </>
                         )}
@@ -1177,7 +1162,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                     <View style={styles.formContainer}>
                       {/* Big Amount Input Box */}
                       <Text style={[styles.inputFieldLabel, { color: theme.textSecondary }]}>
-                        {isUrdu ? 'ادھار کی رقم (روپے)' : 'Udhaar Amount'}
+                        {t('custUdhaarAmountLabel')}
                       </Text>
                       <View
                         style={[
@@ -1238,14 +1223,14 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             { backgroundColor: settings.darkMode ? 'rgba(239,68,68,0.12)' : '#FEE2E2' },
                           ]}>
                           <Text style={[styles.incrementChipText, { color: '#DC2626' }]}>
-                            {isUrdu ? 'صاف' : 'Clear'}
+                            {t('custClear')}
                           </Text>
                         </Pressable>
                       </View>
 
                       {/* Item Description / Bill # Note with onFocus Auto-Scroll */}
                       <Text style={[styles.inputFieldLabel, { color: theme.textSecondary, marginTop: 14 }]}>
-                        {isUrdu ? 'سودا تفصیل یا بل نمبر (اختیاری)' : 'Purchased Items or Bill # (Optional)'}
+                        {t('custItemsNoteLabel')}
                       </Text>
                       <TextInput
                         value={creditNote}
@@ -1255,7 +1240,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             formScrollRef.current?.scrollToEnd({ animated: true });
                           }, 150);
                         }}
-                        placeholder={isUrdu ? 'مثلاً آٹا 5 کلو، گھی 1 لیٹر، یا بل #123' : 'e.g. Atta 5kg, Cooking Oil 1L, or Bill #45'}
+                        placeholder={t('custItemsNotePlaceholder')}
                         placeholderTextColor={theme.textSecondary}
                         style={[
                           styles.noteInput,
@@ -1283,12 +1268,8 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
                             <Ionicons name="add-circle" size={20} color="#FFFFFF" />
                             <Text style={styles.submitActionBtnText}>
                               {creditAmount && parseFloat(creditAmount) > 0
-                                ? isUrdu
-                                  ? `ادھار درج کریں · ${settings.currencySymbol} ${parseFloat(creditAmount).toLocaleString()}`
-                                  : `Add Udhaar · ${settings.currencySymbol} ${parseFloat(creditAmount).toLocaleString()}`
-                                : isUrdu
-                                  ? 'ادھار محفوظ کریں'
-                                  : 'Add Udhaar'}
+                                ? `${t('custAddUdhaar')} · ${settings.currencySymbol} ${parseFloat(creditAmount).toLocaleString()}`
+                                : t('custAddUdhaarPlain')}
                             </Text>
                           </>
                         )}

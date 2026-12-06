@@ -21,6 +21,7 @@ import { CASH_OUT_STORAGE_KEY } from '@/components/CashOutModal';
 import { getPaymentBreakdown } from '@/utils/payment';
 import { ONBOARDING_FLAG, requestOnboardingRestart } from '@/utils/onboardingGate';
 import { Sale } from '@/types';
+import type { TranslationKey } from '@/constants/translations';
 
 /**
  * Home — "Calm Ring" (locked by the user 2026-12-03, built from the
@@ -45,14 +46,14 @@ function fmtClock(ts: number): string {
   return `${h}:${m} ${suffix}`;
 }
 
-function timeAgo(ts: number, isUrdu: boolean): string {
+function timeAgo(ts: number, tr: (key: TranslationKey) => string): string {
   const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
-  if (mins < 1) return isUrdu ? 'ابھی' : 'just now';
-  if (mins < 60) return isUrdu ? `${mins} منٹ پہلے` : `${mins} min ago`;
+  if (mins < 1) return tr('dashJustNow');
+  if (mins < 60) return `${mins} ${tr('dashMinAgo')}`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return isUrdu ? `${hrs} گھنٹے پہلے` : `${hrs} hr ago`;
+  if (hrs < 24) return `${hrs} ${tr('dashHrAgo')}`;
   const days = Math.floor(hrs / 24);
-  return isUrdu ? `${days} دن پہلے` : `${days} d ago`;
+  return `${days} ${tr('dashDayAgo')}`;
 }
 
 /** Count-up from the last value this screen showed (never from zero). */
@@ -173,6 +174,7 @@ export const DashboardScreen: React.FC = () => {
     settings,
     setActiveTab,
     language,
+    t,
     showAlert,
   } = useShop();
 
@@ -337,26 +339,20 @@ export const DashboardScreen: React.FC = () => {
   );
 
   const owner = (settings.ownerName || '').trim();
-  const greeting = isUrdu
-    ? owner
-      ? `السلام علیکم، ${owner} بھائی`
-      : 'السلام علیکم!'
-    : owner
-      ? `Assalam-o-Alaikum, ${owner} Bhai`
-      : 'Assalam-o-Alaikum!';
+  const greeting = owner
+    ? `${t('dashGreeting')}${t('dashGreetJoin')}${owner} ${t('dashBhai')}`
+    : `${t('dashGreeting')}!`;
   const shopLine = `${dateLabel} · ${isUrdu ? settings.shopNameUrdu || settings.shopName : settings.shopName}`;
 
   const handleRestartSetup = () => {
     showAlert({
       type: 'warning',
-      title: isUrdu ? 'سیٹ اپ دوبارہ؟' : 'Restart Setup?',
-      message: isUrdu
-        ? 'آن بورڈنگ دوبارہ کھل جائے گی۔ آپ کا موجودہ ڈیٹا محفوظ رہے گا — لیکن اگر آپ ڈیمو منتخب کرتے ہیں تو ڈیمو ڈیٹا لوڈ ہو جائے گا۔'
-        : 'Onboarding will open again. Your current data stays safe — unless you pick the demo, which loads demo data.',
+      title: t('dashRestartTitle'),
+      message: t('dashRestartMsg'),
       buttons: [
-        { text: isUrdu ? 'رہنے دیں' : 'Cancel', style: 'cancel' },
+        { text: t('dashStayBtn'), style: 'cancel' },
         {
-          text: isUrdu ? 'دوبارہ سیٹ اپ' : 'Restart Setup',
+          text: t('dashRestartBtn'),
           style: 'primary',
           onPress: async () => {
             await AsyncStorage.removeItem(ONBOARDING_FLAG).catch(() => {});
@@ -378,17 +374,11 @@ export const DashboardScreen: React.FC = () => {
     null;
   const payLabel = (m?: string) =>
     m === 'cash'
-      ? isUrdu
-        ? 'نقد'
-        : 'Cash'
+      ? t('dashPayCash')
       : m === 'online'
-        ? isUrdu
-          ? 'آن لائن'
-          : 'Online'
+        ? t('dashPayOnline')
         : m === 'udhaar'
-          ? isUrdu
-            ? 'ادھار'
-            : 'Khata'
+          ? t('dashPayKhata')
           : '';
 
   return (
@@ -407,7 +397,7 @@ export const DashboardScreen: React.FC = () => {
         <View style={styles.heroRow}>
           <View style={styles.heroLeft}>
             <Text style={[styles.heroLabel, { color: muted }, isUrdu && styles.rtl]}>
-              {isUrdu ? 'آج کی فروخت' : "TODAY'S SALES"}
+              {t('dashTodaySales')}
             </Text>
             <Text style={[styles.heroAmount, { color: ink }]}>
               <Text style={styles.heroRs}>{settings.currencySymbol || 'Rs.'}</Text>
@@ -415,15 +405,15 @@ export const DashboardScreen: React.FC = () => {
               {fmt(displayTotal)}
             </Text>
             <Text style={[styles.heroMeta, { color: muted }, isUrdu && styles.rtl]}>
-              {todayInfo.count} {isUrdu ? 'بل' : 'bills'} · {isUrdu ? 'منافع' : 'profit'} {fmtRs(todayProfit)}
+              {todayInfo.count} {t('dashBillsWord')} · {t('dashProfitWord')} {fmtRs(todayProfit)}
             </Text>
             {todayInfo.first !== null ? (
               <Text style={[styles.bohani, { color: goldText }, isUrdu && styles.rtl]}>
-                ✓ {isUrdu ? `پہلی بوهنی ${fmtClock(todayInfo.first)} — دن شروع` : `Pehli bohani ${fmtClock(todayInfo.first)} — din shuru`}
+                ✓ {t('dashBohaniFirstPre')} {fmtClock(todayInfo.first)} {t('dashBohaniFirstPost')}
               </Text>
             ) : (
               <Text style={[styles.bohani, { color: muted }, isUrdu && styles.rtl]}>
-                {isUrdu ? 'پہلی بوهنی کا انتظار ہے' : 'Pehli bohani ka intezaar hai'}
+                {t('dashBohaniWaiting')}
               </Text>
             )}
           </View>
@@ -454,15 +444,11 @@ export const DashboardScreen: React.FC = () => {
               </Svg>
               <View style={styles.ringCenter}>
                 <Text style={[styles.ringPct, { color: ink }]}>{Math.round(ringPct)}%</Text>
-                <Text style={[styles.ringGoalLbl, { color: muted }]}>{isUrdu ? 'گول' : 'GOAL'}</Text>
+                <Text style={[styles.ringGoalLbl, { color: muted }]}>{t('dashGoal')}</Text>
               </View>
             </View>
             <Text style={[styles.ringCap, { color: muted }]}>
-              {pct >= 100
-                ? isUrdu
-                  ? 'گول پورا — شاباش!'
-                  : 'Goal pura — shabash!'
-                : `${fmtRs(goal)} ${isUrdu ? 'روز کا' : 'a day'}`}
+              {pct >= 100 ? t('dashGoalDone') : `${fmtRs(goal)} ${t('dashPerDay')}`}
             </Text>
           </View>
         </View>
@@ -471,9 +457,9 @@ export const DashboardScreen: React.FC = () => {
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           <ActionButton
             art={ART_NEW_BILL}
-            label={isUrdu ? 'نیا بل' : 'New Bill'}
-            value={isUrdu ? 'شروع کریں' : 'Start'}
-            sub={isUrdu ? 'فروخت شروع کریں' : 'Start selling'}
+            label={t('dashNewBill')}
+            value={t('dashStart')}
+            sub={t('dashStartSelling')}
             valueColor={ink}
             bandBg={bandBg}
             ink={ink}
@@ -483,14 +469,12 @@ export const DashboardScreen: React.FC = () => {
           />
           <ActionButton
             art={ART_KHATA}
-            label={isUrdu ? 'کھاتہ' : 'Khata'}
+            label={t('khata')}
             value={fmtRs(totalUdhaarReceivable)}
             sub={
               pendingKhataCount === 0
-                ? isUrdu
-                  ? 'سب صاف'
-                  : 'All clear'
-                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}`
+                ? t('dashAllClear')
+                : `${pendingKhataCount} ${t('dashCustomersWord')}`
             }
             valueColor={ink}
             bandBg={bandBg}
@@ -501,19 +485,15 @@ export const DashboardScreen: React.FC = () => {
           />
           <ActionButton
             art={ART_STOCK}
-            label={isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
+            label={t('dashStockAlert')}
             value={
               stockAlert
                 ? stockAlert.out
-                  ? isUrdu
-                    ? 'ختم'
-                    : 'Out'
-                  : `${stockAlert.product.stock} left`
-                : isUrdu
-                  ? 'ٹھیک ہے'
-                  : 'All fine'
+                  ? t('dashOut')
+                  : `${stockAlert.product.stock} ${t('dashLeftSuffix')}`
+                : t('dashAllFine')
             }
-            sub={stockAlert ? stockAlert.product.name : isUrdu ? 'تمام اسٹاک ٹھیک' : 'All stock is fine'}
+            sub={stockAlert ? stockAlert.product.name : t('dashAllStockFine')}
             valueColor={stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink}
             bandBg={bandBg}
             ink={ink}
@@ -526,14 +506,12 @@ export const DashboardScreen: React.FC = () => {
         <View style={[styles.btnRow, { marginTop: 10 }, isUrdu && { flexDirection: 'row-reverse' }]}>
           <ActionButton
             art={ART_LAST_BILL}
-            label={isUrdu ? 'آخری بل' : 'Last bill'}
+            label={t('dashLastBill')}
             value={lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
             sub={
               lastBill
-                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
-                : isUrdu
-                  ? 'ابھی کوئی بل نہیں'
-                  : 'No bills yet'
+                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), t)}`
+                : t('dashNoBillsYet')
             }
             valueColor={ink}
             bandBg={bandBg}
@@ -544,9 +522,9 @@ export const DashboardScreen: React.FC = () => {
           />
           <ActionButton
             art={ART_ADD_ITEM}
-            label={isUrdu ? 'آئٹم شامل' : 'Add Item'}
-            value={isUrdu ? 'نیا' : 'New'}
-            sub={isUrdu ? 'نیا پروڈکٹ' : 'New product'}
+            label={t('dashAddItem')}
+            value={t('dashNew')}
+            sub={t('dashNewProduct')}
             valueColor={ink}
             bandBg={bandBg}
             ink={ink}
@@ -556,9 +534,9 @@ export const DashboardScreen: React.FC = () => {
           />
           <ActionButton
             art={ART_DAY_END}
-            label={isUrdu ? 'دن بند' : 'Day-End'}
-            value={isUrdu ? 'بند کریں' : 'Close'}
-            sub={isUrdu ? 'دن کا حساب' : "Day's summary"}
+            label={t('dashDayEnd')}
+            value={t('dashClose')}
+            sub={t('dashDaySummary')}
             valueColor={ink}
             bandBg={bandBg}
             ink={ink}
@@ -573,7 +551,6 @@ export const DashboardScreen: React.FC = () => {
           <DayCompareGraph
             sales={sales}
             businessHours={settings.businessHours}
-            isUrdu={isUrdu}
             darkMode={dark}
           />
         </View>
@@ -582,7 +559,7 @@ export const DashboardScreen: React.FC = () => {
         <Pressable onPress={handleRestartSetup} style={styles.restartBtn} hitSlop={8}>
           <Ionicons name="refresh-outline" size={15} color={muted} />
           <Text style={[styles.restartText, { color: muted }]}>
-            {isUrdu ? 'سیٹ اپ دوبارہ چلائیں' : 'Restart Setup'}
+            {t('dashRestartLink')}
           </Text>
         </Pressable>
       </ScrollView>

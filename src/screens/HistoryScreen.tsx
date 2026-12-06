@@ -184,7 +184,7 @@ export const HistoryScreen: React.FC = () => {
         };
       case 'custom':
         return {
-          label: isUrdu ? 'کسٹم' : 'Custom',
+          label: t('histCustom'),
           pillBg: settings.darkMode ? 'rgba(245, 158, 11, 0.16)' : '#FEF3C7',
           pillBorder: settings.darkMode ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
           textColor: settings.darkMode ? '#FBBF24' : '#B45309',
@@ -229,7 +229,7 @@ export const HistoryScreen: React.FC = () => {
       case 'all':
       default:
         return {
-          label: isUrdu ? 'تمام' : 'All',
+          label: t('modeAll'),
           dotColor: theme.primary,
           pillBg: cardBg,
           pillBorder: softBorder,
@@ -417,7 +417,7 @@ export const HistoryScreen: React.FC = () => {
         iconColor: '#0284C7',
         badgeBg: settings.darkMode ? 'rgba(2, 132, 199, 0.18)' : '#E0F2FE',
         badgeColor: '#0284C7',
-        label: isUrdu ? `جزوی نقد + ادھار (${settings.currencySymbol}${cleanPaid})` : `Split (Paid ${settings.currencySymbol}${cleanPaid})`,
+        label: `${t('histSplitPre')}${settings.currencySymbol}${cleanPaid})`,
         border: softBorder,
       };
     }
@@ -442,7 +442,7 @@ export const HistoryScreen: React.FC = () => {
       return saleDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
     if (isSameDay(saleDate, yesterday)) {
-      return language === 'ur' ? 'کل' : 'Yesterday';
+      return t('histYesterday');
     }
     return saleDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
@@ -467,15 +467,15 @@ export const HistoryScreen: React.FC = () => {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <SubScreenHeader
-        title={isUrdu ? 'آج کا حساب و بلز' : 'Hisaab & Bills'}
-        subtitle={`${filteredSales.length} ${isUrdu ? 'بل' : filteredSales.length === 1 ? 'bill' : 'bills'}`}
+        title={t('histTitle')}
+        subtitle={`${filteredSales.length} ${filteredSales.length === 1 ? t('histBillOne') : t('histBillMany')}`}
         onBack={() => setActiveTab('dashboard')}
       />
       {isAnyMenuMounted && (
         <Pressable
           style={styles.menuBackdrop}
           onPress={closeAllMenus}
-          accessibilityLabel="Close filter menus"
+          accessibilityLabel={t('histCloseFilterMenus')}
         />
       )}
       <View style={styles.topSection}>
@@ -488,7 +488,7 @@ export const HistoryScreen: React.FC = () => {
               <Pressable
                 onPress={toggleDateMenu}
                 accessibilityRole="button"
-                accessibilityLabel={language === 'ur' ? 'تاریخ فلٹر' : 'Date filter'}
+                accessibilityLabel={t('histDateFilterA11y')}
                 style={({ pressed }) => [
                   styles.filterPill,
                   {
@@ -570,7 +570,7 @@ export const HistoryScreen: React.FC = () => {
               <Pressable
                 onPress={toggleModeMenu}
                 accessibilityRole="button"
-                accessibilityLabel={language === 'ur' ? 'ادائیگی موڈ فلٹر' : 'Payment mode filter'}
+                accessibilityLabel={t('histPaymentFilterA11y')}
                 style={({ pressed }) => [
                   styles.filterPill,
                   {
@@ -643,7 +643,7 @@ export const HistoryScreen: React.FC = () => {
                               {opt.label}
                             </Text>
                             <Text style={[styles.menuItemSub, { color: theme.textMuted }]}>
-                              {opt.count} {language === 'ur' ? 'بل' : opt.count === 1 ? 'bill' : 'bills'}
+                              {opt.count} {opt.count === 1 ? t('histBillOne') : t('histBillMany')}
                             </Text>
                           </View>
                           {active && <Ionicons name="checkmark" size={15} color={theme.primary} />}
@@ -682,35 +682,27 @@ export const HistoryScreen: React.FC = () => {
             dotColor={isDark ? '#818CF8' : '#4F46E5'}
             eyebrow={
               filter === 'today'
-                ? language === 'ur'
-                  ? 'آج کی فروخت'
-                  : "TODAY'S BILLS"
+                ? t('histEyebrowToday')
                 : filter === 'week'
-                  ? language === 'ur'
-                    ? 'اس ہفتے کی فروخت'
-                    : 'THIS WEEK BILLS'
+                  ? t('histEyebrowWeek')
                   : filter === 'month'
-                    ? language === 'ur'
-                      ? 'اس مہینے کی فروخت'
-                      : 'THIS MONTH BILLS'
+                    ? t('histEyebrowMonth')
                     : filter === 'custom'
                       ? formatDayChip(customDate).toUpperCase()
-                      : language === 'ur'
-                        ? 'کل بلز خلاصہ'
-                        : 'ALL BILLS SUMMARY'
+                      : t('histEyebrowAll')
             }
             eyebrowColor={isDark ? '#A5B4FC' : '#4338CA'}
-            pillText={`${completedCount} ${language === 'ur' ? 'بل' : completedCount === 1 ? 'bill' : 'bills'}`}
+            pillText={`${completedCount} ${completedCount === 1 ? t('histBillOne') : t('histBillMany')}`}
             currencySymbol={settings.currencySymbol}
             currencyColor={isDark ? '#818CF8' : '#4F46E5'}
             heroValue={filterRevenue.toLocaleString()}
             metrics={[
               {
-                label: language === 'ur' ? 'نقد وصول' : 'Received',
+                label: t('histReceived'),
                 value: `${settings.currencySymbol}${formatCompactPrice(filterCashTotal)}`,
               },
               {
-                label: language === 'ur' ? 'ادھار' : 'On Udhaar',
+                label: t('histOnUdhaar'),
                 value: `${settings.currencySymbol}${formatCompactPrice(filterUdhaarTotal)}`,
                 valueColor:
                   filterUdhaarTotal > 0
@@ -720,7 +712,7 @@ export const HistoryScreen: React.FC = () => {
                     : undefined,
               },
               {
-                label: language === 'ur' ? 'خالص منافع' : 'Profit',
+                label: t('histProfit'),
                 value: `${settings.currencySymbol}${formatCompactPrice(filterProfit)}`,
                 valueColor: isDark ? '#34D399' : '#047857',
               },
@@ -778,15 +770,7 @@ export const HistoryScreen: React.FC = () => {
             icon="receipt-outline"
             mascotMood="present"
             title={t('noSalesFound')}
-            subtitle={
-              searchQuery
-                ? language === 'ur'
-                  ? 'مختلف نام یا بل نمبر تلاش کریں'
-                  : 'Try a different search term.'
-                : language === 'ur'
-                  ? 'ابھی تک کوئی بل نہیں بنایا'
-                  : 'No bills found for the selected period.'
-            }
+            subtitle={searchQuery ? t('histEmptySearchSub') : t('histEmptyPeriodSub')}
             actionLabel={!searchQuery ? t('newBillBtn') : undefined}
             onAction={!searchQuery ? () => setActiveTab('sale') : undefined}
           />
@@ -816,7 +800,7 @@ export const HistoryScreen: React.FC = () => {
                 ? {
                     bg: isDark ? 'rgba(148,163,184,0.16)' : '#F1F5F9',
                     text: theme.textMuted,
-                    label: isUrdu ? 'واپس' : 'Refunded',
+                    label: t('histRefunded'),
                   }
                 : isUdhaar && baki > 0
                   ? {
@@ -824,23 +808,19 @@ export const HistoryScreen: React.FC = () => {
                       text: theme.danger,
                       label:
                         cleanPaid > 0
-                          ? isUrdu
-                            ? `باقی ${settings.currencySymbol}${formatCompactPrice(baki)}`
-                            : `Due ${settings.currencySymbol}${formatCompactPrice(baki)}`
-                          : isUrdu
-                            ? 'ادھار'
-                            : 'Udhaar',
+                          ? `${t('histDuePre')}${settings.currencySymbol}${formatCompactPrice(baki)}`
+                          : t('histUdhaarBadge'),
                     }
                   : sale.paymentMethod === 'online'
                     ? {
                         bg: softBlueBg,
                         text: accentBlue,
-                        label: isUrdu ? 'آن لائن' : 'Online',
+                        label: t('histOnlineBadge'),
                       }
                     : {
                         bg: isDark ? 'rgba(16,185,129,0.16)' : '#ECFDF5',
                         text: isDark ? '#34D399' : '#059669',
-                        label: isUrdu ? 'نقد' : 'Paid',
+                        label: t('histPaidBadge'),
                       };
 
               return (
@@ -885,12 +865,12 @@ export const HistoryScreen: React.FC = () => {
                       <Text
                         style={[styles.billNo, { color: isRefunded ? theme.textMuted : theme.text }]}
                         numberOfLines={1}>
-                        {sale.customerName || (isUrdu ? 'کاؤنٹر بل' : 'Counter Sale')}
+                        {sale.customerName || t('histCounterSale')}
                       </Text>
                       <Text style={[styles.billMeta, { color: theme.textMuted }]} numberOfLines={1}>
                         {formatSaleTime(sale.date)}
                         {'  ·  '}
-                        {itemCount} {isUrdu ? 'اشیاء' : itemCount === 1 ? 'item' : 'items'}
+                        {itemCount} {itemCount === 1 ? t('histItemOne') : t('histItemMany')}
                         {'  ·  '}#
                         {sale.billNumber.startsWith('INV') ? sale.billNumber : `INV-${sale.billNumber}`}
                       </Text>
@@ -944,7 +924,7 @@ export const HistoryScreen: React.FC = () => {
                           ]}>
                           <Ionicons name="logo-whatsapp" size={15} color={theme.danger} />
                           <Text style={[styles.remindInlineText, { color: theme.danger }]}>
-                            {isUrdu ? 'یاد دہانی بھیجیں' : 'Remind'}
+                            {t('histRemind')}
                           </Text>
                         </Pressable>
                       ) : (
