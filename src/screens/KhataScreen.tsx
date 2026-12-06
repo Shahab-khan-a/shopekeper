@@ -404,7 +404,9 @@ export const KhataScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Floating Add Customer */}
+      {/* Floating Add Customer — hidden while the empty state shows its own Add
+          button, so there is never more than one add path on screen */}
+      {!(filteredCustomers.length === 0 && !searchQuery && selectedFilter === 'all') && (
       <Pressable
         onPress={handleOpenAddCustomer}
         accessibilityRole="button"
@@ -419,6 +421,7 @@ export const KhataScreen: React.FC = () => {
           {isUrdu ? 'نیا گاہک' : 'Add Customer'}
         </Text>
       </Pressable>
+      )}
 
       <CustomerActionSheet
         visible={actionSheetCustomer !== null}

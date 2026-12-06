@@ -582,7 +582,9 @@ export const ProductsScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Add Product — always reachable, never buried at the grid's end */}
+      {/* Add Product — always reachable while products are listed; hidden on the
+          empty states, which carry their own Add button (never two add paths) */}
+      {filteredProducts.length > 0 && (
       <Pressable
         onPress={() => {
           setEditingProduct(null);
@@ -597,6 +599,7 @@ export const ProductsScreen: React.FC = () => {
         ]}>
         <Ionicons name="add" size={30} color="#FFFFFF" />
       </Pressable>
+      )}
 
       <ProductActionSheet
         product={actionProduct}
