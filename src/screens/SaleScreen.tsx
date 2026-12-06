@@ -17,7 +17,7 @@ import { formatCompactPrice } from '@/utils/formatters';
 import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
 import { BillSavedSheet } from '@/components/BillSavedSheet';
-import { announceBoltaGalla } from '@/utils/soundbox';
+import { playCashRegisterChime } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -1026,12 +1026,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setShowSuccessToast(true);
 
     if (settings.enableSound !== false) {
-      announceBoltaGalla({
-        amount: finalAmount,
-        method,
-        customerName: cName,
-        language: language === 'ur' ? 'ur' : 'en',
-      });
+      playCashRegisterChime();
     }
 
     // The Bill Saved sheet stays until the keeper dismisses it (no auto-hide).

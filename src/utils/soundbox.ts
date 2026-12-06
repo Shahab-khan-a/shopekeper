@@ -1,13 +1,5 @@
 import { Platform } from 'react-native';
 
-export interface BoltaGallaOptions {
-  amount: number;
-  method: 'cash' | 'online' | 'udhaar';
-  providerName?: string;
-  customerName?: string;
-  language?: 'en' | 'ur';
-}
-
 /**
  * Play a synthesized, crisp cash-register / bell chime using Web Audio API.
  * Requires 0 external audio files and works offline seamlessly.
@@ -48,81 +40,5 @@ export function playCashRegisterChime(): void {
     osc2.stop(now + 0.55);
   } catch {
     // Graceful silent fallback if AudioContext is blocked by browser policy
-  }
-}
-
-/**
- * "Bolta Galla" Urdu & English Voice Confirmation Box.
- * Speaks the payment confirmation aloud just like a commercial POS soundbox.
- */
-export function announceBoltaGalla(options: BoltaGallaOptions): void {
-  const { amount, method, providerName = 'Online', customerName = '', language = 'ur' } = options;
-
-  // 1. Always play the celebratory counter chime first
-  playCashRegisterChime();
-
-  // 2. Synthesize voice if speech synthesis is available
-  if (Platform.OS !== 'web' || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return;
-  }
-
-  try {
-    window.speechSynthesis.cancel(); // Stop any pending speech
-
-    let textToSpeak = '';
-    const roundedAmount = Math.round(amount);
-
-    if (language === 'ur') {
-      if (method === 'cash') {
-        textToSpeak = `الحمدللہ! ${roundedAmount} روپے نقد وصول ہوئے۔ شکریہ!`;
-      } else if (method === 'online') {
-        textToSpeak = `${providerName} پر ${roundedAmount} روپے موصول ہوئے۔ شکریہ!`;
-      } else {
-        const cText = customerName ? customerName : 'گاہک';
-        textToSpeak = `${cText} کے کھاتے میں ${roundedAmount} روپے درج ہوئے۔`;
-      }
-    } else {
-      if (method === 'cash') {
-        textToSpeak = `Alhamdulillah! ${roundedAmount} rupees cash received. Thank you!`;
-      } else if (method === 'online') {
-        textToSpeak = `${roundedAmount} rupees received via ${providerName}. Thank you!`;
-      } else {
-        const cText = customerName ? customerName : 'Customer';
-        textToSpeak = `${roundedAmount} rupees recorded in credit for ${cText}.`;
-      }
-    }
-
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    const voices = window.speechSynthesis.getVoices();
-
-    if (language === 'ur') {
-      const urduVoice = voices.find(
-        (v) => v.lang.toLowerCase().startsWith('ur') || v.lang.toLowerCase().startsWith('hi')
-      );
-      if (urduVoice) {
-        utterance.voice = urduVoice;
-      }
-      utterance.lang = urduVoice ? urduVoice.lang : 'ur-PK';
-    } else {
-      const enVoice = voices.find((v) => v.lang.toLowerCase().includes('en-pk') || v.lang.toLowerCase().includes('en-in')) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-      if (enVoice) {
-        utterance.voice = enVoice;
-      }
-      utterance.lang = 'en-US';
-    }
-
-    utterance.rate = 0.95;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-
-    // Small delay so chime finishes cleanly before voice speaks
-    setTimeout(() => {
-      try {
-        window.speechSynthesis.speak(utterance);
-      } catch {}
-    }, 180);
-  } catch (e) {
-    console.warn('Bolta Galla voice announce failed:', e);
   }
 }
