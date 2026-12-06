@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -104,6 +105,62 @@ function useCountUp(target: number): number {
   return display;
 }
 
+// Quick-action artwork (generated for these buttons; soft colour fields, no text)
+const ART_NEW_BILL = require('../../assets/home-actions/new-bill.jpg');
+const ART_KHATA = require('../../assets/home-actions/khata.jpg');
+const ART_STOCK = require('../../assets/home-actions/stock.jpg');
+const ART_LAST_BILL = require('../../assets/home-actions/last-bill.jpg');
+const ART_ADD_ITEM = require('../../assets/home-actions/add-item.jpg');
+const ART_DAY_END = require('../../assets/home-actions/day-end.jpg');
+
+interface ActionButtonProps {
+  art: number;
+  label: string;
+  value: string;
+  sub: string;
+  valueColor: string;
+  bandBg: string;
+  ink: string;
+  muted: string;
+  shadow: object | null;
+  onPress: () => void;
+}
+
+const ActionButton: React.FC<ActionButtonProps> = ({
+  art,
+  label,
+  value,
+  sub,
+  valueColor,
+  bandBg,
+  ink,
+  muted,
+  shadow,
+  onPress,
+}) => (
+  <Pressable
+    style={({ pressed }) => [
+      styles.btnCard,
+      shadow,
+      pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
+    ]}
+    onPress={onPress}
+  >
+    <Image source={art} style={styles.btnArt} resizeMode="cover" />
+    <View style={[styles.btnBand, { backgroundColor: bandBg }]}>
+      <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={[styles.btnValue, { color: valueColor }]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
+        {sub}
+      </Text>
+    </View>
+  </Pressable>
+);
+
 export const DashboardScreen: React.FC = () => {
   const {
     todaySalesTotal,
@@ -127,6 +184,7 @@ export const DashboardScreen: React.FC = () => {
   const ink = dark ? theme.text : '#14201B';
   const muted = dark ? theme.textMuted : '#7A8A81';
   const cardBg = dark ? theme.card : '#FFFFFF';
+  const bandBg = dark ? 'rgba(15,23,32,0.94)' : 'rgba(255,255,255,0.94)';
   const goldText = dark ? '#FBBF24' : '#B45309';
   const ringTrack = dark ? '#263449' : '#E7E3D3';
   const rowBorder = dark ? 'rgba(255,255,255,0.07)' : '#F0EBDB';
@@ -409,81 +467,43 @@ export const DashboardScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Quick actions — rounded square buttons, 3 columns x 2 rows (user layout) */}
+        {/* Quick actions — image buttons, 3 columns x 2 rows; New Bill first (user layout) */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
-          {/* Khata */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
-            onPress={() => setActiveTab('khata')}
-          >
-            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(5,150,105,0.22)' : '#DCFCE7' }]}>
-              <Ionicons name="book-outline" size={21} color="#059669" />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'کھاتہ' : 'Khata'}
-            </Text>
-            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
-              {fmtRs(totalUdhaarReceivable)}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {pendingKhataCount === 0
+          <ActionButton
+            art={ART_NEW_BILL}
+            label={isUrdu ? 'نیا بل' : 'New Bill'}
+            value={isUrdu ? 'شروع کریں' : 'Start'}
+            sub={isUrdu ? 'فروخت شروع کریں' : 'Start selling'}
+            valueColor={ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
+            onPress={() => setActiveTab('sale')}
+          />
+          <ActionButton
+            art={ART_KHATA}
+            label={isUrdu ? 'کھاتہ' : 'Khata'}
+            value={fmtRs(totalUdhaarReceivable)}
+            sub={
+              pendingKhataCount === 0
                 ? isUrdu
                   ? 'سب صاف'
                   : 'All clear'
-                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}`}
-            </Text>
-          </Pressable>
-
-          {/* Stock alert */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
-            onPress={() => setActiveTab('products')}
-          >
-            <View
-              style={[
-                styles.btnChip,
-                {
-                  backgroundColor: stockAlert
-                    ? stockAlert.out
-                      ? dark
-                        ? 'rgba(220,38,38,0.22)'
-                        : '#FEE2E2'
-                      : dark
-                        ? 'rgba(245,158,11,0.22)'
-                        : '#FEF3C7'
-                    : dark
-                      ? 'rgba(148,163,184,0.18)'
-                      : '#EEF1EA',
-                },
-              ]}
-            >
-              <Ionicons
-                name="cube-outline"
-                size={21}
-                color={stockAlert ? (stockAlert.out ? '#DC2626' : '#D97706') : muted}
-              />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
-            </Text>
-            <Text
-              style={[
-                styles.btnValue,
-                { color: stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink },
-              ]}
-              numberOfLines={1}
-            >
-              {stockAlert
+                : `${pendingKhataCount} ${isUrdu ? 'گاہک' : 'customers'}`
+            }
+            valueColor={ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
+            onPress={() => setActiveTab('khata')}
+          />
+          <ActionButton
+            art={ART_STOCK}
+            label={isUrdu ? 'اسٹاک الرٹ' : 'Stock alert'}
+            value={
+              stockAlert
                 ? stockAlert.out
                   ? isUrdu
                     ? 'ختم'
@@ -491,114 +511,61 @@ export const DashboardScreen: React.FC = () => {
                   : `${stockAlert.product.stock} left`
                 : isUrdu
                   ? 'ٹھیک ہے'
-                  : 'All fine'}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {stockAlert ? stockAlert.product.name : isUrdu ? 'تمام اسٹاک ٹھیک' : 'All stock is fine'}
-            </Text>
-          </Pressable>
-
-          {/* Last bill */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
-            onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
-          >
-            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(148,163,184,0.18)' : '#EEF1EA' }]}>
-              <Ionicons name="receipt-outline" size={21} color={muted} />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'آخری بل' : 'Last bill'}
-            </Text>
-            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
-              {lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {lastBill
-                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
-                : isUrdu
-                  ? 'ابھی کوئی بل نہیں'
-                  : 'No bills yet'}
-            </Text>
-          </Pressable>
+                  : 'All fine'
+            }
+            sub={stockAlert ? stockAlert.product.name : isUrdu ? 'تمام اسٹاک ٹھیک' : 'All stock is fine'}
+            valueColor={stockAlert ? (stockAlert.out ? '#DC2626' : goldText) : ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
+            onPress={() => setActiveTab('products')}
+          />
         </View>
 
         <View style={[styles.btnRow, { marginTop: 10 }, isUrdu && { flexDirection: 'row-reverse' }]}>
-          {/* New Bill */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
-            onPress={() => setActiveTab('sale')}
-          >
-            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(5,150,105,0.22)' : '#DCFCE7' }]}>
-              <Ionicons name="add-circle-outline" size={21} color="#059669" />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'نیا بل' : 'New Bill'}
-            </Text>
-            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'شروع کریں' : 'Start'}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {isUrdu ? 'فروخت شروع کریں' : 'Start selling'}
-            </Text>
-          </Pressable>
-
-          {/* Add Product */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
+          <ActionButton
+            art={ART_LAST_BILL}
+            label={isUrdu ? 'آخری بل' : 'Last bill'}
+            value={lastBill ? fmtRs(lastBill.grandTotal ?? lastBill.total ?? 0) : '—'}
+            sub={
+              lastBill
+                ? `${payLabel(lastBill.paymentMethod)} · ${timeAgo(new Date(lastBill.date).getTime(), isUrdu)}`
+                : isUrdu
+                  ? 'ابھی کوئی بل نہیں'
+                  : 'No bills yet'
+            }
+            valueColor={ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
+            onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
+          />
+          <ActionButton
+            art={ART_ADD_ITEM}
+            label={isUrdu ? 'آئٹم شامل' : 'Add Item'}
+            value={isUrdu ? 'نیا' : 'New'}
+            sub={isUrdu ? 'نیا پروڈکٹ' : 'New product'}
+            valueColor={ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
             onPress={() => setActiveTab('products')}
-          >
-            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(2,132,199,0.18)' : '#E0F2FE' }]}>
-              <Ionicons name="pricetag-outline" size={21} color="#0284C7" />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'آئٹم شامل' : 'Add Item'}
-            </Text>
-            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'نیا' : 'New'}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {isUrdu ? 'نیا پروڈکٹ' : 'New product'}
-            </Text>
-          </Pressable>
-
-          {/* Day-End */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.btnCard,
-              { backgroundColor: cardBg },
-              cardShadow,
-              pressed && { transform: [{ scale: 0.96 }], opacity: 0.92 },
-            ]}
+          />
+          <ActionButton
+            art={ART_DAY_END}
+            label={isUrdu ? 'دن بند' : 'Day-End'}
+            value={isUrdu ? 'بند کریں' : 'Close'}
+            sub={isUrdu ? 'دن کا حساب' : "Day's summary"}
+            valueColor={ink}
+            bandBg={bandBg}
+            ink={ink}
+            muted={muted}
+            shadow={cardShadow}
             onPress={openDayEnd}
-          >
-            <View style={[styles.btnChip, { backgroundColor: dark ? 'rgba(99,102,241,0.22)' : '#E0E7FF' }]}>
-              <Ionicons name="moon-outline" size={21} color="#4F46E5" />
-            </View>
-            <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'دن بند' : 'Day-End'}
-            </Text>
-            <Text style={[styles.btnValue, { color: ink }]} numberOfLines={1}>
-              {isUrdu ? 'بند کریں' : 'Close'}
-            </Text>
-            <Text style={[styles.btnSub, { color: muted }]} numberOfLines={1}>
-              {isUrdu ? 'دن کا حساب' : "Day's summary"}
-            </Text>
-          </Pressable>
+          />
         </View>
 
         {/* The one chart: Aaj vs Kal */}
@@ -644,17 +611,13 @@ const styles = StyleSheet.create({
     flex: 1,
     aspectRatio: 1,
     borderRadius: 20,
-    padding: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  btnChip: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  btnArt: { width: '100%', flex: 1 },
+  btnBand: {
+    paddingVertical: 5,
+    paddingHorizontal: 4,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 7,
   },
   btnLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   btnValue: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2, textAlign: 'center' },
