@@ -409,16 +409,6 @@ export const DashboardScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* The one chart: Aaj vs Kal */}
-        <View style={[styles.card, { backgroundColor: cardBg }, cardShadow]}>
-          <DayCompareGraph
-            sales={sales}
-            businessHours={settings.businessHours}
-            isUrdu={isUrdu}
-            darkMode={dark}
-          />
-        </View>
-
         {/* Quick actions — rounded square buttons, 3 columns x 2 rows (user layout) */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           {/* Khata */}
@@ -609,6 +599,16 @@ export const DashboardScreen: React.FC = () => {
               {isUrdu ? 'دن کا حساب' : "Day's summary"}
             </Text>
           </Pressable>
+        </View>
+
+        {/* The one chart: Aaj vs Kal */}
+        <View style={[styles.card, { backgroundColor: cardBg }, cardShadow]}>
+          <DayCompareGraph
+            sales={sales}
+            businessHours={settings.businessHours}
+            isUrdu={isUrdu}
+            darkMode={dark}
+          />
         </View>
 
         {/* Restart first-run setup */}
