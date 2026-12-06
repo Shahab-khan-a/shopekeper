@@ -20,6 +20,7 @@ import { BillSavedSheet } from '@/components/BillSavedSheet';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -155,6 +156,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
   const [barWidth, setBarWidth] = useState(0);
+  const [stripBarWidth, setStripBarWidth] = useState(0);
   // Notes-transfer piles actually on screen (they chase the split one
   // flight at a time) + the single in-flight note + measured row positions.
   const [dispNotes, setDispNotes] = useState<{ cash: number[]; udhaar: number[] }>({ cash: [], udhaar: [] });
@@ -1657,12 +1659,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     const cashPileTarget = noteBreakdown(cashPart);
     const udhaarPileTarget = noteBreakdown(udhaarPart);
 
-    const stepPay = (delta: number) => {
-      const v = Math.max(0, Math.round((pay + delta) / 10) * 10);
-      setPayAmt(v);
-      setPayText(null);
-    };
-
     // One denomination pile: note images with the amount band drawn by the
     // app (the artwork itself carries no printed price). Beyond
     // MAX_PILE_NOTES the rest collapse into one aggregate chip.
@@ -1735,6 +1731,17 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       const ratio = Math.max(0, Math.min(1, (x - 20) / (barWidth - 40)));
       // Edge snap: dragging to either end lands exactly on full / zero,
       // so the default state is always one clean note.
+      const snapped =
+        ratio > 0.98 ? total : ratio < 0.02 ? 0 : Math.round((ratio * total) / 10) * 10;
+      setPayAmt(snapped);
+      setPayText(null);
+    };
+
+    // The white centre card's own bold slider — same pay amount, pad 17
+    // for its 34px thumb.
+    const setPayFromStripX = (x: number) => {
+      if (stripBarWidth <= 34 || total <= 0) return;
+      const ratio = Math.max(0, Math.min(1, (x - 17) / (stripBarWidth - 34)));
       const snapped =
         ratio > 0.98 ? total : ratio < 0.02 ? 0 : Math.round((ratio * total) / 10) * 10;
       setPayAmt(snapped);
@@ -1885,49 +1892,82 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               </View>
             </View>
 
-            {/* COUNTER strip — type the amount here */}
-            <View style={{ backgroundColor: '#12211B', borderRadius: 18, padding: 14, gap: 7 }}>
-              <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#C8A44D' }}>
+            {/* COUNTER card — white (user design 2026-12-06): no steppers;
+                a bold premium slider under the amount adjusts the pay.
+                Nothing outside this card was changed. */}
+            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
+              <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#8A948C' }}>
                 {language === 'ur' ? 'ابھی کتنا ملا؟ — یہاں لکھیں' : 'ABHI KITNA MILA? — TYPE KARO'}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                <Pressable
-                  onPress={() => stepPay(-100)}
-                  style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(200,164,77,0.55)', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#E7C873', fontSize: 23, fontWeight: '700', lineHeight: 26 }}>−</Text>
-                </Pressable>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, borderBottomWidth: 2.5, borderBottomColor: '#C8A44D', paddingHorizontal: 6, paddingBottom: 2 }}>
-                  <Text style={{ color: '#C8A44D', fontSize: 20, fontWeight: '800' }}>{sym}</Text>
-                  <TextInput
-                    style={{
-                      minWidth: 0,
-                      width: 148,
-                      fontSize: 34,
-                      fontWeight: '800',
-                      color: '#FFFDF4',
-                      fontVariant: ['tabular-nums'],
-                      textAlign: 'center',
-                      padding: 0,
-                    }}
-                    keyboardType="numeric"
-                    value={payText !== null ? payText : pay.toLocaleString()}
-                    onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
-                    onChangeText={(txt) => {
-                      const digits = txt.replace(/[^0-9]/g, '');
-                      setPayText(digits);
-                      setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
-                    }}
-                    onBlur={() => setPayText(null)}
-                    selectTextOnFocus
-                    // @ts-ignore web-only: stop the focus outline overflowing the card
-                    outlineStyle="none"
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, borderBottomWidth: 3, borderBottomColor: '#059669', paddingHorizontal: 6, paddingBottom: 2, alignSelf: 'center' }}>
+                <Text style={{ color: '#14201B', fontSize: 20, fontWeight: '800' }}>{sym}</Text>
+                <TextInput
+                  style={{
+                    minWidth: 0,
+                    width: 148,
+                    fontSize: 34,
+                    fontWeight: '800',
+                    color: '#14201B',
+                    fontVariant: ['tabular-nums'],
+                    textAlign: 'center',
+                    padding: 0,
+                  }}
+                  keyboardType="numeric"
+                  value={payText !== null ? payText : pay.toLocaleString()}
+                  onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
+                  onChangeText={(txt) => {
+                    const digits = txt.replace(/[^0-9]/g, '');
+                    setPayText(digits);
+                    setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
+                  }}
+                  onBlur={() => setPayText(null)}
+                  selectTextOnFocus
+                  // @ts-ignore web-only: stop the focus outline overflowing the card
+                  outlineStyle="none"
+                />
+              </View>
+              {/* Bold premium slider — drag or tap to set the amount */}
+              <View
+                onLayout={(e) => setStripBarWidth(e.nativeEvent.layout.width)}
+                onStartShouldSetResponder={() => true}
+                onResponderGrant={(e) => setPayFromStripX(e.nativeEvent.locationX)}
+                onResponderMove={(e) => setPayFromStripX(e.nativeEvent.locationX)}
+                onResponderRelease={(e) => setPayFromStripX(e.nativeEvent.locationX)}
+                style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
+                <View pointerEvents="none" style={{ height: 12, borderRadius: 6, backgroundColor: '#E9E4D2', marginHorizontal: 17 }} />
+                {total > 0 && (
+                  <LinearGradient
+                    pointerEvents="none"
+                    colors={['#059669', '#10B981']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ position: 'absolute', top: 16, left: 17, height: 12, borderRadius: 6, width: Math.max(12, sliderPct * Math.max(0, stripBarWidth - 34)) }}
                   />
-                </View>
-                <Pressable
-                  onPress={() => stepPay(100)}
-                  style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(200,164,77,0.55)', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#E7C873', fontSize: 23, fontWeight: '700', lineHeight: 26 }}>+</Text>
-                </Pressable>
+                )}
+                {total > 0 && (
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      top: 5,
+                      left: sliderPct * Math.max(0, stripBarWidth - 34),
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 3.5,
+                      borderColor: '#059669',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      shadowColor: '#000',
+                      shadowOpacity: 0.25,
+                      shadowRadius: 5,
+                      shadowOffset: { width: 0, height: 2 },
+                      elevation: 4,
+                    }}>
+                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#059669' }} />
+                  </View>
+                )}
               </View>
               {wapasi > 0 && (
                 <View
@@ -1937,14 +1977,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     alignItems: 'center',
                     gap: 7,
                     borderWidth: 1.5,
-                    borderColor: '#C8A44D',
-                    backgroundColor: 'rgba(200,164,77,0.16)',
+                    borderColor: '#D97706',
+                    backgroundColor: 'rgba(217,119,6,0.10)',
                     borderRadius: 999,
                     paddingHorizontal: 14,
                     paddingVertical: 6,
                   }}>
-                  <Ionicons name="checkmark-circle" size={16} color="#F3D98B" />
-                  <Text style={{ color: '#F3D98B', fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                  <Ionicons name="checkmark-circle" size={16} color="#B45309" />
+                  <Text style={{ color: '#92400E', fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
                     {language === 'ur'
                       ? `واپس کرنا ہے · ${sym} ${wapasi.toLocaleString()}`
                       : `WAPAS KARNA HAI · ${sym} ${wapasi.toLocaleString()}`}
@@ -1952,15 +1992,15 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 </View>
               )}
               {udhaarPart === 0 && total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#4ADE80' }}>
+                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#047857' }}>
                   {language === 'ur' ? 'پورا نقد — کوئی ادھار نہیں' : 'POORA CASH — koi udhaar nahi'}
                 </Text>
               ) : cashPart === 0 && total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#F3D98B' }}>
+                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#B45309' }}>
                   {language === 'ur' ? 'پورا ادھار — ابھی کچھ نہیں ملا' : 'POORA UDHAAR — abhi kuch nahi mila'}
                 </Text>
               ) : total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,0.75)', fontVariant: ['tabular-nums'] }}>
+                <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
                   {sym} {cashPart.toLocaleString()} Cash · {sym} {udhaarPart.toLocaleString()} Udhaar
                 </Text>
               ) : null}
