@@ -467,7 +467,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           showAlert({
             type: 'warning',
             title: t('warningAlert'),
-            message: `${t('stockExceededWarn')} (Available: ${product.stock} ${product.unit})`,
+            message: `${t('stockExceededWarn')} (${t('saleAvailableWord')}: ${product.stock} ${product.unit})`,
           });
           return;
         }
@@ -506,14 +506,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
-        message:
-          language === 'ur'
-            ? 'اس آئٹم کا اسٹاک 0 ہے۔ کیا آپ اسے بل میں شامل کرنا چاہتے ہیں؟'
-            : 'This item shows 0 in stock. Add it to the bill anyway?',
+        message: t('saleStockZeroMsg'),
         buttons: [
-          { text: language === 'ur' ? 'منسوخ' : 'Cancel', style: 'cancel' },
+          { text: t('cancel'), style: 'cancel' },
           {
-            text: language === 'ur' ? 'شامل کریں' : 'Add Anyway',
+            text: t('saleAddAnyway'),
             style: 'default',
             onPress: () => {
               hideAlert();
@@ -571,7 +568,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             showAlert({
               type: 'warning',
               title: t('warningAlert'),
-              message: `${t('stockExceededWarn')} (Stock: ${item.product.stock})`,
+              message: `${t('stockExceededWarn')} (${t('saleStockWord')}: ${item.product.stock})`,
             });
             return item;
           }
@@ -650,8 +647,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     if (cart.length === 0) {
       showAlert({
         type: 'info',
-        title: language === 'ur' ? 'کارٹ خالی ہے' : 'Cart is Empty',
-        message: language === 'ur' ? 'ہولڈ کرنے کے لیے پہلے اشیاء شامل کریں۔' : 'Add items to the cart before holding.',
+        title: t('saleCartEmptyTitle'),
+        message: t('saleHoldNeedsItems'),
       });
       return;
     }
@@ -709,13 +706,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     if (cart.length > 0) {
       showAlert({
         type: 'warning',
-        title: language === 'ur' ? 'موجودہ بل تبدیل کریں؟' : 'Active Cart Not Empty',
-        message: language === 'ur'
-          ? 'کیا آپ موجودہ بل کو پارک کر کے یہ بل بحال کرنا چاہتے ہیں؟'
-          : 'Do you want to hold the current bill and resume this one?',
+        title: t('saleActiveCartTitle'),
+        message: t('saleHoldAndResumeMsg'),
         buttons: [
           {
-            text: language === 'ur' ? 'موجودہ پارک کریں اور بحال کریں' : 'Hold Current & Resume',
+            text: t('saleHoldCurrentResume'),
             style: 'default',
             onPress: () => {
               const currentHeld: HeldCart = {
@@ -743,7 +738,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             },
           },
           {
-            text: language === 'ur' ? 'موجودہ ختم کریں اور بحال کریں' : 'Replace Current',
+            text: t('saleReplaceCurrent'),
             style: 'destructive',
             onPress: () => {
               const updatedHeld = heldCarts.filter((c) => c.id !== heldCart.id);
@@ -947,7 +942,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       return {
         isValid: false,
         reason: 'empty_cart',
-        btnLabel: language === 'ur' ? 'بل خالی ہے' : 'Bill is empty',
+        btnLabel: t('saleBillIsEmpty'),
         btnColor: theme.border,
         textColor: theme.textMuted,
         icon: 'receipt-outline',
@@ -972,10 +967,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         return {
           isValid: false,
           reason: 'udhaar_missing_customer',
-          btnLabel:
-            language === 'ur'
-              ? `گاہک منتخب کریں · باقی ${settings.currencySymbol}${baki.toLocaleString()}`
-              : `Select Customer · Baki ${settings.currencySymbol}${baki.toLocaleString()}`,
+          btnLabel: `${t('saleSelectCustomerWord')} · ${t('saleBakiWord')} ${settings.currencySymbol}${baki.toLocaleString()}`,
           btnColor: settings.darkMode ? 'rgba(239, 68, 68, 0.25)' : '#FEE2E2',
           textColor: settings.darkMode ? '#FCA5A5' : '#DC2626',
           icon: 'person-outline',
@@ -983,18 +975,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       }
       const cName = selectedKhataCustomer
         ? selectedKhataCustomer.name
-        : customerName.trim() || 'Customer';
+        : customerName.trim() || t('saleCustomerFallback');
       return {
         isValid: true,
         reason: 'split_ready',
         btnLabel:
           tenderNum > 0
-            ? language === 'ur'
-              ? `بل مکمل کریں · وصول ${settings.currencySymbol}${tenderNum.toLocaleString()} (باقی ${settings.currencySymbol}${baki.toLocaleString()})`
-              : `Bill Mukammal Karein · Paid ${settings.currencySymbol}${tenderNum.toLocaleString()} (Baki ${settings.currencySymbol}${baki.toLocaleString()})`
-            : language === 'ur'
-              ? `ادھار بل مکمل کریں · ${cName}`
-              : `Bill Mukammal Karein · Udhaar (${cName})`,
+            ? `${t('saleConfirmBtn')} · ${t('salePaidWord')} ${settings.currencySymbol}${tenderNum.toLocaleString()} (${t('saleBakiWord')} ${settings.currencySymbol}${baki.toLocaleString()})`
+            : `${t('saleUdhaarBillBtn')} (${cName})`,
         btnColor: theme.primary,
         textColor: '#FFFFFF',
         icon: 'checkmark-circle',
@@ -1005,10 +993,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     return {
       isValid: true,
       reason: 'cash_exact',
-      btnLabel:
-        language === 'ur'
-          ? `بل مکمل کریں · نقد ${settings.currencySymbol}${grandTotal.toLocaleString()}`
-          : `Bill Mukammal Karein · ${settings.currencySymbol}${grandTotal.toLocaleString()}`,
+      btnLabel: `${t('saleConfirmCashPrefix')} ${settings.currencySymbol}${grandTotal.toLocaleString()}`,
       btnColor: theme.primary,
       textColor: '#FFFFFF',
       icon: 'checkmark-circle',
@@ -1043,17 +1028,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       setLastCompletedSale(null);
       showAlert({
         type: 'success',
-        title: language === 'ur' ? 'بل واپس ہو گیا' : 'Bill Undone',
-        message:
-          language === 'ur'
-            ? 'بل واپس کر دیا گیا ہے — اسٹاک اور کھاتہ بحال ہو گیا۔'
-            : 'The bill was reversed — stock and khata are restored.',
+        title: t('saleBillUndone'),
+        message: t('saleBillUndoneMsg'),
       });
     } else {
       showAlert({
         type: 'error',
-        title: language === 'ur' ? 'خرابی' : 'Error',
-        message: res.error || 'Could not undo this bill',
+        title: t('error'),
+        message: res.error || t('saleCouldNotUndo'),
       });
     }
   };
@@ -1134,7 +1116,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         showAlert({
           type: 'error',
           title: t('warningAlert'),
-          message: result.error || 'Failed to complete sale',
+          message: result.error || t('saleFailedComplete'),
         });
         return;
       }
@@ -1145,7 +1127,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       showAlert({
         type: 'error',
         title: t('warningAlert'),
-        message: e?.message || 'Failed to complete sale',
+        message: e?.message || t('saleFailedComplete'),
       });
     } finally {
       setIsProcessing(false);
@@ -1184,7 +1166,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         showAlert({
           type: 'error',
           title: t('warningAlert'),
-          message: result.error || 'Failed to save Udhaar bill',
+          message: result.error || t('saleFailedUdhaar'),
         });
         return;
       }
@@ -1202,7 +1184,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       showAlert({
         type: 'error',
         title: t('warningAlert'),
-        message: e?.message || 'Failed to save Udhaar bill',
+        message: e?.message || t('saleFailedUdhaar'),
       });
     } finally {
       setIsProcessing(false);
@@ -1252,11 +1234,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       setIsAddingNewCustomer(false);
       showAlert({
         type: 'warning',
-        title: language === 'ur' ? 'گاہک کا انتخاب ضروری ہے' : 'Customer Required',
-        message:
-          language === 'ur'
-            ? `باقی رقم ${settings.currencySymbol}${baki.toLocaleString()} ادھار کھاتہ میں ڈالنے کے لیے براہ کرم گاہک منتخب کریں۔`
-            : `Please select or add a customer to put the remaining ${settings.currencySymbol}${baki.toLocaleString()} on credit / Khata.`,
+        title: t('saleCustomerRequired'),
+        message: `${t('saleCustReqMsgPre')} ${settings.currencySymbol}${baki.toLocaleString()} ${t('saleCustReqMsgPost')}`,
       });
       return;
     }
@@ -1278,7 +1257,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         showAlert({
           type: 'error',
           title: t('warningAlert'),
-          message: result.error || 'Failed to complete sale',
+          message: result.error || t('saleFailedComplete'),
         });
         return;
       }
@@ -1297,7 +1276,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       showAlert({
         type: 'error',
         title: t('warningAlert'),
-        message: e.message || 'Failed to complete sale',
+        message: e.message || t('saleFailedComplete'),
       });
     } finally {
       setIsProcessing(false);
@@ -1329,7 +1308,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           ]}>
           <View style={styles.shellBillHead}>
             <Text style={[styles.shellBillTitle, { color: theme.text }]}>
-              {language === 'ur' ? 'موجودہ بل' : 'Current Bill'}
+              {t('cart')}
               {totalItemsCount > 0 ? ` · ${totalItemsCount}` : ''}
             </Text>
             {cart.length > 0 && (
@@ -1354,9 +1333,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </View>
           {cart.length === 0 ? (
             <Text style={[styles.shellEmptyText, { color: theme.textMuted }]}>
-              {language === 'ur'
-                ? 'بل خالی ہے — نیچے سے اشیاء ٹیپ کریں'
-                : 'Bill is empty — tap items below to add'}
+              {t('saleBillEmptyTap')}
             </Text>
           ) : (
             <ScrollView
@@ -1392,8 +1369,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                       onPress={() => updateQuantity(item.product.id, -1)}
                       accessibilityLabel={
                         item.quantity === 1
-                          ? `Remove ${item.product.name} from bill`
-                          : `Decrease quantity of ${item.product.name}`
+                          ? `${t('saleA11yRemoveFromBill')} ${item.product.name}`
+                          : `${t('saleA11yDecreaseQty')} ${item.product.name}`
                       }
                       accessibilityRole="button"
                       style={[
@@ -1408,7 +1385,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     </Pressable>
                     <Pressable
                       onPress={() => openLooseWeightModal(item.product, item.quantity)}
-                      accessibilityLabel={`Change quantity for ${item.product.name}`}
+                      accessibilityLabel={`${t('saleA11yChangeQty')} ${item.product.name}`}
                       accessibilityRole="button"
                       style={({ pressed }) => [
                         styles.smallStepQtyBox,
@@ -1422,7 +1399,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     </Pressable>
                     <Pressable
                       onPress={() => updateQuantity(item.product.id, 1)}
-                      accessibilityLabel={`Increase quantity of ${item.product.name}`}
+                      accessibilityLabel={`${t('saleA11yIncreaseQty')} ${item.product.name}`}
                       accessibilityRole="button"
                       style={[
                         styles.smallStepBtn,
@@ -1437,8 +1414,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           )}
           <View style={[styles.shellTotalRow, { borderTopColor: theme.border }]}>
             <Text style={[styles.shellTotalLabel, { color: theme.textMuted }]}>
-              {language === 'ur' ? 'کل' : 'TOTAL'} · {totalItemsCount}{' '}
-              {language === 'ur' ? 'اشیاء' : totalItemsCount === 1 ? 'item' : 'items'}
+              {t('saleTotalCaps')} · {totalItemsCount}{' '}
+              {totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}
             </Text>
             <Text style={[styles.shellTotalValue, { color: theme.text }]}>
               {settings.currencySymbol} {grandTotal.toLocaleString()}
@@ -1452,14 +1429,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             <SearchBar
               value={saleSearch}
               onChangeText={setSaleSearch}
-              placeholder={language === 'ur' ? 'نام یا بارکوڈ تلاش کریں...' : 'Search items…'}
+              placeholder={t('saleSearchItemsPh')}
               height={44}
             />
           </View>
           <Pressable
             onPress={() => setIsBarcodeScannerActive(true)}
             accessibilityRole="button"
-            accessibilityLabel={language === 'ur' ? 'بارکوڈ اسکین' : 'Scan barcode'}
+            accessibilityLabel={t('saleScanBarcode')}
             style={({ pressed }) => [styles.shellScanBtn, pressed && { opacity: 0.85 }]}>
             <Ionicons name="barcode-outline" size={22} color="#FFFFFF" />
           </Pressable>
@@ -1473,21 +1450,21 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             <Pressable
               onPress={() => setIsAddProductOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={language === 'ur' ? 'نیا آئٹم شامل کریں' : 'Add new item'}
+              accessibilityLabel={t('saleAddNewItemA11y')}
               style={({ pressed }) => [styles.shellAddWrap, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
               <View style={styles.shellAddCircle}>
                 <Ionicons name="add" size={46} color="#059669" />
               </View>
               <Text style={[styles.shellAddTitle, { color: theme.text }]}>
-                {language === 'ur' ? 'ابھی کوئی آئٹم نہیں' : 'No items yet'}
+                {t('saleNoItemsYet')}
               </Text>
               <Text style={[styles.shellAddSub, { color: theme.textMuted }]}>
-                {language === 'ur' ? '+ دبائیں اور پہلا آئٹم شامل کریں' : 'Tap + to add your first item'}
+                {t('saleTapPlusFirst')}
               </Text>
             </Pressable>
           ) : visibleProducts.length === 0 ? (
             <Text style={[styles.shellEmptyText, { color: theme.textMuted, paddingTop: 16 }]}>
-              {language === 'ur' ? 'کوئی آئٹم نہیں ملا' : 'No items match your search'}
+              {t('saleNoItemsMatch')}
             </Text>
           ) : (
             <View style={styles.shellGrid}>
@@ -1499,7 +1476,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     <Pressable
                       onPress={() => addToCart(p, 1)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Add ${p.name} to bill`}
+                      accessibilityLabel={`${t('saleA11yAddToBill')} ${p.name}`}
                       style={({ pressed }) => [
                         styles.shellTile,
                         { backgroundColor: theme.surface, borderColor: theme.border },
@@ -1548,8 +1525,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             ]}>
             <View style={styles.shellBarTotal}>
               <Text style={[styles.shellBarTotalLabel, { color: theme.textMuted }]}>
-                {totalItemsCount} {language === 'ur' ? 'اشیاء' : totalItemsCount === 1 ? 'item' : 'items'} ·{' '}
-                {language === 'ur' ? 'کل' : 'TOTAL'}
+                {totalItemsCount} {totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')} ·{' '}
+                {t('saleTotalCaps')}
               </Text>
               <Text style={[styles.shellBarTotalValue, { color: theme.text }]}>
                 {settings.currencySymbol} {grandTotal.toLocaleString()}
@@ -1559,7 +1536,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               onPress={openCheckoutDrawer}
               disabled={cart.length === 0}
               accessibilityRole="button"
-              accessibilityLabel={language === 'ur' ? 'چارج' : 'Charge'}
+              accessibilityLabel={t('saleCharge')}
               style={({ pressed }) => [
                 styles.shellChargeBtn,
                 { backgroundColor: theme.primary },
@@ -1567,7 +1544,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 pressed && cart.length > 0 && { opacity: 0.88 },
               ]}>
               <Text style={styles.shellChargeText}>
-                {language === 'ur' ? 'چارج' : 'Charge'}
+                {t('saleCharge')}
               </Text>
               <Ionicons name={language === 'ur' ? 'arrow-back' : 'arrow-forward'} size={17} color="#FFFFFF" />
             </Pressable>
@@ -1692,7 +1669,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 justifyContent: 'center',
                 paddingHorizontal: 4,
               }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} notes</Text>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} {t('saleNoteMany')}</Text>
               <Text style={{ fontSize: 9.5, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
                 {sym} {restSum.toLocaleString()}
               </Text>
@@ -1700,7 +1677,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           )}
           {denoms.length === 0 && (
             <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textMuted, alignSelf: 'center' }}>
-              {language === 'ur' ? 'کوئی نوٹ نہیں' : 'Koi note nahi'}
+              {t('saleNoNote')}
             </Text>
           )}
         </>
@@ -1770,7 +1747,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           showAlert({
             type: 'error',
             title: t('warningAlert'),
-            message: result.error || 'Failed to complete sale',
+            message: result.error || t('saleFailedComplete'),
           });
           return;
         }
@@ -1793,7 +1770,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         showAlert({
           type: 'error',
           title: t('warningAlert'),
-          message: e?.message || 'Failed to complete sale',
+          message: e?.message || t('saleFailedComplete'),
         });
       } finally {
         setIsProcessing(false);
@@ -1810,9 +1787,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             color="#059669"
           />
           <Text style={{ fontSize: 17, fontWeight: '800', color: theme.text }}>
-            {language === 'ur'
-              ? `ادائیگی · بل · ${totalItemsCount} آئٹمز`
-              : `Payment · Bill · ${totalItemsCount} items`}
+            {`${t('salePaymentWord')} · ${t('saleBillWord')} · ${totalItemsCount} ${totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
           </Text>
         </View>
 
@@ -1838,7 +1813,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 letterSpacing: 2.5,
                 color: '#E7C873',
               }}>
-              {language === 'ur' ? 'ادائیگی' : 'SHOP KEEPER · PAYMENT'}
+              {t('salePaymentBand')}
             </Text>
             <Text
               style={{
@@ -1849,15 +1824,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 marginTop: 3,
                 fontVariant: ['tabular-nums'],
               }}>
-              {language === 'ur'
-                ? `کل بل — ${sym} ${total.toLocaleString()}`
-                : `Total Bill — ${sym} ${total.toLocaleString()}`}
+              {`${t('saleTotalBillPre')} ${sym} ${total.toLocaleString()}`}
             </Text>
             {parsedDiscount > 0 && (
               <Text style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>
-                {language === 'ur'
-                  ? `رعایت شامل ہے − ${sym} ${parsedDiscount.toLocaleString()}`
-                  : `Discount applied − ${sym} ${parsedDiscount.toLocaleString()}`}
+                {`${t('saleDiscountAppliedPre')} ${sym} ${parsedDiscount.toLocaleString()}`}
               </Text>
             )}
           </View>
@@ -1876,10 +1847,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#34D399' : '#065F46' }}>
-                  {language === 'ur' ? 'ابھی ملا · نقد' : 'ABHI MILA · CASH'}
+                  {t('saleReceivedCashBand')}
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {cashPileTarget.length} {language === 'ur' ? 'نوٹ' : cashPileTarget.length === 1 ? 'note' : 'notes'}
+                  {cashPileTarget.length} {cashPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
                 </Text>
               </View>
               <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
@@ -1897,7 +1868,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 Nothing outside this card was changed. */}
             <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
               <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#8A948C' }}>
-                {language === 'ur' ? 'ابھی کتنا ملا؟ — یہاں لکھیں' : 'ABHI KITNA MILA? — TYPE KARO'}
+                {t('saleHowMuchReceived')}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, borderBottomWidth: 3, borderBottomColor: '#059669', paddingHorizontal: 6, paddingBottom: 2, alignSelf: 'center' }}>
                 <Text style={{ color: '#14201B', fontSize: 20, fontWeight: '800' }}>{sym}</Text>
@@ -1985,23 +1956,21 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   }}>
                   <Ionicons name="checkmark-circle" size={16} color="#B45309" />
                   <Text style={{ color: '#92400E', fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                    {language === 'ur'
-                      ? `واپس کرنا ہے · ${sym} ${wapasi.toLocaleString()}`
-                      : `WAPAS KARNA HAI · ${sym} ${wapasi.toLocaleString()}`}
+                    {`${t('saleChangeDuePre')} ${sym} ${wapasi.toLocaleString()}`}
                   </Text>
                 </View>
               )}
               {udhaarPart === 0 && total > 0 ? (
                 <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#047857' }}>
-                  {language === 'ur' ? 'پورا نقد — کوئی ادھار نہیں' : 'POORA CASH — koi udhaar nahi'}
+                  {t('saleFullCashNoUdhaar')}
                 </Text>
               ) : cashPart === 0 && total > 0 ? (
                 <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#B45309' }}>
-                  {language === 'ur' ? 'پورا ادھار — ابھی کچھ نہیں ملا' : 'POORA UDHAAR — abhi kuch nahi mila'}
+                  {t('saleFullUdhaarNoneReceived')}
                 </Text>
               ) : total > 0 ? (
                 <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {sym} {cashPart.toLocaleString()} Cash · {sym} {udhaarPart.toLocaleString()} Udhaar
+                  {sym} {cashPart.toLocaleString()} {t('cash')} · {sym} {udhaarPart.toLocaleString()} {t('saleUdhaarWord')}
                 </Text>
               ) : null}
             </View>
@@ -2018,10 +1987,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
-                  {language === 'ur' ? 'ادھار' : 'UDHAAR'}
+                  {t('saleUdhaarBand')}
                 </Text>
                 <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {udhaarPileTarget.length} {language === 'ur' ? 'نوٹ' : udhaarPileTarget.length === 1 ? 'note' : 'notes'}
+                  {udhaarPileTarget.length} {udhaarPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
                 </Text>
               </View>
               <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
@@ -2042,12 +2011,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     <Ionicons name="person-outline" size={14} color={settings.darkMode ? '#FBBF24' : '#92400E'} />
                     <Text style={{ fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
                       {selectedKhataCustomer || customerName.trim()
-                        ? language === 'ur'
-                          ? 'ادھار اس کے نام'
-                          : 'UDHAAR IS KE NAAM'
-                        : language === 'ur'
-                        ? 'گاہک منتخب کریں — ادھار کس کے نام؟'
-                        : 'CUSTOMER SELECT KAREIN — UDHAAR KIS KE NAAM?'}
+                        ? t('saleUdhaarOnName')
+                        : t('saleSelectCustomerUdhaarQ')}
                     </Text>
                   </View>
 
@@ -2086,14 +2051,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                           {selectedKhataCustomer.name}
                         </Text>
                         <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                          {language === 'ur'
-                            ? `پہلے باقی ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} ← نیا باقی ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`
-                            : `Pehle baqi ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} → Naya baqi ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
+                          {`${t('salePrevBaqiPre')} ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} ${t('saleNewBaqiMid')} ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
                         </Text>
                       </View>
                       <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
-                          {language === 'ur' ? 'بدلیں' : 'Badlein'}
+                          {t('saleChangeCustomer')}
                         </Text>
                       </Pressable>
                     </View>
@@ -2101,17 +2064,17 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                     <View style={{ gap: 8 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
-                          {language === 'ur' ? 'نیا گاہک' : 'New customer'}
+                          {t('saleNewCustomer')}
                         </Text>
                         <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
                           <Text style={{ fontSize: 11, color: theme.textMuted }}>
-                            {language === 'ur' ? 'تلاش' : 'Search'}
+                            {t('saleSearchWord')}
                           </Text>
                         </Pressable>
                       </View>
                       <TextInput
                         style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={language === 'ur' ? 'نام *' : 'Name *'}
+                        placeholder={t('saleNameRequiredPh')}
                         placeholderTextColor={theme.textMuted}
                         value={customerName}
                         onChangeText={setCustomerName}
@@ -2119,7 +2082,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                       />
                       <TextInput
                         style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={language === 'ur' ? 'فون / واٹس ایپ' : 'Phone / WhatsApp'}
+                        placeholder={t('salePhoneWhatsAppPh')}
                         placeholderTextColor={theme.textMuted}
                         keyboardType="phone-pad"
                         value={customerPhone}
@@ -2144,11 +2107,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                           <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' }} numberOfLines={1}>
                             {recentKhataCustomers[0].name}
                             {recentKhataCustomers[0].totalDebt > 0
-                              ? ` · ${language === 'ur' ? 'باقی' : 'baqi'} ${sym} ${recentKhataCustomers[0].totalDebt.toLocaleString()}`
+                              ? ` · ${t('saleBakiWord')} ${sym} ${recentKhataCustomers[0].totalDebt.toLocaleString()}`
                               : ''}
                           </Text>
                           <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                            {language === 'ur' ? '1 ٹیپ · منتخب' : 'Select · 1 tap'}
+                            {t('saleSelectOneTap')}
                           </Text>
                         </Pressable>
                       )}
@@ -2156,7 +2119,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                         <Ionicons name="search-outline" size={16} color={theme.textMuted} />
                         <TextInput
                           style={[styles.customerSearchInput, { color: theme.text }]}
-                          placeholder={language === 'ur' ? 'نام یا فون تلاش کریں...' : 'Search name or phone...'}
+                          placeholder={t('saleSearchNamePhonePh')}
                           placeholderTextColor={theme.textMuted}
                           value={customerSearchQuery}
                           onChangeText={setCustomerSearchQuery}
@@ -2177,7 +2140,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                               <View style={{ flex: 1 }}>
                                 <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
                                 <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
-                                  {cust.phone || (language === 'ur' ? 'فون نہیں' : 'No phone')}
+                                  {cust.phone || t('saleNoPhone')}
                                 </Text>
                               </View>
                               {cust.totalDebt > 0 && (
@@ -2193,9 +2156,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                             style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
                             <Ionicons name="person-add" size={15} color={theme.primary} />
                             <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
-                              {language === 'ur'
-                                ? `نیا گاہک: "${customerSearchQuery.trim()}"`
-                                : `Add "${customerSearchQuery.trim()}"`}
+                              {`${t('saleAddCustomerPre')} "${customerSearchQuery.trim()}"`}
                             </Text>
                           </Pressable>
                         </View>
@@ -2210,7 +2171,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                             style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
                             <Ionicons name="person-add" size={13} color="#FFFFFF" />
                             <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
-                              {language === 'ur' ? '+ نیا' : '+ New'}
+                              {t('salePlusNew')}
                             </Text>
                           </Pressable>
                           {recentKhataCustomers
@@ -2270,19 +2231,19 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20, marginTop: -6 }}>
               <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                {language === 'ur' ? 'سب ادھار' : 'Sab Udhaar'}
+                {t('saleAllUdhaarLabel')}
               </Text>
               <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                {language === 'ur' ? 'پورا نقد' : 'Poora Cash'}
+                {t('saleFullCashLabel')}
               </Text>
             </View>
 
             {/* Presets */}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[
-                { label: language === 'ur' ? 'پورا نقد' : 'Poora Cash', value: total, active: pay === total && total > 0 },
-                { label: language === 'ur' ? 'آدھا / آدھا' : 'Aadha / Aadha', value: Math.round(total / 2 / 10) * 10, active: total > 0 && pay === Math.round(total / 2 / 10) * 10 && pay !== total && pay !== 0 },
-                { label: language === 'ur' ? 'پورا ادھار' : 'Poora Udhaar', value: 0, active: pay === 0 && total > 0 },
+                { label: t('saleFullCashLabel'), value: total, active: pay === total && total > 0 },
+                { label: t('saleHalfHalfLabel'), value: Math.round(total / 2 / 10) * 10, active: total > 0 && pay === Math.round(total / 2 / 10) * 10 && pay !== total && pay !== 0 },
+                { label: t('saleFullUdhaarLabel'), value: 0, active: pay === 0 && total > 0 },
               ].map((p) => (
                 <Pressable
                   key={p.label}
@@ -2345,9 +2306,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           disabled={cart.length === 0 || isProcessing}
           style={{ alignItems: 'center', paddingVertical: 0 }}>
           <Text style={{ fontSize: 12.5, color: theme.textMuted, textDecorationLine: 'underline' }}>
-            {language === 'ur'
-              ? 'آن لائن ملا؟ جاز کیش / ایزی پیسہ'
-              : 'Online mila? JazzCash / EasyPaisa'}
+            {t('saleOnlineReceivedQ')}
           </Text>
         </Pressable>
 
@@ -2366,7 +2325,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           }}>
           <Ionicons name="pricetag-outline" size={15} color={theme.textMuted} />
           <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textMuted, flex: 1 }}>
-            {language === 'ur' ? 'رعایت (اختیاری)' : 'Discount (optional)'}
+            {t('saleDiscountOptional')}
           </Text>
           <TextInput
             style={{
@@ -2409,29 +2368,19 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             gap: 2,
           }}>
           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', letterSpacing: 0.5 }}>
-            {isProcessing
-              ? language === 'ur'
-                ? 'محفوظ ہو رہا ہے...'
-                : 'Saving...'
-              : language === 'ur'
-              ? 'مکمل کریں'
-              : 'MUKAMMAL KAREIN'}
+            {isProcessing ? t('saleSaving') : t('saleCompleteCaps')}
           </Text>
           <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontVariant: ['tabular-nums'] }}>
             {wapasi > 0
-              ? language === 'ur'
-                ? `پورا نقد · واپسی ${sym} ${wapasi.toLocaleString()}`
-                : `Poora Cash · Wapasi ${sym} ${wapasi.toLocaleString()}`
+              ? `${t('saleFullCashLabel')} · ${t('saleChangeWord')} ${sym} ${wapasi.toLocaleString()}`
               : udhaarPart === 0
-              ? `${sym} ${total.toLocaleString()} Cash`
-              : `${sym} ${cashPart.toLocaleString()} Cash + ${sym} ${udhaarPart.toLocaleString()} Udhaar${custName ? ` · ${custName}` : ''}`}
+              ? `${sym} ${total.toLocaleString()} ${t('cash')}`
+              : `${sym} ${cashPart.toLocaleString()} ${t('cash')} + ${sym} ${udhaarPart.toLocaleString()} ${t('saleUdhaarWord')}${custName ? ` · ${custName}` : ''}`}
           </Text>
         </Pressable>
         {udhaarPart > 0 && !hasCustomer && (
           <Text style={{ textAlign: 'center', fontSize: 12, color: '#DC2626', fontWeight: '600' }}>
-            {language === 'ur'
-              ? 'ادھار کے لیے پہلے گاہک منتخب کریں'
-              : 'Select a customer first for the udhaar part'}
+            {t('saleSelectCustomerFirstUdhaar')}
           </Text>
         )}
       </View>
@@ -2444,15 +2393,15 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {!isModal && !isBarcodeScannerActive && (
         <SubScreenHeader
-          title={language === 'ur' ? 'نیا بل' : 'New Bill'}
-          subtitle={`${products.length} ${language === 'ur' ? 'اشیاء' : products.length === 1 ? 'item' : 'items'}`}
+          title={t('saleNewBillTitle')}
+          subtitle={`${products.length} ${products.length === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
           onBack={() => setActiveTab('dashboard')}
           rightElement={
             <Pressable
               onPress={() => setIsAddProductOpen(true)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel={language === 'ur' ? 'نیا آئٹم شامل کریں' : 'Add new product'}
+              accessibilityLabel={t('saleAddNewProductA11y')}
               style={({ pressed }) => [
                 styles.headerAddProductBtn,
                 { backgroundColor: theme.primary },
@@ -2460,7 +2409,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               ]}>
               <Ionicons name="add" size={18} color="#FFFFFF" />
               <Text style={styles.headerAddProductBtnText}>
-                {language === 'ur' ? 'نیا آئٹم' : 'New Item'}
+                {t('saleNewItem')}
               </Text>
             </Pressable>
           }
@@ -2492,7 +2441,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               pressed && { opacity: 0.7 },
             ]}>
             <Text style={[styles.modalDoneBtnText, { color: theme.primary }]}>
-              {language === 'ur' ? 'مکمل' : 'Done'}
+              {t('saleDone')}
             </Text>
           </Pressable>
         </View>
@@ -2508,27 +2457,27 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 <Pressable
                   onPress={() => setShellMode('bill')}
                   accessibilityRole="button"
-                  accessibilityLabel="Bill view"
+                  accessibilityLabel={t('saleBillViewA11y')}
                   style={[
                     styles.shellModeBtn,
                     shellMode === 'bill' && { backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
                   ]}>
                   <Ionicons name="receipt-outline" size={14} color={shellMode === 'bill' ? theme.primary : theme.textMuted} />
                   <Text style={[styles.shellModeBtnText, { color: shellMode === 'bill' ? theme.primary : theme.textMuted }]}>
-                    {language === 'ur' ? 'بل' : 'Bill'}
+                    {t('saleBillTab')}
                   </Text>
                 </Pressable>
                 <Pressable
                   onPress={() => setShellMode('pad')}
                   accessibilityRole="button"
-                  accessibilityLabel="Quick Pad view"
+                  accessibilityLabel={t('saleQuickPadViewA11y')}
                   style={[
                     styles.shellModeBtn,
                     shellMode === 'pad' && { backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
                   ]}>
                   <Ionicons name="calculator-outline" size={14} color={shellMode === 'pad' ? theme.primary : theme.textMuted} />
                   <Text style={[styles.shellModeBtnText, { color: shellMode === 'pad' ? theme.primary : theme.textMuted }]}>
-                    {language === 'ur' ? 'کوئیک پیڈ' : 'Quick Pad'}
+                    {t('saleQuickPadTab')}
                   </Text>
                 </Pressable>
               </View>
@@ -2693,9 +2642,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   { color: settings.darkMode ? '#FDE68A' : '#92400E' },
                 ]}
                 numberOfLines={1}>
-                {language === 'ur'
-                  ? `بل عارضی محفوظ ہو گیا (${heldCartToast.itemsCount} اشیاء)`
-                  : `Bill Parked (${heldCartToast.itemsCount} item${heldCartToast.itemsCount > 1 ? 's' : ''})`}
+                {`${t('saleBillParkedPre')} (${heldCartToast.itemsCount} ${heldCartToast.itemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')})`}
               </Text>
               <Text
                 style={[
@@ -2703,9 +2650,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   { color: settings.darkMode ? '#FCD34D' : '#B45309' },
                 ]}
                 numberOfLines={1}>
-                {language === 'ur'
-                  ? 'اب اگلے گاہک کو سروس دیں۔'
-                  : 'Ready for next customer.'}
+                {t('saleReadyNextCustomer')}
               </Text>
             </View>
           </View>
@@ -2720,7 +2665,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               ]}>
               <Ionicons name="arrow-undo" size={13} color="#FFFFFF" />
               <Text style={styles.heldToastUndoBtnText}>
-                {language === 'ur' ? 'واپس' : 'Undo'}
+                {t('saleUndo')}
               </Text>
             </Pressable>
 
