@@ -40,22 +40,18 @@ export const ProductImage: React.FC<ProductImageProps> = ({
 }) => {
   // 1. Instant Synchronous Bundled Local Asset Check
   const localAsset = getProductLocalAsset(uri) || getProductLocalAsset(productId);
-  if (localAsset) {
-    return (
-      <Image
-        source={localAsset}
-        style={style}
-        resizeMode={resizeMode}
-      />
-    );
-  }
 
+  // Hooks MUST run before any early return (rules-of-hooks): previously the
+  // localAsset return above them meant switching a product between a bundled
+  // image and a remote/empty one crashed with "Rendered more hooks".
   const [resolvedUri, setResolvedUri] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
+
+    if (localAsset) return;
 
     if (!uri) {
       setResolvedUri(null);
@@ -90,7 +86,17 @@ export const ProductImage: React.FC<ProductImageProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [uri]);
+  }, [uri, localAsset]);
+
+  if (localAsset) {
+    return (
+      <Image
+        source={localAsset}
+        style={style}
+        resizeMode={resizeMode}
+      />
+    );
+  }
 
   if (!resolvedUri || hasError) {
     if (!fallbackIcon && iconName) {

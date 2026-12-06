@@ -310,7 +310,7 @@ export const VoiceBillModal: React.FC<VoiceBillModalProps> = ({
                     styles.samplePillText,
                     { color: settings.darkMode ? '#7DD3FC' : '#0369A1' },
                   ]}>
-                  "{sample}"
+                  {'"'}{sample}{'"'}
                 </Text>
               </Pressable>
             ))}
