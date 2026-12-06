@@ -155,7 +155,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // Charge screen (final design): cash part of the split; null = full cash.
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
-  const [barWidth, setBarWidth] = useState(0);
   const [stripBarWidth, setStripBarWidth] = useState(0);
   // Notes-transfer piles actually on screen (they chase the split one
   // flight at a time) + the single in-flight note + measured row positions.
@@ -1703,17 +1702,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     const flightTX = flightAnim.interpolate({ inputRange: [0, 1], outputRange: [0, flightGeom ? flightGeom.dx : 0] });
     const flightTY = flightAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -26, flightGeom ? flightGeom.dy : 0] });
 
-    const setPayFromX = (x: number) => {
-      if (barWidth <= 40 || total <= 0) return;
-      const ratio = Math.max(0, Math.min(1, (x - 20) / (barWidth - 40)));
-      // Edge snap: dragging to either end lands exactly on full / zero,
-      // so the default state is always one clean note.
-      const snapped =
-        ratio > 0.98 ? total : ratio < 0.02 ? 0 : Math.round((ratio * total) / 10) * 10;
-      setPayAmt(snapped);
-      setPayText(null);
-    };
-
     // The white centre card's own bold slider — same pay amount, pad 17
     // for its 34px thumb.
     const setPayFromStripX = (x: number) => {
@@ -2196,46 +2184,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   )}
                 </View>
               )}
-            </View>
-
-            {/* Slider — drag or tap; the notes fly one at a time */}
-            <View
-              onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-              onStartShouldSetResponder={() => true}
-              onResponderGrant={(e) => setPayFromX(e.nativeEvent.locationX)}
-              onResponderMove={(e) => setPayFromX(e.nativeEvent.locationX)}
-              onResponderRelease={(e) => setPayFromX(e.nativeEvent.locationX)}
-              style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
-              <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#E7DFC8', marginHorizontal: 20 }} />
-              {total > 0 && (
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    top: 2,
-                    left: sliderPct * Math.max(0, barWidth - 40),
-                    width: 40,
-                    height: 40,
-                    borderRadius: 20,
-                    backgroundColor: '#FFFFFF',
-                    borderWidth: 3,
-                    borderColor: '#D97706',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.22,
-                    shadowRadius: 4,
-                    shadowOffset: { width: 0, height: 1 },
-                    elevation: 3,
-                  }}
-                />
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20, marginTop: -6 }}>
-              <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                {t('saleAllUdhaarLabel')}
-              </Text>
-              <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                {t('saleFullCashLabel')}
-              </Text>
             </View>
 
             {/* Presets */}
