@@ -1,4 +1,5 @@
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
+import { TranslationKey } from '@/constants/translations';
 import { useShop } from '@/context/ShopContext';
 import { CartItem } from '@/types';
 import { formatCompactPrice } from '@/utils/formatters';
@@ -34,17 +35,20 @@ export interface HeldCartsModalProps {
   onClearAllHeldCarts: () => void;
 }
 
-function formatTimeAgo(timestamp: number, language: string): string {
+function formatTimeAgo(
+  timestamp: number,
+  t: (key: TranslationKey) => string
+): string {
   const diffSec = Math.floor((Date.now() - timestamp) / 1000);
   if (diffSec < 60) {
-    return language === 'ur' ? 'ابھی' : 'Just now';
+    return t('heldJustNow');
   }
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) {
-    return language === 'ur' ? `${diffMin} منٹ پہلے` : `${diffMin}m ago`;
+    return `${diffMin}${t('heldMinAgoSuffix')}`;
   }
   const diffHr = Math.floor(diffMin / 60);
-  return language === 'ur' ? `${diffHr} گھنٹے پہلے` : `${diffHr}h ago`;
+  return `${diffHr}${t('heldHourAgoSuffix')}`;
 }
 
 export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
@@ -61,13 +65,11 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
   const handleClearAllConfirm = () => {
     showAlert({
       type: 'warning',
-      title: language === 'ur' ? 'تمام پارک شدہ بل ختم کریں' : 'Clear All Parked Bills',
-      message: language === 'ur'
-        ? 'کیا آپ واقعی تمام پارک شدہ بل خارج کرنا چاہتے ہیں؟'
-        : 'Are you sure you want to discard all held carts?',
+      title: t('heldClearAllTitle'),
+      message: t('heldClearAllMsg'),
       buttons: [
         {
-          text: language === 'ur' ? 'سب خارج کریں' : 'Discard All',
+          text: t('heldDiscardAll'),
           style: 'destructive',
           icon: 'trash-outline',
           onPress: onClearAllHeldCarts,
@@ -80,13 +82,11 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
   const handleDeleteSingleConfirm = (cart: HeldCart) => {
     showAlert({
       type: 'warning',
-      title: language === 'ur' ? 'پارک شدہ بل خارج کریں' : 'Discard Parked Bill',
-      message: language === 'ur'
-        ? `کیا آپ یہ بل خارج کرنا چاہتے ہیں؟ (${settings.currencySymbol}${formatCompactPrice(cart.total)})`
-        : `Discard this parked cart (${settings.currencySymbol}${formatCompactPrice(cart.total)})?`,
+      title: t('heldDiscardTitle'),
+      message: `${t('heldDiscardMsgPre')}${settings.currencySymbol}${formatCompactPrice(cart.total)}${t('heldDiscardMsgPost')}`,
       buttons: [
         {
-          text: language === 'ur' ? 'خارج کریں' : 'Discard',
+          text: t('heldDiscardBtn'),
           style: 'destructive',
           icon: 'trash-outline',
           onPress: () => onDeleteHeldCart(cart.id),
@@ -121,12 +121,10 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
               </View>
               <View>
                 <Text style={[styles.title, { color: theme.text }]}>
-                  {language === 'ur' ? 'پارک شدہ بلز' : 'Parked / Held Bills'} ({heldCarts.length})
+                  {t('heldTitle')} ({heldCarts.length})
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-                  {language === 'ur'
-                    ? 'رش کے وقت روکے گئے بلز کو 1-ٹیپ میں بحال کریں'
-                    : 'Resume rush-hour customer bills in 1 tap'}
+                  {t('heldSubtitle')}
                 </Text>
               </View>
             </View>
@@ -137,7 +135,7 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                   onPress={handleClearAllConfirm}
                   style={[styles.clearAllBtn, { backgroundColor: theme.dangerLight }]}>
                   <Text style={[styles.clearAllText, { color: theme.danger }]}>
-                    {language === 'ur' ? 'سب خارج' : 'Clear All'}
+                    {t('heldClearAllBtn')}
                   </Text>
                 </Pressable>
               )}
@@ -156,12 +154,10 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                 <Ionicons name="cart-outline" size={44} color={theme.textMuted} />
               </View>
               <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                {language === 'ur' ? 'کوئی پارک شدہ بل نہیں ہے' : 'No Parked Bills'}
+                {t('heldEmptyTitle')}
               </Text>
               <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                {language === 'ur'
-                  ? 'رش کے وقت جب کوئی گاہک کچھ لانے جائے تو "پارک کارٹ" کا بٹن دبائیں تاکہ اگلا گاہک فارغ ہو سکے۔'
-                  : 'During peak hours, tap "Hold Cart" when a customer steps away so you can serve the next person immediately.'}
+                {t('heldEmptyMsg')}
               </Text>
             </View>
           ) : (
@@ -196,12 +192,12 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                         </View>
                         <View>
                           <Text style={[styles.customerName, { color: theme.text }]}>
-                            {cart.customerName || (language === 'ur' ? `گاہک #${index + 1}` : `Customer #${index + 1}`)}
+                            {cart.customerName || `${t('heldCustomerPre')}${index + 1}`}
                           </Text>
                           <View style={styles.timeRow}>
                             <Ionicons name="time-outline" size={12} color={theme.textMuted} />
                             <Text style={[styles.timeText, { color: theme.textMuted }]}>
-                              {formatTimeAgo(cart.heldAt, language)}
+                              {formatTimeAgo(cart.heldAt, t)}
                             </Text>
                             {cart.customerPhone && (
                               <Text style={[styles.phoneText, { color: theme.textMuted }]}>
@@ -217,7 +213,7 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                           {settings.currencySymbol}{formatCompactPrice(cart.total)}
                         </Text>
                         <Text style={[styles.itemsCountText, { color: theme.textMuted }]}>
-                          {cart.totalItemsCount} {language === 'ur' ? 'اشیاء' : 'items'}
+                          {cart.totalItemsCount} {t('saleItemsMany')}
                         </Text>
                       </View>
                     </View>
@@ -226,7 +222,7 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                     <View style={[styles.itemsSnippetBox, { backgroundColor: theme.surfaceSubtle }]}>
                       <Text style={[styles.itemsSnippetText, { color: theme.textSecondary }]} numberOfLines={2}>
                         {itemsSummary}
-                        {hasMore ? ` + ${cart.items.length - 3} ${language === 'ur' ? 'مزید' : 'more'}` : ''}
+                        {hasMore ? ` + ${cart.items.length - 3}${t('heldMoreSuffix')}` : ''}
                       </Text>
                     </View>
 
@@ -251,7 +247,7 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                         ]}>
                         <Ionicons name="play" size={15} color="#FFFFFF" />
                         <Text style={styles.resumeBtnText}>
-                          {language === 'ur' ? 'بل بحال کریں' : 'Resume Bill'}
+                          {t('heldResumeBill')}
                         </Text>
                       </Pressable>
                     </View>

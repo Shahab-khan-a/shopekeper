@@ -986,7 +986,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
               await navigator.share({
                 files: [file],
                 title: `Bill #${sale.billNumber}`,
-                text: `Receipt from ${dynamicShopName}`,
+                text: `${t('rcptShareTextPre')}${dynamicShopName}`,
               });
               setIsGeneratingImage(false);
               return;
@@ -1033,7 +1033,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
 
       // Android / iOS Native:
       if (!receiptViewRef.current) {
-        Alert.alert(t('error'), 'Receipt view is preparing. Please try again.');
+        Alert.alert(t('error'), t('rcptViewPreparing'));
         return;
       }
 
@@ -1047,7 +1047,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
           UTI: 'public.png',
-          dialogTitle: `Send Bill #${sale.billNumber} to WhatsApp`,
+          dialogTitle: `${t('rcptSendBillPre')}${sale.billNumber}${t('rcptSendBillPost')}`,
         });
       } else {
         const waUrl = getWhatsAppUrl();
@@ -1087,16 +1087,16 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
             // Optional
           }
 
-          Alert.alert('Bill Image Saved', `Receipt saved as Bill-${sale.billNumber}.png`);
+          Alert.alert(t('rcptImageSavedTitle'), `${t('rcptImageSavedPre')}Bill-${sale.billNumber}.png${t('rcptImageSavedPost')}`);
         } else {
-          Alert.alert(t('error'), 'Could not generate receipt image.');
+          Alert.alert(t('error'), t('rcptImageGenFail'));
         }
         return;
       }
 
       // Android / iOS Native:
       if (!receiptViewRef.current) {
-        Alert.alert(t('error'), 'Receipt view is preparing. Please try again.');
+        Alert.alert(t('error'), t('rcptViewPreparing'));
         return;
       }
 
@@ -1110,14 +1110,14 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
           UTI: 'public.png',
-          dialogTitle: `Save Bill #${sale.billNumber}`,
+          dialogTitle: `${t('rcptSaveBillPre')}${sale.billNumber}${t('rcptSaveBillPost')}`,
         });
       } else {
-        Alert.alert(t('billReceipt'), `Bill image saved: ${uri}`);
+        Alert.alert(t('billReceipt'), `${t('rcptImageSavedUriPre')}${uri}`);
       }
     } catch (err) {
       console.warn('Download image error:', err);
-      Alert.alert(t('error'), 'Could not save receipt image.');
+      Alert.alert(t('error'), t('rcptImageSaveFail'));
     } finally {
       setIsGeneratingImage(false);
     }
@@ -1169,16 +1169,13 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
 
   // Safe 1-Tap Refund & Return Flow
   const handleRefund = () => {
-    const isUrdu = language === 'ur';
     showAlert({
       type: 'danger',
-      title: isUrdu ? 'بل واپس / ریفنڈ کریں؟' : 'Refund & Return Bill?',
-      message: isUrdu
-        ? `کیا آپ واقعی بل #${sale.billNumber} واپس کرنا چاہتے ہیں؟ اس سے تمام خریدی گئی اشیاء (${sale.items.length} آئٹمز) واپس دکان کے اسٹاک میں جمع ہو جائیں گی اور گلہ/کھاتہ خودکار درست ہو جائے گا۔`
-        : `Are you sure you want to refund Bill #${sale.billNumber}? Sold items (${sale.items.length} items) will be restored to your inventory and customer balance updated.`,
+      title: t('rcptRefundTitle'),
+      message: `${t('rcptRefundMsgPre')}${sale.billNumber}${t('rcptRefundMsgMid')}${sale.items.length}${t('rcptRefundMsgPost')}`,
       buttons: [
         {
-          text: isUrdu ? 'ہاں، مال واپس لیں (Refund)' : 'Yes, Refund & Restore Stock',
+          text: t('rcptRefundConfirmBtn'),
           style: 'destructive',
           icon: 'arrow-undo-outline',
           onPress: async () => {
@@ -1186,14 +1183,12 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
             if (res.success) {
               showAlert({
                 type: 'success',
-                title: isUrdu ? 'بل کامیابی سے واپس ہو گیا!' : 'Bill Refunded Successfully!',
-                message: isUrdu
-                  ? 'اشیاء واپس دکان کے اسٹاک میں جمع ہو گئیں اور آج کا حساب اپڈیٹ ہو گیا۔'
-                  : 'Items restored to inventory and sales balance updated.',
+                title: t('rcptRefundSuccessTitle'),
+                message: t('rcptRefundSuccessMsg'),
               });
               onClose();
             } else {
-              Alert.alert(t('error'), res.error || 'Failed to refund bill');
+              Alert.alert(t('error'), res.error || t('rcptRefundFail'));
             }
           },
         },
@@ -1218,14 +1213,14 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
         await Sharing.shareAsync(uri, {
           UTI: '.pdf',
           mimeType: 'application/pdf',
-          dialogTitle: `Share Bill #${sale.billNumber}`,
+          dialogTitle: `${t('rcptShareBillPre')}${sale.billNumber}${t('rcptShareBillPost')}`,
         });
       } else {
-        Alert.alert(t('billReceipt'), `Receipt PDF created: ${uri}`);
+        Alert.alert(t('billReceipt'), `${t('rcptPdfCreatedPre')}${uri}`);
       }
     } catch (e) {
       console.warn('PDF export error:', e);
-      Alert.alert(t('error'), 'Could not generate PDF bill.');
+      Alert.alert(t('error'), t('rcptPdfGenFail'));
     } finally {
       setIsGeneratingPDF(false);
     }
@@ -1238,7 +1233,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
       window.open(waUrl, '_blank');
     } else {
       Linking.openURL(waUrl).catch(() => {
-        Alert.alert(t('error'), 'Could not open WhatsApp.');
+        Alert.alert(t('error'), t('dayendWhatsAppOpenFail'));
       });
     }
   };
@@ -1271,15 +1266,11 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
           <View style={styles.modalTopBar}>
             <View style={styles.topTitleWrap}>
               <Text style={[styles.topTitle, { color: theme.text }]}>
-                {language === 'ur' ? 'رسید' : 'Receipt'}
+                {t('rcptTitle')}
               </Text>
               <Text style={[styles.topSubtitle, { color: theme.textMuted }]}>
                 #{sale.billNumber}
-                {isRefunded
-                  ? language === 'ur'
-                    ? '  ·  واپس شدہ'
-                    : '  ·  Refunded'
-                  : ''}
+                {isRefunded ? t('rcptRefundedSuffix') : ''}
               </Text>
             </View>
             <Pressable
@@ -1533,7 +1524,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                   <>
                     <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
                     <Text style={styles.actionBtnTextWhite}>
-                      {language === 'ur' ? 'واٹس ایپ' : 'WhatsApp'}
+                      {t('whatsapp')}
                     </Text>
                   </>
                 )}
@@ -1560,7 +1551,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                     { color: settings.darkMode ? '#38BDF8' : '#0284C7' },
                   ]}
                   numberOfLines={1}>
-                  {language === 'ur' ? 'تصویر' : 'Save'}
+                  {t('rcptSaveImageBtn')}
                 </Text>
               </Pressable>
 
@@ -1584,7 +1575,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                     { color: settings.darkMode ? '#38BDF8' : '#0284C7' },
                   ]}
                   numberOfLines={1}>
-                  {language === 'ur' ? 'پرنٹ' : 'Print'}
+                  {t('rcptPrintBtn')}
                 </Text>
               </Pressable>
             </View>
@@ -1600,7 +1591,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 ]}>
                 <Ionicons name="chatbubble-ellipses-outline" size={14} color={theme.textSecondary} />
                 <Text style={[styles.actionBtnUtilityText, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {language === 'ur' ? 'ٹیکسٹ' : 'Text'}
+                  {t('rcptTextBtn')}
                 </Text>
               </Pressable>
 
@@ -1613,7 +1604,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 ]}>
                 <Ionicons name="receipt-outline" size={14} color={theme.textSecondary} />
                 <Text style={[styles.actionBtnUtilityText, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {language === 'ur' ? 'تھرمل' : 'Thermal'}
+                  {t('rcptThermalBtn')}
                 </Text>
               </Pressable>
 
@@ -1649,13 +1640,13 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                   ]}>
                   <Ionicons name="return-down-back" size={14} color={theme.danger} />
                   <Text style={[styles.actionBtnUtilityText, { color: theme.danger }]} numberOfLines={1}>
-                    {language === 'ur' ? 'واپس' : 'Refund'}
+                    {t('rcptRefundBtn')}
                   </Text>
                 </Pressable>
               ) : (
                 <View style={[styles.actionBtnUtility, { backgroundColor: theme.surfaceSubtle }]}>
                   <Text style={[styles.actionBtnUtilityText, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'واپس شدہ' : 'Refunded'}
+                    {t('rcptRefundedBadge')}
                   </Text>
                 </View>
               )}
@@ -1669,8 +1660,8 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 <View style={styles.webNoticeHeader}>
                   <Ionicons name="checkmark-circle" size={32} color="#006837" />
                   <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={styles.webNoticeTitle}>Bill Image Ready! / بل کی تصویر تیار ہے</Text>
-                    <Text style={styles.webNoticeSubtitle}>Copied to your clipboard & saved to Downloads</Text>
+                    <Text style={styles.webNoticeTitle}>{t('rcptWaReadyTitle')}</Text>
+                    <Text style={styles.webNoticeSubtitle}>{t('rcptWaReadySub')}</Text>
                   </View>
                   <Pressable onPress={() => setShowWebWhatsAppNotice(false)} style={styles.webNoticeCloseIcon}>
                     <Ionicons name="close" size={20} color="#64748B" />
@@ -1680,17 +1671,17 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 <View style={styles.webNoticeSteps}>
                   <View style={styles.stepRow}>
                     <View style={styles.stepNum}><Text style={styles.stepNumText}>1</Text></View>
-                    <Text style={styles.stepText}>WhatsApp Web is open in your other tab.</Text>
+                    <Text style={styles.stepText}>{t('rcptWaStep1')}</Text>
                   </View>
                   <View style={styles.stepRow}>
                     <View style={[styles.stepNum, { backgroundColor: '#006837' }]}><Text style={styles.stepNumText}>2</Text></View>
                     <Text style={styles.stepText}>
-                      In WhatsApp chat, simply press <Text style={styles.stepHighlight}>Ctrl + V</Text> (or right-click → Paste) to send the green receipt image!
+                      {t('rcptWaStep2Pre')}<Text style={styles.stepHighlight}>Ctrl + V</Text>{t('rcptWaStep2Post')}
                     </Text>
                   </View>
                   <View style={styles.stepRow}>
                     <View style={styles.stepNum}><Text style={styles.stepNumText}>3</Text></View>
-                    <Text style={styles.stepText}>Or drag the downloaded file (<Text style={{ fontWeight: 'bold' }}>Bill-{sale.billNumber}.png</Text>) into the chat.</Text>
+                    <Text style={styles.stepText}>{t('rcptWaStep3Pre')}<Text style={{ fontWeight: 'bold' }}>Bill-{sale.billNumber}.png</Text>{t('rcptWaStep3Post')}</Text>
                   </View>
                 </View>
 
@@ -1703,12 +1694,12 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                     }}
                     style={styles.webNoticeOpenBtn}>
                     <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
-                    <Text style={styles.webNoticeOpenText}>Open WhatsApp Web</Text>
+                    <Text style={styles.webNoticeOpenText}>{t('rcptWaOpenBtn')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => setShowWebWhatsAppNotice(false)}
                     style={styles.webNoticeDismissBtn}>
-                    <Text style={styles.webNoticeDismissText}>Got it / ٹھیک ہے</Text>
+                    <Text style={styles.webNoticeDismissText}>{t('rcptGotIt')}</Text>
                   </Pressable>
                 </View>
               </View>

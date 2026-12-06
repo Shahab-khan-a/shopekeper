@@ -35,12 +35,12 @@ interface QuickItemModalProps {
 const PRICE_PRESETS = [50, 100, 150, 200, 300, 500];
 
 const UNBARCODED_STAPLES = [
-  { emoji: '🥚', nameEn: 'Fresh Eggs', nameUrdu: 'انڈے', defaultPrice: 30 },
-  { emoji: '🥛', nameEn: 'Loose Milk / Curd', nameUrdu: 'کھلا دودھ / دہی', defaultPrice: 100 },
-  { emoji: '🧊', nameEn: 'Ice Block', nameUrdu: 'برف', defaultPrice: 50 },
-  { emoji: '🛍️', nameEn: 'Shopping Bag', nameUrdu: 'شاپر', defaultPrice: 10 },
-  { emoji: '🍞', nameEn: 'Roti / Naan', nameUrdu: 'روٹی / نان', defaultPrice: 25 },
-  { emoji: '🍬', nameEn: 'Candy / Toffees', nameUrdu: 'ٹافیاں', defaultPrice: 10 },
+  { emoji: '🥚', nameEn: 'Fresh Eggs', nameUrdu: 'انڈے', nameRoman: 'Taaza Anday', defaultPrice: 30 },
+  { emoji: '🥛', nameEn: 'Loose Milk / Curd', nameUrdu: 'کھلا دودھ / دہی', nameRoman: 'Khula Doodh / Dahi', defaultPrice: 100 },
+  { emoji: '🧊', nameEn: 'Ice Block', nameUrdu: 'برف', nameRoman: 'Baraf', defaultPrice: 50 },
+  { emoji: '🛍️', nameEn: 'Shopping Bag', nameUrdu: 'شاپر', nameRoman: 'Shopper', defaultPrice: 10 },
+  { emoji: '🍞', nameEn: 'Roti / Naan', nameUrdu: 'روٹی / نان', nameRoman: 'Roti / Naan', defaultPrice: 25 },
+  { emoji: '🍬', nameEn: 'Candy / Toffees', nameUrdu: 'ٹافیاں', nameRoman: 'Toffees', defaultPrice: 10 },
 ];
 
 export const QuickItemModal: React.FC<QuickItemModalProps> = ({
@@ -49,6 +49,8 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
   onAddItem,
 }) => {
   const { settings, t, language, products } = useShop();
+  const stapleName = (s: (typeof UNBARCODED_STAPLES)[number]) =>
+    ({ en: s.nameEn, ur: s.nameUrdu, roman: s.nameRoman })[language];
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const [name, setName] = useState('');
@@ -111,11 +113,11 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
   const handleAdd = () => {
     const parsedPrice = parseFloat(price);
     if (isNaN(parsedPrice) || parsedPrice <= 0) {
-      setError(language === 'ur' ? 'برائے مہربانی درست قیمت درج کریں' : 'Please enter a valid price');
+      setError(t('quickValidPriceErr'));
       return;
     }
 
-    const finalName = name.trim() || (language === 'ur' ? 'متفرق آئٹم' : 'Quick Item');
+    const finalName = name.trim() || t('quickDefaultItemName');
     onAddItem({
       name: finalName,
       nameUrdu: nameUrdu.trim() || undefined,
@@ -153,12 +155,10 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
               </View>
               <View>
                 <Text style={[styles.title, { color: theme.text }]}>
-                  {language === 'ur' ? 'کسٹم / کھلی چیز شامل کریں' : 'Add Custom / Loose Item'}
+                  {t('quickTitle')}
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-                  {language === 'ur'
-                    ? 'غیر درج شدہ آئٹم کا نام اور قیمت درج کریں'
-                    : 'Enter custom item name and price for this sale'}
+                  {t('quickSubtitle')}
                 </Text>
               </View>
             </View>
@@ -176,7 +176,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
             {/* 1-Tap Unbarcoded Staples Bar */}
             <View style={styles.staplesBarWrap}>
               <Text style={[styles.staplesBarLabel, { color: theme.textSecondary }]}>
-                {language === 'ur' ? 'عام کھلی اشیاء (1-ٹَیپ):' : 'Popular Unbarcoded Staples (1-Tap):'}
+                {t('quickStaplesLabel')}
               </Text>
               <ScrollView
                 horizontal
@@ -191,7 +191,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                     <Pressable
                       key={staple.nameEn}
                       onPress={() => {
-                        setName(language === 'ur' ? staple.nameUrdu : staple.nameEn);
+                        setName(stapleName(staple));
                         setNameUrdu(staple.nameUrdu);
                         if (!price) {
                           setPrice(staple.defaultPrice.toString());
@@ -216,7 +216,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                             fontWeight: isSelected ? '800' : '600',
                           },
                         ]}>
-                        {language === 'ur' ? staple.nameUrdu : staple.nameEn}
+                        {stapleName(staple)}
                       </Text>
                     </Pressable>
                   );
@@ -228,7 +228,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
             <View style={styles.inputGroup}>
               <View style={styles.labelRow}>
                 <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                  {language === 'ur' ? 'آئٹم کا نام (مثلاً کھلی چینی، کسٹم آئٹم)' : 'Item Name (e.g. Open Rice, Custom Item)'}
+                  {t('quickNameLabel')}
                 </Text>
               </View>
 
@@ -251,11 +251,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                 />
                 <TextInput
                   style={[styles.searchInput, { color: theme.text }]}
-                  placeholder={
-                    language === 'ur'
-                      ? 'آئٹم کا نام لکھیں (خالی چھوڑنے پر متفرق آئٹم ہوگا)...'
-                      : 'Type item name (default: Custom Item)...'
-                  }
+                  placeholder={t('quickNamePlaceholder')}
                   placeholderTextColor={theme.textMuted}
                   value={language === 'ur' && nameUrdu && !name ? nameUrdu : name}
                   onChangeText={(text) => {
@@ -311,16 +307,12 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                   <View style={[styles.dropdownHeader, { borderBottomColor: theme.border }]}>
                     <Text style={[styles.dropdownHeaderText, { color: theme.textSecondary }]}>
                       {name.trim()
-                        ? language === 'ur'
-                          ? `ملتی جلتی اشیاء (${filteredProducts.length})`
-                          : `Matching Items (${filteredProducts.length})`
-                        : language === 'ur'
-                        ? `آپ کی انوینٹری (${products.length})`
-                        : `Your Inventory Items (${products.length})`}
+                        ? `${t('quickMatchingPre')}${filteredProducts.length})`
+                        : `${t('quickInventoryPre')}${products.length})`}
                     </Text>
                     <Pressable onPress={() => setIsDropdownOpen(false)} hitSlop={6}>
                       <Text style={[styles.dropdownCloseText, { color: theme.primary }]}>
-                        {language === 'ur' ? 'بند کریں' : 'Done'}
+                        {t('quickDone')}
                       </Text>
                     </Pressable>
                   </View>
@@ -388,9 +380,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                                     styles.dropdownItemStock,
                                     { color: isOutOfStock ? theme.danger : theme.success },
                                   ]}>
-                                  {language === 'ur'
-                                    ? `اسٹاک: ${p.stock}`
-                                    : `Stock: ${p.stock}`}
+                                  {`${t('quickStockPre')}${p.stock}`}
                                 </Text>
                               </View>
                             </View>
@@ -410,9 +400,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                       <View style={styles.emptyDropdownWrap}>
                         <Ionicons name="cube-outline" size={24} color={theme.textMuted} />
                         <Text style={[styles.emptyDropdownText, { color: theme.textSecondary }]}>
-                          {language === 'ur'
-                            ? `"${name}" انوینٹری میں موجود نہیں۔ یہ متفرق آئٹم کے طور پر شامل ہو جائے گا۔`
-                            : `"${name}" not found in inventory. Will be added as a custom item.`}
+                          {`"${name}"${t('quickNotFoundSuffix')}`}
                         </Text>
                       </View>
                     )}

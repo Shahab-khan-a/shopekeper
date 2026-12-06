@@ -172,17 +172,17 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
   const getReasonLabel = (r: StockAdjustmentReason) => {
     switch (r) {
       case 'restock':
-        return language === 'ur' ? 'نیا مال' : 'Restock';
+        return t('prodReasonRestock');
       case 'damaged':
-        return language === 'ur' ? 'ٹوٹ پھوٹ' : 'Damaged';
+        return t('prodReasonDamaged');
       case 'expired':
-        return language === 'ur' ? 'زائد المیعاد' : 'Expired';
+        return t('prodReasonExpired');
       case 'personal':
-        return language === 'ur' ? 'ذاتی استعمال' : 'Personal Draw';
+        return t('prodReasonPersonal');
       case 'audit_loss':
-        return language === 'ur' ? 'کمی / غائب' : 'Audit Loss';
+        return t('prodReasonAuditLoss');
       case 'return':
-        return language === 'ur' ? 'کسٹمر واپسی' : 'Customer Return';
+        return t('prodReasonReturn');
       default:
         return r;
     }
@@ -222,14 +222,14 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
       return {
         bg: theme.warningLight,
         color: theme.warning,
-        label: language === 'ur' ? 'کم اسٹاک الرٹ' : 'Low Stock Alert',
+        label: t('prodLowStockAlert'),
         icon: 'warning' as const,
       };
     }
     return {
       bg: theme.successLight,
       color: theme.success,
-      label: language === 'ur' ? 'اسٹاک دستیاب ہے' : 'In Stock',
+      label: t('prodInStock'),
       icon: 'checkmark-circle' as const,
     };
   };
@@ -324,7 +324,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                     styles.heroCameraText,
                     { color: settings.darkMode ? '#FFFFFF' : '#1E293B' },
                   ]}>
-                  {language === 'ur' ? 'تصویر' : 'Photo'}
+                  {t('prodPhoto')}
                 </Text>
               </Pressable>
 
@@ -364,14 +364,14 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                 },
               ]}>
               <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-                {language === 'ur' ? 'مالیاتی خلاصہ' : 'Financial Breakdown'}
+                {t('prodFinancialBreakdown')}
               </Text>
 
               {/* Row 1: Retail Price & Cost */}
               <View style={styles.kpiGrid}>
                 <View style={styles.kpiCol}>
                   <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'فروخت قیمت' : 'Retail Price'}
+                    {t('prodRetailPrice')}
                   </Text>
                   <Text style={[styles.kpiMainVal, { color: theme.primary }]}>
                     {settings.currencySymbol}
@@ -382,10 +382,10 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
 
                 <View style={styles.kpiCol}>
                   <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'خرید قیمت' : 'Cost Price'}
+                    {t('prodCostPrice')}
                   </Text>
                   <Text style={[styles.kpiSecondaryVal, { color: hasCost ? theme.text : theme.textMuted }]}>
-                    {hasCost ? `${settings.currencySymbol} ${cost}` : (language === 'ur' ? 'درج نہیں' : 'Not Set')}
+                    {hasCost ? `${settings.currencySymbol} ${cost}` : t('prodNotSet')}
                   </Text>
                 </View>
               </View>
@@ -396,7 +396,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
               <View style={styles.kpiGrid}>
                 <View style={styles.kpiCol}>
                   <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'فی یونٹ منافع' : 'Profit / Unit'}
+                    {t('prodProfitPerUnit')}
                   </Text>
                   <Text style={[styles.kpiProfitVal, { color: hasCost ? '#059669' : theme.textMuted }]}>
                     {hasCost ? `+${settings.currencySymbol}${unitProfit}` : '—'}
@@ -405,7 +405,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
 
                 <View style={styles.kpiCol}>
                   <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'منافع مارجن' : 'Profit Margin'}
+                    {t('prodProfitMargin')}
                   </Text>
                   {hasCost && profitMarginPercent !== null ? (
                     <View style={styles.marginPill}>
@@ -432,7 +432,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
 
                 <View style={styles.kpiCol}>
                   <Text style={[styles.kpiLabel, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'متوقع کل منافع' : 'Expected Profit'}
+                    {t('prodExpectedProfit')}
                   </Text>
                   <Text style={[styles.kpiProfitVal, { color: hasCost ? '#059669' : theme.textMuted }]}>
                     {hasCost ? `+${settings.currencySymbol}${totalExpectedProfit.toLocaleString()}` : '—'}
@@ -452,7 +452,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
               ]}>
               <View style={styles.stockControlHeader}>
                 <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-                  {language === 'ur' ? 'اسٹاک ایڈجسٹمنٹ اور آڈٹ' : 'Stock Adjustment & Audit'}
+                  {t('prodStockAdjustTitle')}
                 </Text>
                 <View style={[styles.currentStockBadge, { backgroundColor: theme.card, borderColor: theme.border }]}>
                   <Text style={[styles.stockCurrentText, { color: theme.text }]}>
@@ -482,7 +482,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                       styles.adjModeBtnText,
                       { color: stockAction === 'add' ? '#FFFFFF' : theme.textSecondary },
                     ]}>
-                    {language === 'ur' ? 'اسٹاک شامل کریں (+)' : 'Add Stock'}
+                    {t('prodAddStock')}
                   </Text>
                 </Pressable>
 
@@ -505,7 +505,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                       styles.adjModeBtnText,
                       { color: stockAction === 'deduct' ? '#FFFFFF' : theme.textSecondary },
                     ]}>
-                    {language === 'ur' ? 'اسٹاک کم کریں (-)' : 'Deduct Stock'}
+                    {t('prodDeductStock')}
                   </Text>
                 </Pressable>
               </View>
@@ -513,7 +513,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
               {/* 1-Tap Reason Chips */}
               <View style={{ gap: 4 }}>
                 <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted }}>
-                  {language === 'ur' ? 'وجہ منتخب کریں:' : 'Select Reason:'}
+                  {t('prodSelectReason')}
                 </Text>
                 <View style={styles.reasonsRow}>
                   {stockAction === 'add' ? (
@@ -538,7 +538,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'restock' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'نیا مال (Restock)' : 'New Restock'}
+                          {t('prodChipRestock')}
                         </Text>
                       </Pressable>
 
@@ -562,7 +562,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'return' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'واپسی (Return)' : 'Customer Return'}
+                          {t('prodChipReturn')}
                         </Text>
                       </Pressable>
                     </>
@@ -588,7 +588,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'damaged' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'ٹوٹ پھوٹ (Damaged)' : 'Damaged'}
+                          {t('prodChipDamaged')}
                         </Text>
                       </Pressable>
 
@@ -612,7 +612,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'expired' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'زائد المیعاد (Expired)' : 'Expired'}
+                          {t('prodChipExpired')}
                         </Text>
                       </Pressable>
 
@@ -636,7 +636,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'personal' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'ذاتی استعمال (Home)' : 'Personal'}
+                          {t('prodChipPersonal')}
                         </Text>
                       </Pressable>
 
@@ -660,7 +660,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                               fontWeight: selectedReason === 'audit_loss' ? '800' : '600',
                             },
                           ]}>
-                          {language === 'ur' ? 'کمی (Shrinkage)' : 'Audit Loss'}
+                          {t('prodChipAuditLoss')}
                         </Text>
                       </Pressable>
                     </>
@@ -715,7 +715,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
               {productAuditLogs.length > 0 && (
                 <View style={[styles.auditTrailBox, { borderTopColor: theme.border }]}>
                   <Text style={[styles.auditTrailHeader, { color: theme.textMuted }]}>
-                    {language === 'ur' ? 'حالیہ ریکارڈ (آڈٹ لاگ)' : 'Recent Stock Log'}
+                    {t('prodRecentStockLog')}
                   </Text>
                   {productAuditLogs.map((log) => {
                     const isPositive = log.delta > 0;
@@ -760,7 +760,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
                   <Ionicons name="barcode-outline" size={24} color={theme.primary} />
                   <View>
                     <Text style={[styles.barcodeLabel, { color: theme.textMuted }]}>
-                      {language === 'ur' ? 'بارکوڈ' : 'Barcode'}
+                      {t('prodBarcode')}
                     </Text>
                     <Text style={[styles.barcodeValue, { color: theme.text }]}>
                       {product.barcode}
@@ -815,7 +815,7 @@ export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = ({
               ]}>
               <Ionicons name="create-outline" size={18} color="#FFFFFF" />
               <Text style={styles.editFullBtnText}>
-                {language === 'ur' ? 'تفصیلات تبدیل کریں' : 'Edit Product'}
+                {t('prodEditDetails')}
               </Text>
             </Pressable>
           </View>

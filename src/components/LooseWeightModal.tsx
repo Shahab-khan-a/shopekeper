@@ -26,14 +26,14 @@ export interface LooseWeightModalProps {
 }
 
 const FRACTION_PRESETS = [
-  { labelEn: '1/4 kg (250g)', labelUrdu: '1/4 kg (پاؤ)', value: 0.25 },
-  { labelEn: '1/2 kg (500g)', labelUrdu: '1/2 kg (آدھا کلو)', value: 0.5 },
-  { labelEn: '3/4 kg (750g)', labelUrdu: '3/4 kg (تین پاؤ)', value: 0.75 },
-  { labelEn: '1 kg', labelUrdu: '1 kg (ایک کلو)', value: 1.0 },
-  { labelEn: '1.5 kg', labelUrdu: '1.5 kg (ڈیڑھ کلو)', value: 1.5 },
-  { labelEn: '2 kg', labelUrdu: '2 kg (دو کلو)', value: 2.0 },
-  { labelEn: '2.5 kg', labelUrdu: '2.5 kg (ڈھائی کلو)', value: 2.5 },
-  { labelEn: '5 kg', labelUrdu: '5 kg (پانچ کلو)', value: 5.0 },
+  { labelEn: '1/4 kg (250g)', labelUrdu: '1/4 kg (پاؤ)', labelRoman: '1/4 kg (Pao)', value: 0.25 },
+  { labelEn: '1/2 kg (500g)', labelUrdu: '1/2 kg (آدھا کلو)', labelRoman: '1/2 kg (Aadha Kilo)', value: 0.5 },
+  { labelEn: '3/4 kg (750g)', labelUrdu: '3/4 kg (تین پاؤ)', labelRoman: '3/4 kg (Teen Pao)', value: 0.75 },
+  { labelEn: '1 kg', labelUrdu: '1 kg (ایک کلو)', labelRoman: '1 kg (Aik Kilo)', value: 1.0 },
+  { labelEn: '1.5 kg', labelUrdu: '1.5 kg (ڈیڑھ کلو)', labelRoman: '1.5 kg (Dedh Kilo)', value: 1.5 },
+  { labelEn: '2 kg', labelUrdu: '2 kg (دو کلو)', labelRoman: '2 kg (Do Kilo)', value: 2.0 },
+  { labelEn: '2.5 kg', labelUrdu: '2.5 kg (ڈھائی کلو)', labelRoman: '2.5 kg (Dhai Kilo)', value: 2.5 },
+  { labelEn: '5 kg', labelUrdu: '5 kg (پانچ کلو)', labelRoman: '5 kg (Paanch Kilo)', value: 5.0 },
 ];
 
 const CASH_PRESETS = [20, 30, 50, 100, 150, 200, 300, 500];
@@ -45,7 +45,9 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
   initialQuantity = 1,
   onApply,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
+  const presetLabel = (p: (typeof FRACTION_PRESETS)[number]) =>
+    ({ en: p.labelEn, ur: p.labelUrdu, roman: p.labelRoman })[language];
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const keyboardOffset = useKeyboardOffset(visible);
 
@@ -160,7 +162,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
                   { color: mode === 'weight' ? theme.primary : theme.textMuted },
                   mode === 'weight' && styles.tabBtnTextActive,
                 ]}>
-                {language === 'ur' ? 'وزن کے حساب سے' : `By Weight (${unit})`}
+                {t('looseByWeight')}{language === 'ur' ? '' : ` (${unit})`}
               </Text>
             </Pressable>
 
@@ -181,7 +183,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
                   { color: mode === 'cash' ? theme.primary : theme.textMuted },
                   mode === 'cash' && styles.tabBtnTextActive,
                 ]}>
-                {language === 'ur' ? 'روپوں کے حساب سے' : 'By Cash Amount'}
+                {t('looseByCash')}
               </Text>
             </Pressable>
           </View>
@@ -225,7 +227,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
 
                 {/* Quick Fraction Presets */}
                 <Text style={[styles.subHeading, { color: theme.textMuted }]}>
-                  {language === 'ur' ? 'فوری وزن منتخب کریں:' : 'Quick weight shortcuts:'}
+                  {t('looseQuickWeight')}
                 </Text>
                 <View style={styles.presetsGrid}>
                   {FRACTION_PRESETS.map((preset) => {
@@ -252,7 +254,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
                               fontWeight: isSelected ? '700' : '500',
                             },
                           ]}>
-                          {language === 'ur' ? preset.labelUrdu : preset.labelEn}
+                          {presetLabel(preset)}
                         </Text>
                       </Pressable>
                     );
@@ -291,14 +293,14 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
                   <Ionicons name="information-circle-outline" size={18} color={theme.primary} />
                   <Text style={[styles.computedBannerText, { color: theme.primaryDark }]}>
                     {language === 'ur'
-                      ? `${settings.currencySymbol}${parsedCash} میں ${computedWeightFromCash} ${unit} بنتا ہے`
-                      : `${settings.currencySymbol}${parsedCash} = ${computedWeightFromCash} ${unit} (${Math.round(computedWeightFromCash * 1000)}g)`}
+                      ? `${settings.currencySymbol}${parsedCash}${t('looseCashMid')}${computedWeightFromCash} ${unit}${t('looseCashEnd')}`
+                      : `${settings.currencySymbol}${parsedCash}${t('looseCashMid')}${computedWeightFromCash} ${unit} (${Math.round(computedWeightFromCash * 1000)}g)`}
                   </Text>
                 </View>
 
                 {/* Quick Cash Presets */}
                 <Text style={[styles.subHeading, { color: theme.textMuted }]}>
-                  {language === 'ur' ? 'عام نقد رقوم:' : 'Popular cash amounts:'}
+                  {t('loosePopularCash')}
                 </Text>
                 <View style={styles.presetsGrid}>
                   {CASH_PRESETS.map((amt) => {
@@ -341,7 +343,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
             <View style={[styles.summaryCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
               <View style={styles.summaryRow}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-                  {language === 'ur' ? 'مقدار / وزن:' : 'Selected Quantity:'}
+                  {t('looseSelectedQty')}
                 </Text>
                 <Text style={[styles.summaryValue, { color: theme.text }]}>
                   {activeQuantity} {unit}
@@ -349,7 +351,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
               </View>
               <View style={styles.summaryRow}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-                  {language === 'ur' ? 'کل رقم:' : 'Total Price:'}
+                  {t('looseTotalPrice')}
                 </Text>
                 <Text style={[styles.summaryTotalValue, { color: theme.primary }]}>
                   {settings.currencySymbol}{formatCompactPrice(activeTotal)}
@@ -370,9 +372,7 @@ export const LooseWeightModal: React.FC<LooseWeightModalProps> = ({
             ]}>
             <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
             <Text style={styles.applyBtnText}>
-              {language === 'ur'
-                ? `بل میں شامل کریں (${settings.currencySymbol}${formatCompactPrice(activeTotal)})`
-                : `Apply to Bill (${settings.currencySymbol}${formatCompactPrice(activeTotal)})`}
+              {`${t('looseApplyPre')}${settings.currencySymbol}${formatCompactPrice(activeTotal)})`}
             </Text>
           </Pressable>
         </View>
