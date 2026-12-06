@@ -255,6 +255,7 @@ const DM_PAD = 3;
 const DM_PILL_W = (DM_W - DM_PAD * 2) / 2;
 
 const DarkToggle: React.FC<{ value: boolean; onChange: (v: boolean) => void; theme: ThemeColors }> = ({ value, onChange, theme }) => {
+  const { t } = useShop();
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
   const handlePress = (dark: boolean) => {
     if (dark === value) return;
@@ -272,11 +273,11 @@ const DarkToggle: React.FC<{ value: boolean; onChange: (v: boolean) => void; the
       <Animated.View pointerEvents="none" style={[toggleStyles.pill, { backgroundColor: darkActive ? '#6366F1' : theme.primary, width: DM_PILL_W, height: DM_H - DM_PAD * 2, transform: [{ translateX: pillX }] }]} />
       <Pressable onPress={() => handlePress(false)} style={toggleStyles.option}>
         <Ionicons name="sunny" size={13} color={lightActive ? '#fff' : theme.textMuted} />
-        <Text style={[toggleStyles.optionText, { color: lightActive ? '#fff' : theme.textMuted }]}>Light</Text>
+        <Text style={[toggleStyles.optionText, { color: lightActive ? '#fff' : theme.textMuted }]}>{t('setLightMode')}</Text>
       </Pressable>
       <Pressable onPress={() => handlePress(true)} style={toggleStyles.option}>
         <Ionicons name="moon" size={13} color={darkActive ? '#fff' : theme.textMuted} />
-        <Text style={[toggleStyles.optionText, { color: darkActive ? '#fff' : theme.textMuted }]}>Dark</Text>
+        <Text style={[toggleStyles.optionText, { color: darkActive ? '#fff' : theme.textMuted }]}>{t('setDarkMode')}</Text>
       </Pressable>
     </View>
   );
@@ -341,7 +342,6 @@ export const SettingsScreen: React.FC = () => {
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
-  const isUrdu = language === 'ur';
 
   const [activeSegment, setActiveSegment] = useState<Segment>('profile');
   const [segContainerWidth, setSegContainerWidth] = useState(0);
@@ -465,14 +465,11 @@ export const SettingsScreen: React.FC = () => {
   const promptUnsavedChanges = () => {
     showAlert({
       type: 'warning',
-      title: language === 'ur' ? 'غیر محفوظ شدہ تبدیلیاں' : 'Unsaved Changes',
-      message:
-        language === 'ur'
-          ? 'آپ نے ترتیبات میں کچھ تبدیلیاں کی ہیں۔ واپس جانے سے پہلے کیا آپ انہیں محفوظ کرنا چاہتے ہیں؟'
-          : 'You have unsaved changes in your store settings. Do you want to save them before leaving?',
+      title: t('setUnsavedTitle'),
+      message: t('setUnsavedMsg'),
       buttons: [
         {
-          text: language === 'ur' ? 'محفوظ کریں اور واپس جائیں' : 'Save & Exit',
+          text: t('setSaveExit'),
           style: 'primary',
           icon: 'checkmark-circle',
           onPress: async () => {
@@ -481,7 +478,7 @@ export const SettingsScreen: React.FC = () => {
           },
         },
         {
-          text: language === 'ur' ? 'تبدیلیاں ضائع کریں' : 'Discard Changes',
+          text: t('setDiscardChanges'),
           style: 'destructive',
           icon: 'trash-outline',
           onPress: () => {
@@ -489,7 +486,7 @@ export const SettingsScreen: React.FC = () => {
           },
         },
         {
-          text: language === 'ur' ? 'ترمیم جاری رکھیں' : 'Keep Editing',
+          text: t('setKeepEditing'),
           style: 'cancel',
         },
       ],
@@ -540,7 +537,7 @@ export const SettingsScreen: React.FC = () => {
           showAlert({
             type: 'warning',
             title: t('warningAlert'),
-            message: 'Gallery permission is required to select photos.',
+            message: t('setGalleryPermission'),
           });
           return;
         }
@@ -669,10 +666,8 @@ export const SettingsScreen: React.FC = () => {
     }
     showAlert({
       type: 'info',
-      title: language === 'ur' ? 'اصل بحال ہو گیا' : 'Reset to Default',
-      message: language === 'ur'
-        ? 'واٹس ایپ یاد دہانی کا پیغام اصل ٹیمپلیٹ میں بحال کر دیا گیا۔'
-        : 'Reminder message has been restored to the original default template.',
+      title: t('setResetDefaultTitle'),
+      message: t('setResetDefaultMsg'),
     });
   };
 
@@ -690,10 +685,8 @@ export const SettingsScreen: React.FC = () => {
     if (user.email) setEmail(user.email);
     showAlert({
       type: 'success',
-      title: language === 'ur' ? 'گوگل پروفائل سنک ہو گیا' : 'Google Info Synced',
-      message: language === 'ur'
-        ? 'نام اور ای میل کامیابی سے گوگل سے حاصل کر لیے گئے۔'
-        : 'Name and email have been synced from your Google account.',
+      title: t('setGoogleSyncedTitle'),
+      message: t('setGoogleSyncedMsg'),
     });
   };
 
@@ -749,17 +742,17 @@ export const SettingsScreen: React.FC = () => {
       try {
         const path = `${FileSystem.cacheDirectory}${fileName}`;
         await FileSystem.writeAsStringAsync(path, jsonStr, { encoding: FileSystem.EncodingType.UTF8 });
-        await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: 'Save Backup File' });
+        await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: t('setSaveBackupFile') });
         showAlert({
           type: 'success',
-          title: 'Backup Ready',
-          message: 'Store backup JSON has been generated successfully.',
+          title: t('setBackupReady'),
+          message: t('setBackupReadyMsg'),
         });
       } catch {
         showAlert({
           type: 'error',
           title: t('error'),
-          message: 'Could not export backup file.',
+          message: t('setExportFailMsg'),
         });
       }
     }
@@ -785,21 +778,21 @@ export const SettingsScreen: React.FC = () => {
         showAlert({
           type: 'success',
           title: t('success'),
-          message: language === 'ur' ? 'ڈیٹا بحال ہو گیا!' : 'Store data restored successfully!',
+          message: t('setDataRestored'),
         });
         setShowImportBox(false);
       } else {
         showAlert({
           type: 'error',
           title: t('error'),
-          message: language === 'ur' ? 'فائل درست نہیں ہے۔' : 'Invalid backup file. Please select a valid shopkeeper backup.',
+          message: t('setInvalidBackup'),
         });
       }
     } catch {
       showAlert({
         type: 'error',
         title: t('error'),
-        message: 'Could not read the selected file.',
+        message: t('setImportReadFail'),
       });
     }
   };
@@ -821,7 +814,7 @@ export const SettingsScreen: React.FC = () => {
             showAlert({
               type: 'success',
               title: t('success'),
-              message: language === 'ur' ? 'ڈیٹا صاف ہو گیا!' : 'Store data cleared!',
+              message: t('setDataCleared'),
             });
           },
         },
@@ -833,22 +826,18 @@ export const SettingsScreen: React.FC = () => {
   const handleLoadDemoData = () => {
     showAlert({
       type: 'info',
-      title: isUrdu ? 'پلے سٹور سکرین شاٹس ڈیمو ڈیٹا' : 'Load Screenshot Demo Data',
-      message: isUrdu
-        ? 'کیا آپ 16 آئٹمز، پچھلے 7 دنوں کا سیلز چارٹ اور کسٹمر کھاتہ کا نمونہ ڈیٹا لوڈ کرنا چاہتے ہیں؟'
-        : 'This will load 16 realistic grocery items, 7-day sales charts with today\'s orders, and customer Khata ledgers tailored for Play Store screenshots.',
+      title: t('setDemoTitle'),
+      message: t('setDemoMsg'),
       buttons: [
         {
-          text: isUrdu ? 'ہاں، لوڈ کریں' : 'Yes, Load Data',
+          text: t('setDemoLoadBtn'),
           icon: 'sparkles-outline',
           onPress: async () => {
             await loadDemoData();
             showAlert({
               type: 'success',
-              title: isUrdu ? 'کامیابی' : 'Success',
-              message: isUrdu
-                ? 'ڈیمو ڈیٹا کامیابی سے لوڈ ہو گیا! آپ کے ڈیش بورڈ اور کھاتہ میں اب پورا ریکارڈ موجود ہے۔'
-                : 'Screenshot demo data loaded successfully! Your Dashboard, Sales, and Khata are now populated.',
+              title: t('success'),
+              message: t('setDemoLoadedMsg'),
             });
           },
         },
@@ -865,13 +854,13 @@ export const SettingsScreen: React.FC = () => {
         showAlert({
           type: 'error',
           title: t('error'),
-          message: res.error || 'Failed to sign in with Google',
+          message: res.error || t('setGoogleSignInFail'),
         });
       } else {
         showAlert({
           type: 'success',
           title: t('success'),
-          message: 'Google account connected! Cloud sync is now active.',
+          message: t('setGoogleConnectedMsg'),
         });
       }
     } finally {
@@ -883,7 +872,7 @@ export const SettingsScreen: React.FC = () => {
     showAlert({
       type: 'warning',
       title: t('confirm'),
-      message: 'Sign out from Google? Your local store data will remain safe.',
+      message: t('setSignOutConfirmMsg'),
       buttons: [
         {
           text: t('signOut'),
@@ -897,7 +886,7 @@ export const SettingsScreen: React.FC = () => {
               showAlert({
                 type: 'error',
                 title: t('error'),
-                message: err?.message || 'Failed to sign out',
+                message: err?.message || t('setSignOutFail'),
               });
             } finally {
               setIsLoggingOut(false);
@@ -928,7 +917,7 @@ export const SettingsScreen: React.FC = () => {
                 showAlert({
                   type: 'error',
                   title: t('error'),
-                  message: res.error || 'Failed to delete account',
+                  message: res.error || t('setDeleteAccountFail'),
                 });
               } else {
                 showAlert({
@@ -941,7 +930,7 @@ export const SettingsScreen: React.FC = () => {
               showAlert({
                 type: 'error',
                 title: t('error'),
-                message: err?.message || 'Failed to delete account',
+                message: err?.message || t('setDeleteAccountFail'),
               });
             } finally {
               setIsDeletingAccount(false);
@@ -960,8 +949,8 @@ export const SettingsScreen: React.FC = () => {
       type: isSuccess ? 'success' : 'error',
       title: isSuccess ? t('success') : t('error'),
       message: isSuccess
-        ? 'All store data synced to Firebase!'
-        : `Sync encountered an error: ${res?.error || 'Failed'}`,
+        ? t('setSyncSuccessMsg')
+        : `${t('setSyncErrorPre')}${res?.error || t('setSyncFailedWord')}`,
     });
   };
 
@@ -974,15 +963,13 @@ export const SettingsScreen: React.FC = () => {
         showAlert({
           type: 'success',
           title: t('success'),
-          message: language === 'ur'
-            ? 'گوگل ڈرائیو کامیابی سے منسلک ہو گئی!'
-            : 'Google Drive connected successfully!',
+          message: t('setDriveConnectedMsg'),
         });
       } else {
         showAlert({
           type: 'error',
           title: t('error'),
-          message: res.error || 'Failed to connect Google Drive',
+          message: res.error || t('setDriveConnectFail'),
         });
       }
     } catch (e: any) {
@@ -993,9 +980,7 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const handleDisconnectDrive = async () => {
-    const confirmMsg = language === 'ur'
-      ? 'کیا آپ گوگل ڈرائیو منقطع کرنا چاہتے ہیں؟'
-      : 'Disconnect Google Drive? Your existing files will remain safe.';
+    const confirmMsg = t('setDriveDisconnectConfirm');
     showAlert({
       type: 'warning',
       title: t('confirm'),
@@ -1009,8 +994,8 @@ export const SettingsScreen: React.FC = () => {
             setDriveAuth(null);
             showAlert({
               type: 'info',
-              title: 'Disconnected',
-              message: 'Google Drive has been disconnected.',
+              title: t('setDisconnectedTitle'),
+              message: t('setDriveDisconnectedMsg'),
             });
           },
         },
@@ -1033,23 +1018,19 @@ export const SettingsScreen: React.FC = () => {
       showAlert({
         type: 'success',
         title: t('success'),
-        message: language === 'ur'
-          ? `بیک اپ محفوظ ہو گیا: ${res.name}`
-          : `Store backed up to Google Drive: ${res.name}`,
+        message: `${t('setDriveBackupPre')}${res.name}`,
       });
     } catch (e: any) {
       console.error('[SettingsScreen] Drive backup error:', e);
-      const err = e?.message || 'Failed to backup to Google Drive.';
+      const err = e?.message || t('setDriveBackupFail');
       if (err.includes('Google Drive API has not been used') || err.includes('disabled')) {
         showAlert({
           type: 'warning',
-          title: language === 'ur' ? 'گوگل ڈرائیو سروس دستیاب نہیں' : 'Google Drive Service Temporarily Unavailable',
-          message: language === 'ur'
-            ? 'گوگل ڈرائیو سروس کلاؤڈ پر زیرِ ترتیب ہے۔ براہ کرم کچھ دیر بعد کوشش کریں یا سپورٹ سے رابطہ کریں۔'
-            : 'Google Drive backup is currently being configured on the cloud server. Please try again shortly or contact support.',
+          title: t('setDriveUnavailableTitle'),
+          message: t('setDriveUnavailableMsg'),
           buttons: [
             {
-              text: language === 'ur' ? 'سپورٹ سے رابطہ' : 'Contact Support',
+              text: t('setContactSupport'),
               style: 'primary',
               icon: 'mail-outline',
               onPress: () => {
@@ -1111,10 +1092,10 @@ export const SettingsScreen: React.FC = () => {
                 pressed && { opacity: 0.7, transform: [{ scale: 0.95 }] },
               ]}
               hitSlop={8}
-              accessibilityLabel={language === 'ur' ? 'واپس ہوم پر جائیں' : 'Back to Home'}
+              accessibilityLabel={t('setBackToHome')}
             >
               <Ionicons name={language === 'ur' ? 'arrow-forward' : 'arrow-back'} size={18} color="#FFFFFF" />
-              <Text style={styles.backBtnText}>{language === 'ur' ? 'واپس' : 'Back'}</Text>
+              <Text style={styles.backBtnText}>{t('setBack')}</Text>
             </Pressable>
 
             <Text
@@ -1166,10 +1147,10 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
                 <Text style={[styles.cloudTopSub, { color: '#16A34A' }]} numberOfLines={1}>
                   {syncStatus === 'syncing'
-                    ? (language === 'ur' ? 'کلاؤڈ سے مطابقت ہو رہی ہے...' : 'Syncing with cloud...')
+                    ? t('setSyncingCloud')
                     : syncStatus === 'synced'
-                      ? (language === 'ur' ? 'منسلک اور بیک اپ محفوظ' : 'Connected & backed up')
-                      : (language === 'ur' ? 'منسلک — مطابقت زیر التوا' : 'Connected (pending sync)')}
+                      ? t('setConnectedBackedUp')
+                      : t('setConnectedPending')}
                 </Text>
               </View>
             </View>
@@ -1191,25 +1172,23 @@ export const SettingsScreen: React.FC = () => {
               <View style={[styles.guestModeBadge, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                 <Ionicons name="person-outline" size={14} color={theme.textSecondary} />
                 <Text style={[styles.guestModeBadgeText, { color: theme.textSecondary }]}>
-                  {language === 'ur' ? 'گیسٹ موڈ' : 'Guest Mode'}
+                  {t('setGuestMode')}
                 </Text>
               </View>
             </View>
 
             <Text style={[styles.guestAccountTitle, { color: theme.text }]}>
-              {language === 'ur' ? 'اکاؤنٹ بنائیں یا سائن ان کریں' : 'Create an account or sign in'}
+              {t('setGuestTitle')}
             </Text>
             <Text style={[styles.guestAccountSub, { color: theme.textMuted }]}>
-              {language === 'ur'
-                ? 'اپنے اسٹور کا ڈیٹا محفوظ کریں اور کسی بھی ڈیوائس پر مطابقت کریں۔ مقامی ڈیٹا اسی فون پر محفوظ رہتا ہے۔'
-                : 'Back up your store and sync across devices. Your local data stays safe on this phone until you sign in.'}
+              {t('setGuestSub')}
             </Text>
 
             <View style={styles.guestBenefitsRow}>
               {[
-                { icon: 'shield-checkmark-outline' as const, label: language === 'ur' ? 'بیک اپ' : 'Backup' },
-                { icon: 'sync-outline' as const, label: language === 'ur' ? 'مطابقت' : 'Sync' },
-                { icon: 'phone-portrait-outline' as const, label: language === 'ur' ? 'ملٹی ڈیوائس' : 'Multi-device' },
+                { icon: 'shield-checkmark-outline' as const, label: t('setBenefitBackup') },
+                { icon: 'sync-outline' as const, label: t('setBenefitSync') },
+                { icon: 'phone-portrait-outline' as const, label: t('setBenefitMultiDevice') },
               ].map((b) => (
                 <View key={b.label} style={[styles.guestBenefitChip, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                   <Ionicons name={b.icon} size={13} color={theme.primary} />
@@ -1234,7 +1213,7 @@ export const SettingsScreen: React.FC = () => {
                     <Ionicons name="logo-google" size={16} color="#EA4335" />
                   </View>
                   <Text style={styles.guestSignInBtnText}>
-                    {language === 'ur' ? 'گوگل سے اکاؤنٹ بنائیں / سائن ان' : 'Create account or sign in with Google'}
+                    {t('setGuestGoogleBtn')}
                   </Text>
                 </>
               )}
@@ -1242,7 +1221,7 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={styles.guestLegalRow}>
               <Text style={[styles.guestLegalText, { color: theme.textMuted }]}>
-                {language === 'ur' ? 'سائن ان کر کے آپ ہماری ' : 'By signing in, you agree to our '}
+                {t('setAgreePre')}
               </Text>
               <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.privacyPolicyUrl)} hitSlop={6}>
                 <Text style={[styles.guestLegalLink, { color: '#0284C7' }]}>
@@ -1250,7 +1229,7 @@ export const SettingsScreen: React.FC = () => {
                 </Text>
               </Pressable>
               <Text style={[styles.guestLegalText, { color: theme.textMuted }]}>
-                {language === 'ur' ? ' اور ' : ' & '}
+                {t('setAgreeAnd')}
               </Text>
               <Pressable onPress={() => openLegalUrl(LEGAL_CONFIG.termsOfServiceUrl)} hitSlop={6}>
                 <Text style={[styles.guestLegalLink, { color: '#0284C7' }]}>
@@ -1361,10 +1340,10 @@ export const SettingsScreen: React.FC = () => {
 
                 <View style={styles.avatarInfo}>
                   <Text style={[styles.avatarShop, { color: theme.text }]} numberOfLines={1}>
-                    {(language === 'ur' && shopNameUrdu) ? shopNameUrdu : shopName || (language === 'ur' ? 'میری دکان' : 'My Store')}
+                    {(language === 'ur' && shopNameUrdu) ? shopNameUrdu : shopName || t('setMyStore')}
                   </Text>
                   <Text style={[styles.avatarName, { color: theme.textSecondary }]} numberOfLines={1}>
-                    {ownerName || user?.displayName || (language === 'ur' ? 'دکاندار' : 'Proprietor')}
+                    {ownerName || user?.displayName || t('setProprietor')}
                     {businessType ? ` · ${businessType}` : ''}
                   </Text>
 
@@ -1375,7 +1354,7 @@ export const SettingsScreen: React.FC = () => {
                       color={user ? '#0284C7' : theme.textMuted}
                     />
                     <Text style={[styles.accountPillText, { color: user ? '#0284C7' : theme.textMuted }]} numberOfLines={1}>
-                      {user ? (user.displayName ? `${user.displayName} • ${user.email}` : user.email) : (language === 'ur' ? 'مقامی اسٹور' : 'Local Store')}
+                      {user ? (user.displayName ? `${user.displayName} • ${user.email}` : user.email) : t('setLocalStore')}
                     </Text>
                   </View>
                 </View>
@@ -1392,7 +1371,7 @@ export const SettingsScreen: React.FC = () => {
                   ]}>
                   <Ionicons name="camera-outline" size={14} color={theme.text} />
                   <Text style={[styles.photoBtnText, { color: theme.text }]}>
-                    {language === 'ur' ? 'کیمرہ' : 'Camera'}
+                    {t('setCamera')}
                   </Text>
                 </Pressable>
 
@@ -1405,7 +1384,7 @@ export const SettingsScreen: React.FC = () => {
                   ]}>
                   <Ionicons name="images-outline" size={14} color={theme.text} />
                   <Text style={[styles.photoBtnText, { color: theme.text }]}>
-                    {language === 'ur' ? 'گیلری' : 'Gallery'}
+                    {t('setGallery')}
                   </Text>
                 </Pressable>
 
@@ -1419,7 +1398,7 @@ export const SettingsScreen: React.FC = () => {
                     ]}>
                     <Ionicons name="logo-google" size={13} color="#0284C7" />
                     <Text style={[styles.photoBtnText, { color: '#0284C7', fontWeight: '700' }]}>
-                      {language === 'ur' ? 'گوگل سنک' : 'Sync Google'}
+                      {t('setSyncGoogle')}
                     </Text>
                   </Pressable>
                 )}
@@ -1427,7 +1406,7 @@ export const SettingsScreen: React.FC = () => {
                 {profileImage && !isGoogleAvatar(profileImage) ? (
                   <Pressable
                     onPress={handleRemovePhoto}
-                    accessibilityLabel="Remove photo"
+                    accessibilityLabel={t('setRemovePhotoLabel')}
                     style={({ pressed }) => [
                       styles.photoRemoveBtn,
                       { backgroundColor: theme.dangerLight, borderColor: theme.border },
@@ -1481,7 +1460,7 @@ export const SettingsScreen: React.FC = () => {
                 />
                 <Pressable onPress={() => setShowMoreDetails((v) => !v)} style={styles.moreToggle}>
                   <Text style={[styles.moreToggleText, { color: theme.primary }]}>
-                    {language === 'ur' ? 'مزید تفصیلات (اختیاری)' : 'More shop details (optional)'}
+                    {t('setMoreDetails')}
                   </Text>
                   <Ionicons name={showMoreDetails ? 'chevron-up' : 'chevron-down'} size={16} color={theme.primary} />
                 </Pressable>
@@ -1565,8 +1544,8 @@ export const SettingsScreen: React.FC = () => {
                 icon="hand-left-outline"
                 iconColor="#059669"
                 iconBg="#ECFDF5"
-                label={isUrdu ? 'ایپ گائیڈ اشارہ دیکھیں' : 'Replay Tap Guide'}
-                sublabel={isUrdu ? 'پہلا بل بنانے کی رہنمائی' : 'Shows how to tap and start your first bill'}
+                label={t('setReplayGuide')}
+                sublabel={t('setReplayGuideSub')}
                 onPress={replayHomeTapGuide}
                 theme={theme}
                 last
@@ -1603,7 +1582,7 @@ export const SettingsScreen: React.FC = () => {
                     {isReminderCustomized && (
                       <View style={[styles.customBadge, { backgroundColor: settings.darkMode ? 'rgba(37,211,102,0.18)' : '#DCFCE7' }]}>
                         <Text style={[styles.customBadgeText, { color: '#16A34A' }]}>
-                          {language === 'ur' ? 'ترمیم شدہ' : 'Custom'}
+                          {t('setCustomBadge')}
                         </Text>
                       </View>
                     )}
@@ -1620,7 +1599,7 @@ export const SettingsScreen: React.FC = () => {
                       ]}>
                       <Ionicons name="refresh-outline" size={13} color={theme.textMuted} />
                       <Text style={[styles.waResetBtnText, { color: theme.textMuted }]}>
-                        {language === 'ur' ? 'اصل بحال کریں' : 'Reset'}
+                        {t('setResetBtn')}
                       </Text>
                     </Pressable>
                   )}
@@ -1639,7 +1618,7 @@ export const SettingsScreen: React.FC = () => {
                       commitReminderText();
                     }}
                     multiline
-                    placeholder={language === 'ur' ? 'یہاں اپنا پیغام لکھیں...' : 'Enter your custom message...'}
+                    placeholder={t('setReminderPlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     textAlign={isUrduReminder ? 'right' : 'left'}
                     style={[
@@ -1655,9 +1634,7 @@ export const SettingsScreen: React.FC = () => {
                 <View style={styles.waPreviewFooter}>
                   <Ionicons name="information-circle-outline" size={13} color={theme.textMuted} />
                   <Text style={[styles.waPreviewHint, { color: theme.textMuted }]}>
-                    {language === 'ur'
-                      ? '💡 احمد اور 2,500 صرف نمونہ ہیں، اصل بل میں گاہک کا نام اور رقم خود درج ہوگی۔'
-                      : '💡 "Ahmed" and "2,500" will be automatically replaced with the actual customer name and balance.'}
+                    {t('setReminderHint')}
                   </Text>
                 </View>
               </View>
@@ -1666,7 +1643,7 @@ export const SettingsScreen: React.FC = () => {
             {/* Advanced toggle — billing + data tools live behind it */}
             <Pressable onPress={() => setShowAdvanced((v) => !v)} style={styles.moreToggle}>
               <Text style={[styles.moreToggleText, { color: theme.primary }]}>
-                {language === 'ur' ? '⚙ ایڈوانسڈ سیٹنگز' : '⚙ Advanced Settings'}
+                {t('setAdvancedSettings')}
               </Text>
               <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={theme.primary} />
             </Pressable>
@@ -1758,12 +1735,10 @@ export const SettingsScreen: React.FC = () => {
                     </View>
                     <View style={styles.googleTextWrap}>
                       <Text style={[styles.googleTitle, { color: theme.text }]}>
-                        {language === 'ur' ? 'اکاؤنٹ اور کلاؤڈ بیک اپ' : 'Account & cloud backup'}
+                        {t('setAccountCloudTitle')}
                       </Text>
                       <Text style={[styles.googleDesc, { color: theme.textMuted }]}>
-                        {language === 'ur'
-                          ? 'گوگل سے اکاؤنٹ بنائیں یا سائن ان کریں تاکہ سامان، بلز اور کھاتہ کلاؤڈ پر محفوظ رہیں۔'
-                          : 'Create an account or sign in with Google to back up inventory, bills, and Khata to the cloud.'}
+                        {t('setAccountCloudDesc')}
                       </Text>
                     </View>
                   </View>
@@ -1784,16 +1759,12 @@ export const SettingsScreen: React.FC = () => {
                     <Text style={styles.googleSignInBtnText}>
                       {googleLoading || authLoading
                         ? t('syncing')
-                        : language === 'ur'
-                          ? 'اکاؤنٹ بنائیں / سائن ان'
-                          : 'Create account or sign in'}
+                        : t('setCreateOrSignIn')}
                     </Text>
                   </Pressable>
 
                   <Text style={[styles.guestLocalNote, { color: theme.textMuted }]}>
-                    {language === 'ur'
-                      ? 'آپ ابھی گیسٹ موڈ میں ہیں۔ تمام سیٹنگز مقامی طور پر کام کرتی ہیں۔'
-                      : 'You’re in guest mode. All settings below work on this device.'}
+                    {t('setGuestNote')}
                   </Text>
                 </View>
               ) : (
@@ -1810,7 +1781,7 @@ export const SettingsScreen: React.FC = () => {
                     )}
                     <View style={styles.googleUserInfo}>
                       <Text style={[styles.googleUserName, { color: theme.text }]} numberOfLines={1}>
-                        {user.displayName || 'Google User'}
+                        {user.displayName || t('setGoogleUser')}
                       </Text>
                       <Text style={[styles.googleUserEmail, { color: theme.textMuted }]} numberOfLines={1}>
                         {user.email}
@@ -1868,7 +1839,7 @@ export const SettingsScreen: React.FC = () => {
                             ? t('syncing')
                             : syncStatus === 'error'
                               ? t('syncError')
-                              : 'Ready'}
+                              : t('setSyncReady')}
                       </Text>
                     </View>
                   </View>
@@ -1950,9 +1921,7 @@ export const SettingsScreen: React.FC = () => {
                     </View>
                     <Text style={[styles.driveDesc, { color: theme.textMuted }]}>
                       {driveAuth
-                        ? (language === 'ur'
-                          ? `منسلک: ${driveAuth.email || 'Google Drive'} — تصاویر اور بیک اپ ڈرائیو میں محفوظ ہو رہے ہیں`
-                          : `Connected: ${driveAuth.email || 'Google Drive'} — Photos & backups saving to Drive`)
+                        ? `${t('setDriveConnectedPre')}${driveAuth.email || 'Google Drive'}${t('setDriveConnectedPost')}`
                         : t('googleDriveDesc')}
                     </Text>
                   </View>
@@ -1964,14 +1933,14 @@ export const SettingsScreen: React.FC = () => {
                     <View style={[styles.driveFolderInfoRow, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
                       <Ionicons name="folder" size={16} color="#0F9D58" />
                       <Text style={[styles.driveFolderName, { color: theme.textSecondary }]} numberOfLines={1}>
-                        {language === 'ur' ? 'فولڈر: Shopkeeper_Store_Data' : 'Folder: Shopkeeper_Store_Data'}
+                        {`${t('setFolderPre')}Shopkeeper_Store_Data`}
                       </Text>
                       <Pressable
                         onPress={handleOpenDriveFolder}
                         style={styles.driveOpenLinkBtn}
                       >
                         <Text style={styles.driveOpenLinkText}>
-                          {language === 'ur' ? 'ڈرائیو کھولیں ↗' : 'Open in Drive ↗'}
+                          {t('setOpenInDrive')}
                         </Text>
                       </Pressable>
                     </View>
@@ -2037,7 +2006,7 @@ export const SettingsScreen: React.FC = () => {
                       <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
                     )}
                     <Text style={styles.driveConnectBtnText}>
-                      {driveLoading ? 'Connecting...' : t('connectDrive')}
+                      {driveLoading ? t('setConnecting') : t('connectDrive')}
                     </Text>
                   </Pressable>
                 )}
@@ -2084,9 +2053,7 @@ export const SettingsScreen: React.FC = () => {
                     <View style={styles.importBoxHeader}>
                       <Ionicons name="document-text-outline" size={20} color={theme.primary} />
                       <Text style={[styles.importBoxDesc, { color: theme.textMuted }]}>
-                        {language === 'ur'
-                          ? 'پہلے سے محفوظ شدہ بیک اپ فائل (.json) منتخب کر کے اپنا ڈیٹا بحال کریں۔'
-                          : 'Select a previously saved backup file (.json) to restore your products, sales, and ledger records.'}
+                        {t('setImportBoxDesc')}
                       </Text>
                     </View>
 
@@ -2109,17 +2076,13 @@ export const SettingsScreen: React.FC = () => {
             )}
 
             {/* Play Store Screenshot / Demo Data Section */}
-            <Section title={isUrdu ? 'پلے سٹور سکرین شاٹس ڈیمو' : 'Screenshot Demo Tools'} theme={theme}>
+            <Section title={t('setDemoSectionTitle')} theme={theme}>
               <RowItem
                 icon="camera-outline"
                 iconColor="#7C3AED"
                 iconBg="#EDE9FE"
-                label={isUrdu ? 'سکرین شاٹس ڈیٹا لوڈ کریں' : 'Load Screenshot Demo Data'}
-                sublabel={
-                  isUrdu
-                    ? '16 پروڈکٹس، 7 دن کا سیلز چارٹ اور 5 کھاتہ کسٹمرز لوڈ کریں'
-                    : 'Fill 16 items, 7-day sales chart & 5 active Khata customers'
-                }
+                label={t('setDemoLoadLabel')}
+                sublabel={t('setDemoSublabel')}
                 onPress={handleLoadDemoData}
                 theme={theme}
                 last

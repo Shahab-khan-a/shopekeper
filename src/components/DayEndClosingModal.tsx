@@ -18,6 +18,7 @@ import * as Print from 'expo-print';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { DailyClosingRecord, DenominationCounts, Sale } from '@/types';
+import type { TranslationKey } from '@/constants/translations';
 import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp';
 import { Parchi } from '@/components/Parchi';
 
@@ -221,7 +222,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
         showAlert({
           type: 'warning',
           title: t('warningAlert'),
-          message: language === 'ur' ? 'واٹس ایپ نہیں کھولا جا سکا۔' : 'Could not open WhatsApp.',
+          message: t('dayendWhatsAppOpenFail'),
         });
       });
     }
@@ -379,18 +380,15 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
       setHasSaved(true);
       showAlert({
         type: 'success',
-        title: language === 'ur' ? 'شام کا حساب محفوظ ہو گیا!' : 'Day-End Closing Saved!',
-        message:
-          language === 'ur'
-            ? `گلہ کا حساب کامیابی سے محفوظ کر دیا گیا ہے۔ متوقع رقم: Rs. ${todayNetCashInDrawer.toLocaleString()}، گنا ہوا کیش: Rs. ${countedCash.toLocaleString()}۔`
-            : `Cash register closing saved successfully. Expected: Rs. ${todayNetCashInDrawer.toLocaleString()}, Counted: Rs. ${countedCash.toLocaleString()}.`,
+        title: t('dayendSavedTitle'),
+        message: `${t('dayendSavedMsgPre')}Rs. ${todayNetCashInDrawer.toLocaleString()}${t('dayendSavedMsgMid')}Rs. ${countedCash.toLocaleString()}${t('dayendSavedMsgEnd')}`,
       });
     } catch (e) {
       console.error('Failed to save closing:', e);
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
-        message: language === 'ur' ? 'روزنامچہ ریکارڈ محفوظ نہیں ہو سکا۔' : 'Could not save day-end closing record.',
+        message: t('dayendSaveFailMsg'),
       });
     } finally {
       setIsSaving(false);
@@ -400,19 +398,18 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
   const denominationList: {
     key: keyof DenominationCounts;
     val: number;
-    labelEn: string;
-    labelUr: string;
+    labelKey: TranslationKey;
     color: string;
     bg: string;
   }[] = [
-    { key: 'note5000', val: 5000, labelEn: 'Rs. 5,000 Note', labelUr: '5,000 کا نوٹ', color: '#6B21A8', bg: '#F3E8FF' },
-    { key: 'note1000', val: 1000, labelEn: 'Rs. 1,000 Note', labelUr: '1,000 کا نوٹ', color: '#1E40AF', bg: '#DBEAFE' },
-    { key: 'note500', val: 500, labelEn: 'Rs. 500 Note', labelUr: '500 کا نوٹ', color: '#065F46', bg: '#D1FAE5' },
-    { key: 'note100', val: 100, labelEn: 'Rs. 100 Note', labelUr: '100 کا نوٹ', color: '#991B1B', bg: '#FEE2E2' },
-    { key: 'note50', val: 50, labelEn: 'Rs. 50 Note', labelUr: '50 کا نوٹ', color: '#4C1D95', bg: '#EDE9FE' },
-    { key: 'note20', val: 20, labelEn: 'Rs. 20 Note', labelUr: '20 کا نوٹ', color: '#9A3412', bg: '#FFEDD5' },
-    { key: 'note10', val: 10, labelEn: 'Rs. 10 Note', labelUr: '10 کا نوٹ', color: '#047857', bg: '#CCFBF1' },
-    { key: 'coins', val: 1, labelEn: 'Coins / سکے (Rs)', labelUr: 'متفرق سکے (روپے)', color: '#475569', bg: '#F1F5F9' },
+    { key: 'note5000', val: 5000, labelKey: 'dayendNote5000', color: '#6B21A8', bg: '#F3E8FF' },
+    { key: 'note1000', val: 1000, labelKey: 'dayendNote1000', color: '#1E40AF', bg: '#DBEAFE' },
+    { key: 'note500', val: 500, labelKey: 'dayendNote500', color: '#065F46', bg: '#D1FAE5' },
+    { key: 'note100', val: 100, labelKey: 'dayendNote100', color: '#991B1B', bg: '#FEE2E2' },
+    { key: 'note50', val: 50, labelKey: 'dayendNote50', color: '#4C1D95', bg: '#EDE9FE' },
+    { key: 'note20', val: 20, labelKey: 'dayendNote20', color: '#9A3412', bg: '#FFEDD5' },
+    { key: 'note10', val: 10, labelKey: 'dayendNote10', color: '#047857', bg: '#CCFBF1' },
+    { key: 'coins', val: 1, labelKey: 'dayendCoins', color: '#475569', bg: '#F1F5F9' },
   ];
 
   return (
@@ -425,7 +422,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
               <Parchi mood="sleepy" size={42} animated />
               <View>
                 <Text style={styles.headerTitle}>
-                  {language === 'ur' ? 'شام کا حساب و گلہ کی تصدیق' : 'Day-End Cash Drawer Tally'}
+                  {t('dayendTitle')}
                 </Text>
                 <Text style={styles.headerSubtitle}>
                   {dynamicShopName} • {nowFormatted}
@@ -454,7 +451,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   { color: activeTab === 'summary' ? '#059669' : theme.textMuted },
                   activeTab === 'summary' && styles.tabTextBold,
                 ]}>
-                {language === 'ur' ? '1. خلاصہ حساب' : '1. Summary'}
+                {t('dayendTabSummary')}
               </Text>
             </Pressable>
 
@@ -472,7 +469,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   { color: activeTab === 'counter' ? '#059669' : theme.textMuted },
                   activeTab === 'counter' && styles.tabTextBold,
                 ]}>
-                {language === 'ur' ? '2. نقد گنتی' : '2. Count Cash'}
+                {t('dayendTabCount')}
               </Text>
             </Pressable>
 
@@ -490,7 +487,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   { color: activeTab === 'confirm' ? '#059669' : theme.textMuted },
                   activeTab === 'confirm' && styles.tabTextBold,
                 ]}>
-                {language === 'ur' ? '3. تصدیق و رپورٹ' : '3. Final Tally'}
+                {t('dayendTabFinal')}
               </Text>
             </Pressable>
           </View>
@@ -511,12 +508,10 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.expectedLabel}>
-                        {language === 'ur' ? 'گلہ میں متوقع نقد رقم' : 'Expected Cash in Drawer'}
+                        {t('dayendExpectedCash')}
                       </Text>
                       <Text style={styles.expectedFormulaHint}>
-                        {language === 'ur'
-                          ? 'نقد سیل + وصولی - دکان کا خرچہ'
-                          : 'Cash Sales + Debt Recoveries - Expenses'}
+                        {t('dayendExpectedFormula')}
                       </Text>
                     </View>
                   </View>
@@ -528,7 +523,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
                 {/* Arithmetic Breakdown Formula Cards */}
                 <Text style={[styles.sectionHeading, { color: theme.text }]}>
-                  {language === 'ur' ? 'گلہ کے کیش کا حساب کتاب' : 'Cash Register Arithmetic Breakdown'}
+                  {t('dayendBreakdownTitle')}
                 </Text>
 
                 <View style={styles.formulaCardsGrid}>
@@ -539,7 +534,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {language === 'ur' ? 'نقد سیل' : 'Cash Sales'}
+                        {t('dayendCashSales')}
                       </Text>
                       <Text style={[styles.formulaCardVal, { color: '#059669' }]}>
                         +{settings.currencySymbol} {todayCash.toLocaleString()}
@@ -554,7 +549,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {language === 'ur' ? 'ادھار وصولی' : 'Debt Vasooli'}
+                        {t('dayendDebtVasooli')}
                       </Text>
                       <Text style={[styles.formulaCardVal, { color: '#2563EB' }]}>
                         +{settings.currencySymbol} {todayVasooli.toLocaleString()}
@@ -569,7 +564,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {language === 'ur' ? 'دکان کے اخراجات' : 'Shop Expenses'}
+                        {t('dayendShopExpenses')}
                       </Text>
                       <Text style={[styles.formulaCardVal, { color: '#DC2626' }]}>
                         -{settings.currencySymbol} {todayCashOutTotal.toLocaleString()}
@@ -580,14 +575,14 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
                 {/* Additional Non-Cash Today Overview */}
                 <Text style={[styles.sectionHeading, { color: theme.text, marginTop: Spacing.md }]}>
-                  {language === 'ur' ? 'آج کی دیگر سرگرمیاں' : 'Other Business Activities Today'}
+                  {t('dayendOtherActivities')}
                 </Text>
 
                 <View style={styles.otherGrid}>
                   <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
                     <Ionicons name="phone-portrait-outline" size={16} color="#4F46E5" />
                     <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {language === 'ur' ? 'آن لائن / بینک' : 'Online / EasyPaisa'}
+                      {t('dayendOnlineBank')}
                     </Text>
                     <Text style={[styles.otherVal, { color: theme.text }]}>
                       {settings.currencySymbol} {todayOnline.toLocaleString()}
@@ -597,7 +592,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
                     <Ionicons name="book-outline" size={16} color="#DC2626" />
                     <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {language === 'ur' ? 'نیا ادھار دیا' : 'Credit Given'}
+                      {t('dayendCreditGiven')}
                     </Text>
                     <Text style={[styles.otherVal, { color: theme.text }]}>
                       {settings.currencySymbol} {todayUdhaar.toLocaleString()}
@@ -607,17 +602,17 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
                     <Ionicons name="receipt-outline" size={16} color={theme.primary} />
                     <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {language === 'ur' ? 'کل کٹے بلز' : 'Total Bills'}
+                      {t('dayendTotalBills')}
                     </Text>
                     <Text style={[styles.otherVal, { color: theme.text }]}>
-                      {todaySales.length} {language === 'ur' ? 'بل' : 'bills'}
+                      {todaySales.length} {t('dayendBillsUnit')}
                     </Text>
                   </View>
 
                   <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
                     <Ionicons name="trending-up-outline" size={16} color="#059669" />
                     <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {language === 'ur' ? 'مجموعی منافع' : 'Gross Profit'}
+                      {t('dayendGrossProfit')}
                     </Text>
                     <Text style={[styles.otherVal, { color: '#059669' }]}>
                       +{settings.currencySymbol} {Math.max(0, todayGrossProfit).toLocaleString()}
@@ -635,7 +630,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   ]}>
                   <Ionicons name="cash" size={20} color="#FFFFFF" />
                   <Text style={styles.primaryCtaText}>
-                    {language === 'ur' ? 'گلہ کے نوٹ گنیں (مرحلہ 2) →' : 'Count Drawer Notes (Step 2) →'}
+                    {t('dayendCtaCount')}
                   </Text>
                 </Pressable>
               </View>
@@ -655,7 +650,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     ]}>
                     <Ionicons name="flash" size={14} color="#059669" />
                     <Text style={[styles.counterToolText, { color: '#059669' }]}>
-                      {language === 'ur' ? 'متوقع رقم کے برابر لکھیں' : 'Match Expected Cash'}
+                      {t('dayendMatchExpected')}
                     </Text>
                   </Pressable>
 
@@ -668,7 +663,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     ]}>
                     <Ionicons name="refresh-outline" size={14} color={theme.textMuted} />
                     <Text style={[styles.counterToolText, { color: theme.textSecondary }]}>
-                      {language === 'ur' ? 'سب صفر کریں' : 'Clear All'}
+                      {t('dayendClearAll')}
                     </Text>
                   </Pressable>
                 </View>
@@ -690,7 +685,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                         {/* Denom Badge */}
                         <View style={[styles.denomBadge, { backgroundColor: item.bg }]}>
                           <Text style={[styles.denomBadgeText, { color: item.color }]}>
-                            {language === 'ur' ? item.labelUr : item.labelEn}
+                            {t(item.labelKey)}
                           </Text>
                         </View>
 
@@ -765,7 +760,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                   ]}>
                   <Ionicons name="checkmark-done-circle" size={20} color="#FFFFFF" />
                   <Text style={styles.primaryCtaText}>
-                    {language === 'ur' ? 'حساب کی تصدیق کریں (مرحلہ 3) →' : 'Verify & Complete (Step 3) →'}
+                    {t('dayendCtaVerify')}
                   </Text>
                 </Pressable>
               </View>
@@ -781,12 +776,10 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                       <Ionicons name="checkmark-circle" size={32} color="#059669" />
                     </View>
                     <Text style={styles.bannerTitleGreen}>
-                      {language === 'ur' ? 'مبارک ہو! حساب بالکل برابر ہے' : 'Perfect Match! Zero Difference'}
+                      {t('dayendPerfectTitle')}
                     </Text>
                     <Text style={styles.bannerSubGreen}>
-                      {language === 'ur'
-                        ? 'گلہ کے تمام نوٹ اور سکے متوقع رقم سے 100٪ مطابقت رکھتے ہیں۔'
-                        : 'Your counted drawer cash matches expected store income exactly.'}
+                      {t('dayendPerfectSub')}
                     </Text>
                   </View>
                 ) : difference > 0 ? (
@@ -795,14 +788,10 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                       <Ionicons name="alert-circle" size={32} color="#D97706" />
                     </View>
                     <Text style={styles.bannerTitleAmber}>
-                      {language === 'ur'
-                        ? `اضافی رقم: +${settings.currencySymbol}${difference.toLocaleString()}`
-                        : `Cash Surplus: +${settings.currencySymbol}${difference.toLocaleString()}`}
+                      {`${t('dayendSurplusPre')}${settings.currencySymbol}${difference.toLocaleString()}`}
                     </Text>
                     <Text style={styles.bannerSubAmber}>
-                      {language === 'ur'
-                        ? 'گلہ میں متوقع رقم سے زیادہ کیش موجود ہے۔ شاید کوئی غیر درج شدہ وصولی ہوئی ہے۔'
-                        : 'There is more cash in your register than recorded sales/recoveries.'}
+                      {t('dayendSurplusSub')}
                     </Text>
                   </View>
                 ) : (
@@ -811,14 +800,10 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                       <Ionicons name="warning" size={32} color="#DC2626" />
                     </View>
                     <Text style={styles.bannerTitleRed}>
-                      {language === 'ur'
-                        ? `کیش میں کمی: -${settings.currencySymbol}${Math.abs(difference).toLocaleString()}`
-                        : `Cash Shortage: -${settings.currencySymbol}${Math.abs(difference).toLocaleString()}`}
+                      {`${t('dayendShortagePre')}${settings.currencySymbol}${Math.abs(difference).toLocaleString()}`}
                     </Text>
                     <Text style={styles.bannerSubRed}>
-                      {language === 'ur'
-                        ? 'گلہ میں متوقع سے کم رقم ہے۔ شاید کوئی دکان کا خرچہ یا سودا لکھنا بھول گئے ہیں۔'
-                        : 'Counted cash is less than expected. An unrecorded expense may have occurred.'}
+                      {t('dayendShortageSub')}
                     </Text>
                   </View>
                 )}
@@ -827,7 +812,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                 <View style={[styles.summaryBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
                   <View style={styles.summaryBoxRow}>
                     <Text style={[styles.summaryBoxLabel, { color: theme.textSecondary }]}>
-                      {language === 'ur' ? 'متوقع رقم (رجسٹر)' : 'Expected Cash:'}
+                      {t('dayendExpectedLabel')}
                     </Text>
                     <Text style={[styles.summaryBoxVal, { color: theme.text }]}>
                       {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
@@ -836,7 +821,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
                   <View style={styles.summaryBoxRow}>
                     <Text style={[styles.summaryBoxLabel, { color: theme.textSecondary }]}>
-                      {language === 'ur' ? 'گنا ہوا کیش (حقیقی)' : 'Counted Cash:'}
+                      {t('dayendCountedLabel')}
                     </Text>
                     <Text style={[styles.summaryBoxVal, { color: '#059669', fontWeight: '800' }]}>
                       {settings.currencySymbol} {countedCash.toLocaleString()}
@@ -847,7 +832,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
                   <View style={styles.summaryBoxRow}>
                     <Text style={[styles.summaryBoxLabel, { color: theme.text, fontWeight: '700' }]}>
-                      {language === 'ur' ? 'حتمی فرق (Difference):' : 'Net Difference:'}
+                      {t('dayendNetDiffLabel')}
                     </Text>
                     <Text
                       style={[
@@ -859,7 +844,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                         },
                       ]}>
                       {difference === 0
-                        ? 'Rs. 0 (OK)'
+                        ? t('dayendZeroOk')
                         : `${difference > 0 ? '+' : ''}${settings.currencySymbol} ${difference.toLocaleString()}`}
                     </Text>
                   </View>
@@ -868,16 +853,12 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                 {/* Optional Closing Notes / Discrepancy Reason */}
                 <View style={styles.notesWrap}>
                   <Text style={[styles.notesLabel, { color: theme.textSecondary }]}>
-                    {language === 'ur' ? 'کوئی خاص یادداشت یا نوٹ (اختیاری):' : 'Closing Notes / Reason (Optional):'}
+                    {t('dayendNotesLabel')}
                   </Text>
                   <TextInput
                     value={closingNotes}
                     onChangeText={setClosingNotes}
-                    placeholder={
-                      language === 'ur'
-                        ? 'مثال کے طور پر: بقایا کیش دراز میں چھوڑا یا کل کا ادھار...'
-                        : 'e.g., Left Rs. 2,000 for morning change drawer...'
-                    }
+                    placeholder={t('dayendNotesPlaceholder')}
                     placeholderTextColor={theme.textMuted}
                     multiline
                     style={[
@@ -899,9 +880,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     ]}>
                     <Ionicons name="sparkles" size={19} color="#FBBF24" />
                     <Text style={[styles.actionBtnTextWhite, { fontWeight: '700' }]}>
-                      {language === 'ur'
-                        ? '✨ واٹس ایپ اسٹیٹس پر آج کی برکت شیئر کریں'
-                        : "✨ Share Today's Barkat Story on WhatsApp"}
+                      {t('dayendBarkatBtn')}
                     </Text>
                   </Pressable>
 
@@ -915,7 +894,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     ]}>
                     <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
                     <Text style={styles.actionBtnTextWhite}>
-                      {language === 'ur' ? 'مالک کو واٹس ایپ روزنامچہ بھیجیں' : 'Send WhatsApp Report to Owner'}
+                      {t('dayendWhatsAppReportBtn')}
                     </Text>
                   </Pressable>
 
@@ -929,7 +908,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                     ]}>
                     <Ionicons name="print-outline" size={20} color="#FFFFFF" />
                     <Text style={styles.actionBtnTextWhite}>
-                      {language === 'ur' ? 'شام کی رپورٹ پرنٹ کریں (80mm)' : 'Print Closing Slip (80mm)'}
+                      {t('dayendPrintSlipBtn')}
                     </Text>
                   </Pressable>
 
@@ -948,14 +927,14 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
                       <>
                         <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
                         <Text style={styles.actionBtnTextWhite}>
-                          {language === 'ur' ? '✓ حساب محفوظ ہو چکا ہے' : '✓ Saved to Records'}
+                          {t('dayendSavedBtn')}
                         </Text>
                       </>
                     ) : (
                       <>
                         <Ionicons name="save-outline" size={20} color="#FFFFFF" />
                         <Text style={styles.actionBtnTextWhite}>
-                          {language === 'ur' ? 'شام کا حساب مکمل و محفوظ کریں' : 'Complete & Save Day-End Closing'}
+                          {t('dayendSaveBtn')}
                         </Text>
                       </>
                     )}
@@ -969,7 +948,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
           <View style={[styles.stickyFooter, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
             <View style={styles.stickyFooterCol}>
               <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {language === 'ur' ? 'گنا ہوا کیش' : 'Counted'}
+                {t('dayendCountedShort')}
               </Text>
               <Text style={[styles.stickyFooterVal, { color: '#059669' }]}>
                 {settings.currencySymbol} {countedCash.toLocaleString()}
@@ -980,7 +959,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
             <View style={styles.stickyFooterCol}>
               <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {language === 'ur' ? 'متوقع کیش' : 'Expected'}
+                {t('dayendExpectedShort')}
               </Text>
               <Text style={[styles.stickyFooterVal, { color: theme.text }]}>
                 {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
@@ -991,7 +970,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 
             <View style={styles.stickyFooterCol}>
               <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {language === 'ur' ? 'حساب کا فرق' : 'Diff'}
+                {t('dayendDiffShort')}
               </Text>
               <Text
                 style={[
