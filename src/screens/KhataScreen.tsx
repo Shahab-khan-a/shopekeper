@@ -168,17 +168,16 @@ export const KhataScreen: React.FC = () => {
       });
       showAlert({
         type: 'success',
-        title: isUrdu ? 'گاہک محفوظ ہو گیا' : 'Customer Saved',
-        message: isUrdu
-          ? `${data.nameUrdu || data.name} کو کھاتے میں کامیابی سے شامل کر دیا گیا۔`
-          : `${data.name} has been added to customer ledger.`,
+        title: t('khatCustSavedTitle'),
+        // Name is customer data (nameUrdu in Urdu mode) — data selection, not UI text.
+        message: `${isUrdu ? data.nameUrdu || data.name : data.name}${t('khatCustSavedSuffix')}`,
       });
     } catch (err) {
       console.error('[KhataScreen] Error saving customer:', err);
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'محفوظ نہیں ہو سکا' : 'Could Not Save Customer',
-        message: isUrdu ? 'گاہک محفوظ کرنے میں خرابی پیش آگئی۔ دوبارہ کوشش کریں۔' : 'Failed to save customer. Please try again.',
+        title: t('khatSaveFailTitle'),
+        message: t('khatSaveFailMsg'),
       });
     }
   };
@@ -188,26 +187,27 @@ export const KhataScreen: React.FC = () => {
       await addCustomerCredit(customerId, amount, note);
       showAlert({
         type: 'success',
-        title: isUrdu ? 'ادھار درج ہو گیا' : 'Credit Recorded',
+        title: t('khatCreditSavedTitle'),
+        // Urdu puts the amount first; en/roman lead with "Added" — fragment order only.
         message: isUrdu
-          ? `${sym}${amount.toLocaleString()} کا نیا ادھار درج کر دیا گیا۔`
-          : `Added ${sym}${amount.toLocaleString()} credit entry.`,
+          ? `${sym}${amount.toLocaleString()}${t('khatCreditMsgPost')}`
+          : `${t('khatCreditMsgPre')}${sym}${amount.toLocaleString()}${t('khatCreditMsgPost')}`,
       });
     } catch (err) {
       console.error('[KhataScreen] Error recording credit:', err);
       showAlert({
         type: 'warning',
-        title: isUrdu ? 'ادھار درج نہیں ہو سکا' : 'Could Not Record Credit',
-        message: isUrdu ? 'ادھار کی انٹری محفوظ کرنے میں خرابی پیش آگئی۔ دوبارہ کوشش کریں۔' : 'Failed to record credit entry. Please try again.',
+        title: t('khatCreditFailTitle'),
+        message: t('khatCreditFailMsg'),
       });
     }
   };
 
   const filterChips: { key: KhataFilter; label: string }[] = [
-    { key: 'all', label: isUrdu ? `تمام (${khata.length})` : `All (${khata.length})` },
-    { key: 'pending', label: isUrdu ? `باقی (${pendingCount})` : `Due (${pendingCount})` },
-    { key: 'overdue', label: isUrdu ? `تاخیر (${overdueCustomers.length})` : `Overdue (${overdueCustomers.length})` },
-    { key: 'settled', label: isUrdu ? `صاف (${settledCount})` : `Settled (${settledCount})` },
+    { key: 'all', label: `${t('khatFilterAll')} (${khata.length})` },
+    { key: 'pending', label: `${t('khatFilterDue')} (${pendingCount})` },
+    { key: 'overdue', label: `${t('khatFilterOverdue')} (${overdueCustomers.length})` },
+    { key: 'settled', label: `${t('khatFilterSettled')} (${settledCount})` },
   ];
 
   const renderCard = (customer: CustomerKhata) => {
@@ -266,12 +266,8 @@ export const KhataScreen: React.FC = () => {
                 { color: settled ? theme.textMuted : band.pillText },
               ]}>
               {settled
-                ? isUrdu
-                  ? 'صاف ہے'
-                  : 'Settled'
-                : isUrdu
-                  ? `${days} دن`
-                  : `${days} din`}
+                ? t('khatSettled')
+                : `${days} ${days === 1 ? t('khatDayOne') : t('khatDayMany')}`}
             </Text>
           </View>
         </View>
@@ -282,8 +278,8 @@ export const KhataScreen: React.FC = () => {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <SubScreenHeader
-        title={isUrdu ? 'ادھار کھاتہ' : 'Khata'}
-        subtitle={`${khata.length} ${isUrdu ? 'گاہک' : khata.length === 1 ? 'customer' : 'customers'}`}
+        title={t('khatTitle')}
+        subtitle={`${khata.length} ${khata.length === 1 ? t('khatCustomerOne') : t('khatCustomerMany')}`}
         onBack={() => setActiveTab('dashboard')}
         rightElement={<Parchi mood="nod" size={40} animated />}
       />
@@ -301,7 +297,7 @@ export const KhataScreen: React.FC = () => {
             end={{ x: 1, y: 1 }}
             style={styles.hero}>
             <Text style={styles.heroLabel}>
-              {isUrdu ? 'کل لینا ہے' : 'TOTAL LENA HAI'}
+              {t('khatTotalReceivable')}
             </Text>
             <Text style={styles.heroValue}>
               {sym} {totalUdhaarReceivable.toLocaleString()}
@@ -309,9 +305,7 @@ export const KhataScreen: React.FC = () => {
             <View style={styles.heroSubRow}>
               <Ionicons name="people-outline" size={14} color="rgba(255,255,255,0.85)" />
               <Text style={styles.heroSub}>
-                {isUrdu
-                  ? `${pendingCount} گاہک · سب سے پرانا ${oldestDays} دن`
-                  : `${pendingCount} customers · sab se purana ${oldestDays} din`}
+                {`${pendingCount} ${pendingCount === 1 ? t('khatCustomerOne') : t('khatCustomerMany')} · ${t('khatOldestLabel')} ${oldestDays} ${oldestDays === 1 ? t('khatDayOne') : t('khatDayMany')}`}
               </Text>
               <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
             </View>
@@ -324,11 +318,7 @@ export const KhataScreen: React.FC = () => {
             <SearchBar
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder={
-                isUrdu
-                  ? 'گاہک کا نام یا نمبر تلاش کریں...'
-                  : 'Search by name or phone...'
-              }
+              placeholder={t('khatSearchPlaceholder')}
               height={42}
             />
           </View>
@@ -338,11 +328,11 @@ export const KhataScreen: React.FC = () => {
         <View style={styles.contentWrap}>
           <View style={styles.sectionRow}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              {isUrdu ? 'گاہک کارڈز' : 'Customer Cards'}
+              {t('khatCustomerCards')}
             </Text>
             <View style={styles.activePill}>
               <Text style={styles.activePillText}>
-                {isUrdu ? `${pendingCount} باقی` : `${pendingCount} active`}
+                {`${pendingCount}${t('khatActiveSuffix')}`}
               </Text>
             </View>
           </View>
@@ -380,18 +370,12 @@ export const KhataScreen: React.FC = () => {
               title={t('noKhataFound')}
               subtitle={
                 searchQuery
-                  ? isUrdu
-                    ? 'مختلف نام یا فون نمبر سے تلاش کریں'
-                    : 'Try a different name or phone number.'
-                  : isUrdu
-                    ? 'ابھی کوئی اُدھار کھاتہ نہیں ہے'
-                    : 'No customers match the current filter.'
+                  ? t('khatSearchEmptySub')
+                  : t('khatFilterEmptySub')
               }
               actionLabel={
                 !searchQuery && selectedFilter === 'all'
-                  ? isUrdu
-                    ? '+ نیا گاہک درج کریں'
-                    : '+ Add customer'
+                  ? t('khatAddCustomerBtn')
                   : undefined
               }
               onAction={
@@ -410,7 +394,7 @@ export const KhataScreen: React.FC = () => {
       <Pressable
         onPress={handleOpenAddCustomer}
         accessibilityRole="button"
-        accessibilityLabel={isUrdu ? 'نیا گاہک شامل کریں' : 'Add Customer'}
+        accessibilityLabel={t('khatAddCustomerA11y')}
         style={({ pressed }) => [
           styles.floatingAddCustomerBtn,
           { [isUrdu ? 'left' : 'right']: 20 } as any,
@@ -418,7 +402,7 @@ export const KhataScreen: React.FC = () => {
         ]}>
         <Ionicons name="add" size={18} color="#FFFFFF" />
         <Text style={styles.floatingAddCustomerText}>
-          {isUrdu ? 'نیا گاہک' : 'Add Customer'}
+          {t('khatAddCustomer')}
         </Text>
       </Pressable>
       )}

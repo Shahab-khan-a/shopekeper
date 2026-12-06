@@ -34,7 +34,7 @@ interface Props {
 const EMERALD = '#059669';
 
 export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
-  const { settings, language, updateProduct } = useShop();
+  const { settings, language, t, updateProduct } = useShop();
   const isDark = settings.darkMode;
   const theme = isDark ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -63,23 +63,19 @@ export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
   const valid = reason === 'countfix' ? qtyText.trim() !== '' : qty > 0;
 
   const titles: Record<Reason, string> = {
-    received: isUrdu ? 'اسٹاک شامل کریں' : 'Add Stock',
-    damage: isUrdu ? 'اسٹاک کم کریں' : 'Remove Stock',
-    countfix: isUrdu ? 'گنتی درست کریں' : 'Set Stock Count',
+    received: t('stockAddTitle'),
+    damage: t('stockRemoveTitle'),
+    countfix: t('stockSetTitle'),
   };
   const reasonLabels: Record<Reason, string> = {
-    received: isUrdu ? 'موصول ہوا' : 'Received',
-    damage: isUrdu ? 'نقصان' : 'Damage',
-    countfix: isUrdu ? 'گنتی درست' : 'Count Fix',
+    received: t('stockReasonReceived'),
+    damage: t('stockReasonDamage'),
+    countfix: t('stockReasonCountFix'),
   };
   const preview =
     reason === 'countfix'
-      ? isUrdu
-        ? `اسٹاک: ${newTotal} ہو جائے گا`
-        : `Stock becomes ${newTotal}`
-      : isUrdu
-        ? `اسٹاک: ${cur} سے ${newTotal}`
-        : `Stock: ${cur} becomes ${newTotal}`;
+      ? `${t('stockSetPre')}${newTotal}${t('stockSetSuffix')}`
+      : `${t('stockPreviewPre')}${cur}${t('stockPreviewMid')}${newTotal}`;
 
   const pickReason = (r: Reason) => {
     setReason(r);
@@ -117,7 +113,7 @@ export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
       onPressOut={stopRepeat}
       delayLongPress={380}
       accessibilityRole="button"
-      accessibilityLabel={delta > 0 ? 'Increase quantity' : 'Decrease quantity'}
+      accessibilityLabel={delta > 0 ? t('stockIncreaseA11y') : t('stockDecreaseA11y')}
       style={({ pressed }) => [
         styles.stepBtn,
         filled
@@ -146,7 +142,7 @@ export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
               <Pressable
                 onPress={onClose}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
+                accessibilityLabel={t('stockCloseA11y')}
                 style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.6 }]}>
                 <Ionicons name="close" size={26} color={theme.textMuted} />
               </Pressable>
@@ -156,7 +152,7 @@ export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
             </Text>
 
             <Text style={[styles.qtyLabel, { color: theme.textMuted }]}>
-              {isUrdu ? 'مقدار' : 'Quantity'}
+              {t('stockQuantity')}
             </Text>
             <View
               style={[
@@ -225,7 +221,7 @@ export const StockAdjustSheet: React.FC<Props> = ({ product, onClose }) => {
                 { backgroundColor: valid ? EMERALD : isDark ? '#334155' : '#CBD5C0' },
                 pressed && valid && { opacity: 0.88 },
               ]}>
-              <Text style={styles.doneText}>{isUrdu ? 'مکمل' : 'Done'}</Text>
+              <Text style={styles.doneText}>{t('stockDone')}</Text>
             </Pressable>
           </Pressable>
         </KeyboardAvoidingView>

@@ -173,22 +173,22 @@ export const ProductsScreen: React.FC = () => {
   }[] = [
     {
       key: 'All',
-      label: isUrdu ? 'سب' : 'All',
-      menuLabel: isUrdu ? 'تمام اشیاء' : 'All Items',
+      label: t('prodsFilterAll'),
+      menuLabel: t('prodsFilterAllItems'),
       count: products.length,
       dotColor: EMERALD,
     },
     {
       key: 'LowStock',
-      label: isUrdu ? 'کم' : 'Low',
-      menuLabel: isUrdu ? 'کم اسٹاک' : 'Low Stock',
+      label: t('prodsFilterLow'),
+      menuLabel: t('prodsFilterLowStock'),
       count: lowStockProducts.length,
       dotColor: '#F59E0B',
     },
     {
       key: 'OutOfStock',
-      label: isUrdu ? 'ختم' : 'Out',
-      menuLabel: isUrdu ? 'ختم اسٹاک' : 'Out of Stock',
+      label: t('prodsFilterOut'),
+      menuLabel: t('prodsFilterOutOfStock'),
       count: outCount,
       dotColor: '#EF4444',
     },
@@ -199,14 +199,12 @@ export const ProductsScreen: React.FC = () => {
 
   const handleArchive = (p: Product) => {
     Alert.alert(
-      isUrdu ? 'آئٹم آرکائیو کریں؟' : 'Archive this item?',
-      isUrdu
-        ? 'یہ آپ کی فہرست سے چلا جائے گا، لیکن اس کی فروخت کی تاریخ محفوظ رہے گی۔'
-        : 'It will leave your catalogue, but its sales history stays safe.',
+      t('prodsArchiveTitle'),
+      t('prodsArchiveMsg'),
       [
-        { text: isUrdu ? 'منسوخ' : 'Cancel', style: 'cancel' },
+        { text: t('prodsCancel'), style: 'cancel' },
         {
-          text: isUrdu ? 'آرکائیو کریں' : 'Archive',
+          text: t('prodsArchiveConfirm'),
           style: 'destructive',
           onPress: () => {
             setActionProduct(null);
@@ -220,18 +218,18 @@ export const ProductsScreen: React.FC = () => {
   const stockWord = (p: Product): { label: string; bg: string; color: string } => {
     if (p.stock <= 0)
       return {
-        label: isUrdu ? 'ختم' : 'Khatam',
+        label: t('prodsStockOut'),
         bg: isDark ? 'rgba(239,68,68,0.18)' : '#FEE2E2',
         color: isDark ? '#F87171' : '#DC2626',
       };
     if (p.stock <= thresholdOf(p))
       return {
-        label: isUrdu ? `${p.stock} باقی` : `${p.stock} left`,
+        label: `${p.stock}${t('prodsStockLeftSuffix')}`,
         bg: isDark ? 'rgba(245,158,11,0.18)' : '#FEF3C7',
         color: isDark ? '#FBBF24' : '#B45309',
       };
     return {
-      label: isUrdu ? `${p.stock} موجود` : `${p.stock} in Stock`,
+      label: `${p.stock}${t('prodsStockInSuffix')}`,
       bg: isDark ? 'rgba(255,255,255,0.07)' : '#F1EFE6',
       color: isDark ? '#A7B5AD' : '#5C6B62',
     };
@@ -242,7 +240,7 @@ export const ProductsScreen: React.FC = () => {
       <Pressable
         onPress={toggleFilterMenu}
         accessibilityRole="button"
-        accessibilityLabel={isUrdu ? 'اسٹاک فلٹر' : 'Filter items by stock'}
+        accessibilityLabel={t('prodsFilterA11y')}
         style={({ pressed }) => [
           styles.filterPill,
           { backgroundColor: cardBg, borderColor: softBorder },
@@ -286,7 +284,7 @@ export const ProductsScreen: React.FC = () => {
                   <View style={styles.menuItemTextWrap}>
                     <Text style={[styles.menuItemTitle, { color: theme.text }]}>{opt.menuLabel}</Text>
                     <Text style={[styles.menuItemSub, { color: theme.textMuted }]}>
-                      {opt.count} {isUrdu ? 'آئٹمز' : opt.count === 1 ? 'item' : 'items'}
+                      {opt.count} {opt.count === 1 ? t('prodsItemOne') : t('prodsItemMany')}
                     </Text>
                   </View>
                   {active && <Ionicons name="checkmark" size={15} color={EMERALD} />}
@@ -329,10 +327,10 @@ export const ProductsScreen: React.FC = () => {
           <View style={styles.titleRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.screenTitle, { color: theme.text }]}>
-                {isUrdu ? 'سامان و اسٹاک' : 'Items'}
+                {t('prodsTitle')}
               </Text>
               <Text style={[styles.screenSub, { color: theme.textMuted }]}>
-                {products.length} {isUrdu ? 'اشیاء' : products.length === 1 ? 'item' : 'items'}
+                {products.length} {products.length === 1 ? t('saleItemOne') : t('saleItemsMany')}
               </Text>
             </View>
             {headerFilterDropdown}
@@ -343,7 +341,7 @@ export const ProductsScreen: React.FC = () => {
               <View style={styles.attnHead}>
                 <Ionicons name="warning" size={16} color="#D97706" />
                 <Text style={[styles.attnTitle, { color: isDark ? '#FCD34D' : '#92400E' }]}>
-                  {isUrdu ? 'توجہ درکار' : 'Needs Attention'}
+                  {t('prodsNeedsAttention')}
                 </Text>
                 <Text style={[styles.attnCount, { color: isDark ? '#FCD34D' : '#B45309' }]}>
                   {attentionProducts.length}
@@ -380,13 +378,13 @@ export const ProductsScreen: React.FC = () => {
                       <Pressable
                         onPress={() => setStockProduct(p)}
                         accessibilityRole="button"
-                        accessibilityLabel={isUrdu ? 'اسٹاک شامل کریں' : 'Add stock'}
+                        accessibilityLabel={t('prodsAddStockA11y')}
                         style={({ pressed }) => [
                           styles.restockBtn,
                           pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
                         ]}>
                         <Text style={styles.restockBtnText}>
-                          {isUrdu ? 'اسٹاک شامل' : 'Add Stock'}
+                          {t('prodsAddStock')}
                         </Text>
                       </Pressable>
                     </View>
@@ -404,9 +402,7 @@ export const ProductsScreen: React.FC = () => {
               <SearchBar
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder={
-                  isUrdu ? 'نام یا بارکوڈ تلاش کریں...' : 'Search item name or barcode...'
-                }
+                placeholder={t('prodsSearchPlaceholder')}
                 height={46}
               />
             </View>
@@ -414,7 +410,7 @@ export const ProductsScreen: React.FC = () => {
               <Pressable
                 onPress={() => setProductsViewMode('grid')}
                 accessibilityRole="button"
-                accessibilityLabel="Grid view"
+                accessibilityLabel={t('prodsGridViewA11y')}
                 style={[
                   styles.viewToggleBtn,
                   viewMode === 'grid' && { backgroundColor: isDark ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
@@ -428,7 +424,7 @@ export const ProductsScreen: React.FC = () => {
               <Pressable
                 onPress={() => setProductsViewMode('list')}
                 accessibilityRole="button"
-                accessibilityLabel="List view"
+                accessibilityLabel={t('prodsListViewA11y')}
                 style={[
                   styles.viewToggleBtn,
                   viewMode === 'list' && { backgroundColor: isDark ? 'rgba(5,150,105,0.25)' : '#E7F6EF' },
@@ -451,9 +447,9 @@ export const ProductsScreen: React.FC = () => {
             <EmptyState
               icon="cube-outline"
               mascotMood="thinking"
-              title={isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No items found'}
-              subtitle={isUrdu ? 'مختلف نام سے تلاش کریں۔' : 'Try a different search term.'}
-              actionLabel={isUrdu ? 'نیا آئٹم شامل کریں' : t('addProductBtn')}
+              title={t('prodsNoItemsFound')}
+              subtitle={t('prodsSearchEmptySub')}
+              actionLabel={t('prodsAddItemBtn')}
               onAction={() => {
                 setEditingProduct(null);
                 setIsAddProductOpen(true);
@@ -463,13 +459,9 @@ export const ProductsScreen: React.FC = () => {
             <EmptyState
               icon="cube-outline"
               mascotMood="present"
-              title={isUrdu ? 'کوئی آئٹم نہیں ملا' : 'No items found'}
-              subtitle={
-                isUrdu
-                  ? 'نیا آئٹم شامل کریں یا فلٹر تبدیل کریں۔'
-                  : 'Add a new item or change the stock filter.'
-              }
-              actionLabel={isUrdu ? 'نیا آئٹم شامل کریں' : t('addProductBtn')}
+              title={t('prodsNoItemsFound')}
+              subtitle={t('prodsFilterEmptySub')}
+              actionLabel={t('prodsAddItemBtn')}
               onAction={() => {
                 setEditingProduct(null);
                 setIsAddProductOpen(true);
@@ -478,9 +470,7 @@ export const ProductsScreen: React.FC = () => {
           ) : (
             <>
               <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>
-                {isUrdu
-                  ? `اشیاء • ${filteredProducts.length}`
-                  : `Products • ${filteredProducts.length} ${filteredProducts.length === 1 ? 'item' : 'items'}`}
+                {`${t('prodsSectionPre')}${filteredProducts.length}${filteredProducts.length === 1 ? t('prodsSectionItemOne') : t('prodsSectionItemMany')}`}
               </Text>
               {viewMode === 'list' ? (
                 <View style={styles.productsList}>
@@ -591,7 +581,7 @@ export const ProductsScreen: React.FC = () => {
           setIsAddProductOpen(true);
         }}
         accessibilityRole="button"
-        accessibilityLabel={isUrdu ? 'نیا آئٹم شامل کریں' : 'Add new product'}
+        accessibilityLabel={t('prodsAddNewA11y')}
         style={({ pressed }) => [
           styles.fab,
           { bottom: 104, [isUrdu ? 'left' : 'right']: 18 } as any,

@@ -29,7 +29,7 @@ export const ProductActionSheet: React.FC<Props> = ({
   onEdit,
   onArchive,
 }) => {
-  const { settings, language } = useShop();
+  const { settings, language, t } = useShop();
   const isDark = settings.darkMode;
   const theme = isDark ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -64,9 +64,7 @@ export const ProductActionSheet: React.FC<Props> = ({
             {settings.currencySymbol} {price.toLocaleString()}
           </Text>
           <Text style={[styles.stock, { color: theme.textMuted }]}>
-            {isUrdu
-              ? `اسٹاک: ${product.stock} ${product.unit}`
-              : `Stock: ${product.stock} ${product.unit}`}
+            {`${t('pactStockPre')}${product.stock} ${product.unit}`}
           </Text>
 
           <Pressable
@@ -78,7 +76,7 @@ export const ProductActionSheet: React.FC<Props> = ({
             ]}>
             <Ionicons name="cube-outline" size={24} color="#FFFFFF" />
             <Text style={styles.doorPrimaryText}>
-              {isUrdu ? 'اسٹاک شامل کریں' : 'Add Stock'}
+              {t('pactAddStock')}
             </Text>
           </Pressable>
 
@@ -92,7 +90,7 @@ export const ProductActionSheet: React.FC<Props> = ({
             ]}>
             <Ionicons name="pencil" size={21} color={EMERALD} />
             <Text style={[styles.doorSecondaryText, { color: EMERALD }]}>
-              {isUrdu ? 'پروڈکٹ میں تبدیلی' : 'Edit Product'}
+              {t('pactEditProduct')}
             </Text>
           </Pressable>
 
@@ -101,7 +99,7 @@ export const ProductActionSheet: React.FC<Props> = ({
             accessibilityRole="button"
             style={({ pressed }) => [styles.archiveBtn, pressed && { opacity: 0.6 }]}>
             <Text style={[styles.archiveText, { color: theme.textMuted }]}>
-              {isUrdu ? 'آرکائیو کریں' : 'Archive Item'}
+              {t('pactArchiveItem')}
             </Text>
           </Pressable>
         </Pressable>
