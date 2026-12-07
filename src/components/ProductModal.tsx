@@ -290,10 +290,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   // ——— New-item teaching tour (CoachMark; design locked in the onboarding
   // simulation) ———
   // Runs once, the first time the keeper adds an item, and walks every
-  // feature of this sheet in order. Steps advance by DOING (typing,
-  // focusing, opening, expanding); the two pure-information steps (photo,
-  // unit) use Next. Optional fields (cost, barcode) also advance after a
-  // short dwell on the focused field, so nobody is ever trapped.
+  // feature of this sheet in order. Steps advance by DOING: moving focus
+  // to the next field, or finishing typing (2.5s quiet — never on the
+  // first keystroke, never mid-typing); the two pure-information steps
+  // (photo, unit) use Next. Optional fields (cost, barcode) can also be
+  // left behind on a quiet dwell, so nobody is ever trapped.
   const isAddMode = !productToEdit || (!productToEdit.name && !!productToEdit.barcode);
   const tourActive =
     visible && isAddMode && teaching.item === 'pending' &&
@@ -327,28 +328,50 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
+  // A field step advances when the user MOVES ON — focus reaches the
+  // next field (keyboard Next key or a tap). It must NOT advance on the
+  // first keystroke: the old "value non-empty" trigger jumped the
+  // spotlight away while the user was still typing.
   useEffect(() => {
     if (!tourActive) return;
-    if (tourStep === 2 && (name.trim().length > 0 || focusEngaged('price'))) setTourStep(3);
-    else if (tourStep === 3 && (price.trim().length > 0 || focusEngaged('cost'))) setTourStep(4);
-    else if (tourStep === 4 && (costPrice.trim().length > 0 || focusEngaged('barcode'))) setTourStep(5);
-    else if (tourStep === 5 && barcode.trim().length > 0) setTourStep(6);
+    if (tourStep === 2 && focusEngaged('price')) setTourStep(3);
+    else if (tourStep === 3 && focusEngaged('cost')) setTourStep(4);
+    else if (tourStep === 4 && (focusEngaged('barcode') || showMoreDetails)) setTourStep(5);
+    else if (tourStep === 5 && showMoreDetails) setTourStep(6);
     else if (tourStep === 6 && showMoreDetails) setTourStep(7);
     else if (tourStep === 7 && focusEngaged('stock')) setTourStep(8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourActive, tourStep, name, price, costPrice, barcode, focusedField, showMoreDetails]);
+  }, [tourActive, tourStep, focusedField, showMoreDetails]);
 
-  // Optional fields: dwelling on the focused field also moves on.
+  // …or when the user has clearly FINISHED with the field: content
+  // present and untouched for 2.5s. The timer resets on every keystroke
+  // (the value is a dependency), so it can never fire mid-typing.
+  // Optional fields (cost, barcode) may also advance on a quiet dwell —
+  // focused, 2.5s, typing resets it too — so skipping them never traps
+  // anyone on a field they do not want to fill.
   useEffect(() => {
     if (!tourActive) return;
-    const dwellField = tourStep === 4 ? 'cost' : tourStep === 5 ? 'barcode' : null;
-    if (!dwellField || focusedField !== dwellField) return;
-    if (focusAtRef.current <= stepStartRef.current + 50) return;
+    const field =
+      tourStep === 2 ? 'name' :
+      tourStep === 3 ? 'price' :
+      tourStep === 4 ? 'cost' :
+      tourStep === 5 ? 'barcode' : null;
+    if (!field) return;
+    const value =
+      field === 'name' ? name :
+      field === 'price' ? price :
+      field === 'cost' ? costPrice : barcode;
+    const hasContent = value.trim().length > 0;
+    const optional = field === 'cost' || field === 'barcode';
+    const focusedQuiet =
+      focusedField === field && focusAtRef.current > stepStartRef.current + 50;
+    if (!hasContent && !(optional && focusedQuiet)) return;
     const id = setTimeout(() => {
       setTourStep((s) => (s === tourStep ? tourStep + 1 : s));
-    }, 1300);
+    }, 2500);
     return () => clearTimeout(id);
-  }, [tourActive, tourStep, focusedField]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourActive, tourStep, name, price, costPrice, barcode, focusedField]);
 
   // The barcode step also completes the moment the scanner is opened.
   const scannerWasOpenRef = useRef(false);
