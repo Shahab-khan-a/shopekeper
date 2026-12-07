@@ -258,7 +258,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         image: image.trim() || undefined,
       };
 
-      if (productToEdit) {
+      // A registration started from the barcode scanner arrives as a stub
+      // "edit" target (no name, barcode set) whose id was never inserted —
+      // updateProduct on it matches no row and silently saves nothing, so
+      // the item and its barcode never exist and every rescan reports the
+      // code as unregistered. Scan stubs must be created, not updated.
+      const isScanStub = !!productToEdit && !productToEdit.name && !!productToEdit.barcode;
+      if (productToEdit && !isScanStub) {
         await updateProduct(productToEdit.id, payload);
       } else {
         await addProduct(payload);
@@ -469,7 +475,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <View style={[styles.header, { borderBottomColor: softBorder }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.title, { color: theme.text }]}>
-                  {productToEdit ? t('prodformEditTitle') : t('prodformNewTitle')}
+                  {productToEdit && !isAddMode ? t('prodformEditTitle') : t('prodformNewTitle')}
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.textMuted }]}>
                   {t('prodformSubtitle')}
