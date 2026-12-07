@@ -16,6 +16,7 @@ import { useShop } from '@/context/ShopContext';
 import { Parchi } from '@/components/Parchi';
 import { DayCompareGraph } from '@/components/DayCompareGraph';
 import { DayEndClosingModal } from '@/components/DayEndClosingModal';
+import { CoachMark } from '@/components/CoachMark';
 import { CASH_OUT_STORAGE_KEY } from '@/components/CashOutModal';
 import { getPaymentBreakdown } from '@/utils/payment';
 import { ONBOARDING_FLAG, requestOnboardingRestart } from '@/utils/onboardingGate';
@@ -155,6 +156,8 @@ export const DashboardScreen: React.FC = () => {
     language,
     t,
     showAlert,
+    teaching,
+    markHintSeen,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -187,6 +190,7 @@ export const DashboardScreen: React.FC = () => {
   const ringAnim = useRef(new Animated.Value(0)).current;
   const [ringPct, setRingPct] = useState(0);
   const [dayEndOpen, setDayEndOpen] = useState(false);
+  const heroRef = useRef<View>(null);
 
   // Day-End figures, computed from the real data when the button is tapped:
   // cash/online/udhaar split per bill, khata vasooli received today, cash-out
@@ -343,7 +347,7 @@ export const DashboardScreen: React.FC = () => {
         </View>
 
         {/* Hero: number + goal ring */}
-        <View style={styles.heroRow}>
+        <View ref={heroRef} style={styles.heroRow}>
           <View style={styles.heroLeft}>
             <Text style={[styles.heroLabel, { color: muted }, isUrdu && styles.rtl]}>
               {t('dashTodaySales')}
@@ -481,6 +485,21 @@ export const DashboardScreen: React.FC = () => {
           </Text>
         </Pressable>
       </ScrollView>
+      {/* One-time Home hint: what the hero number and ring mean. */}
+      {!teaching.hints.home && !dayEndOpen && (
+        <CoachMark
+          targetRef={heroRef}
+          stepTag={t('teachHintHomeTag')}
+          title={t('teachHintHomeT')}
+          body={t('teachHintHomeB')}
+          kind="look"
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          onNext={() => markHintSeen('home')}
+          onSkip={() => markHintSeen('home')}
+        />
+      )}
       {dayEndData && (
         <DayEndClosingModal
           visible={dayEndOpen}

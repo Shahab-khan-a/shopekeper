@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { CustomerActionSheet } from '@/components/CustomerActionSheet';
 import { CustomerModal, CustomerModalMode } from '@/components/CustomerModal';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { Parchi } from '@/components/Parchi';
+import { CoachMark } from '@/components/CoachMark';
 import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -85,6 +86,8 @@ export const KhataScreen: React.FC = () => {
     addCustomer,
     addCustomerCredit,
     setActiveTab,
+    teaching,
+    markHintSeen,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -97,6 +100,13 @@ export const KhataScreen: React.FC = () => {
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customerModalMode, setCustomerModalMode] = useState<CustomerModalMode>('add_customer');
   const [actionSheetCustomerId, setActionSheetCustomerId] = useState<string | null>(null);
+  const firstCardRef = useRef<any>(null);
+
+  // One-time Khata hint completes when the keeper taps a customer card —
+  // the tap IS the lesson.
+  useEffect(() => {
+    if (!teaching.hints.khata && actionSheetCustomerId) markHintSeen('khata');
+  }, [actionSheetCustomerId, teaching.hints.khata, markHintSeen]);
   const actionSheetCustomer = useMemo(
     () => khata.find((c) => c.id === actionSheetCustomerId) || null,
     [khata, actionSheetCustomerId]
@@ -210,7 +220,7 @@ export const KhataScreen: React.FC = () => {
     { key: 'settled', label: `${t('khatFilterSettled')} (${settledCount})` },
   ];
 
-  const renderCard = (customer: CustomerKhata) => {
+  const renderCard = (customer: CustomerKhata, index?: number) => {
     const days = daysSince(getLastActivityDate(customer));
     const settled = customer.totalDebt <= 0;
     const band = ageBand(days);
@@ -218,6 +228,7 @@ export const KhataScreen: React.FC = () => {
     return (
       <Pressable
         key={customer.id}
+        ref={index === 0 ? firstCardRef : undefined}
         onPress={() => setActionSheetCustomerId(customer.id)}
         style={({ pressed }) => [
           styles.card,
@@ -412,6 +423,21 @@ export const KhataScreen: React.FC = () => {
         customer={actionSheetCustomer}
         onClose={() => setActionSheetCustomerId(null)}
       />
+
+      {/* One-time Khata hint: what tapping a customer card opens. */}
+      {!teaching.hints.khata && filteredCustomers.length > 0 && !actionSheetCustomerId && !isPaymentModalOpen && !isCustomerModalOpen && (
+        <CoachMark
+          targetRef={firstCardRef}
+          stepTag={t('teachHintKhataTag')}
+          title={t('teachHintKhataT')}
+          body={t('teachHintKhataB')}
+          kind="action"
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          onSkip={() => markHintSeen('khata')}
+        />
+      )}
 
       <KhataModal
         customer={selectedCustomer}

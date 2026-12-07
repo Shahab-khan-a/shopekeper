@@ -194,11 +194,14 @@ interface ShopContextType {
 
   // Interactive teaching (CoachMark missions): each runs once, ever —
   // 'pending' until the user finishes it ('done') or skips it ('skipped').
-  teaching: { bill: TeachStatus; item: TeachStatus };
+  // hints: one coach mark per screen, first visit only (Settings: none).
+  teaching: { bill: TeachStatus; item: TeachStatus; hints: Record<HintKey, boolean> };
   setTeachingStatus: (kind: 'bill' | 'item', status: TeachStatus) => void;
+  markHintSeen: (key: HintKey) => void;
 }
 
 export type TeachStatus = 'pending' | 'done' | 'skipped';
+export type HintKey = 'home' | 'products' | 'khata' | 'history' | 'dayend';
 export const TEACHING_KEY = '@shopkeeper_teaching_v1';
 
 export const SALE_VIEW_MODE_KEY = '@shopkeeper_sale_view_mode';
@@ -272,9 +275,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Interactive teaching state (first-bill mission + new-item tour),
   // persisted so each lesson runs exactly once unless replayed later.
-  const [teaching, setTeaching] = useState<{ bill: TeachStatus; item: TeachStatus }>({
+  const [teaching, setTeaching] = useState<{
+    bill: TeachStatus;
+    item: TeachStatus;
+    hints: Record<HintKey, boolean>;
+  }>({
     bill: 'pending',
     item: 'pending',
+    hints: { home: false, products: false, khata: false, history: false, dayend: false },
   });
 
   useEffect(() => {
@@ -286,18 +294,42 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setTeaching({
             bill: p.bill === 'done' || p.bill === 'skipped' ? p.bill : 'pending',
             item: p.item === 'done' || p.item === 'skipped' ? p.item : 'pending',
+            hints: {
+              home: !!p.hints?.home,
+              products: !!p.hints?.products,
+              khata: !!p.hints?.khata,
+              history: !!p.hints?.history,
+              dayend: !!p.hints?.dayend,
+            },
           });
         } catch {
-          // Corrupt value — leave both lessons pending.
+          // Corrupt value — leave all lessons pending.
         }
       })
       .catch(() => {});
   }, []);
 
+  const persistTeaching = (next: {
+    bill: TeachStatus;
+    item: TeachStatus;
+    hints: Record<HintKey, boolean>;
+  }) => {
+    AsyncStorage.setItem(TEACHING_KEY, JSON.stringify(next)).catch(() => {});
+  };
+
   const setTeachingStatus = useCallback((kind: 'bill' | 'item', status: TeachStatus) => {
     setTeaching((prev) => {
       const next = { ...prev, [kind]: status };
-      AsyncStorage.setItem(TEACHING_KEY, JSON.stringify(next)).catch(() => {});
+      persistTeaching(next);
+      return next;
+    });
+  }, []);
+
+  const markHintSeen = useCallback((key: HintKey) => {
+    setTeaching((prev) => {
+      if (prev.hints[key]) return prev;
+      const next = { ...prev, hints: { ...prev.hints, [key]: true } };
+      persistTeaching(next);
       return next;
     });
   }, []);
@@ -1697,6 +1729,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dismissCounterTour,
       teaching,
       setTeachingStatus,
+      markHintSeen,
     }),
     [
       activeTab,
@@ -1778,6 +1811,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dismissCounterTour,
       teaching,
       setTeachingStatus,
+      markHintSeen,
     ]
   );
 

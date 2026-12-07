@@ -1,4 +1,5 @@
 import { ProductActionSheet } from '@/components/ProductActionSheet';
+import { CoachMark } from '@/components/CoachMark';
 import { ProductImage } from '@/components/ProductImage';
 import { StockAdjustSheet } from '@/components/StockAdjustSheet';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
@@ -50,6 +51,8 @@ export const ProductsScreen: React.FC = () => {
     lowStockProducts,
     productsViewMode,
     setProductsViewMode,
+    teaching,
+    markHintSeen,
   } = useShop();
   const viewMode = productsViewMode;
 
@@ -64,6 +67,13 @@ export const ProductsScreen: React.FC = () => {
   const [selectedFilter, setSelectedFilter] = useState<ProductCategory | 'LowStock' | 'OutOfStock'>('All');
   const [actionProduct, setActionProduct] = useState<Product | null>(null);
   const [stockProduct, setStockProduct] = useState<Product | null>(null);
+  const firstAttnRef = useRef<View>(null);
+
+  // One-time Products hint completes when the keeper actually opens the
+  // stock sheet from a low item — the tap IS the lesson.
+  useEffect(() => {
+    if (!teaching.hints.products && stockProduct) markHintSeen('products');
+  }, [stockProduct, teaching.hints.products, markHintSeen]);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
@@ -352,11 +362,12 @@ export const ProductsScreen: React.FC = () => {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.attnRail}
                 style={{ direction: isUrdu ? 'rtl' : 'ltr' }}>
-                {attentionProducts.map((p) => {
+                {attentionProducts.map((p, idx) => {
                   const w = stockWord(p);
                   return (
                     <View
                       key={p.id}
+                      ref={idx === 0 ? firstAttnRef : undefined}
                       style={[styles.attnItem, { backgroundColor: cardBg, borderColor: softBorder }]}>
                       <View style={[styles.attnThumb, { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' }]}>
                         <ProductImage
@@ -607,6 +618,23 @@ export const ProductsScreen: React.FC = () => {
       />
 
       <StockAdjustSheet product={stockProduct} onClose={() => setStockProduct(null)} />
+
+      {/* One-time Products hint: what the low-stock rail is for. Only
+          exists when a low item exists; completes when the keeper taps
+          Add Stock on it (see the effect above). */}
+      {!teaching.hints.products && showAttention && attentionProducts.length > 0 && !stockProduct && !actionProduct && (
+        <CoachMark
+          targetRef={firstAttnRef}
+          stepTag={t('teachHintProductsTag')}
+          title={t('teachHintProductsT')}
+          body={t('teachHintProductsB')}
+          kind="action"
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          onSkip={() => markHintSeen('products')}
+        />
+      )}
     </View>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -21,6 +21,7 @@ import { DailyClosingRecord, DenominationCounts, Sale } from '@/types';
 import type { TranslationKey } from '@/constants/translations';
 import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp';
 import { Parchi } from '@/components/Parchi';
+import { CoachMark } from '@/components/CoachMark';
 
 export const DAILY_CLOSING_STORAGE_KEY = '@shopkeeper_daily_closings';
 
@@ -62,10 +63,19 @@ export const DayEndClosingModal: React.FC<DayEndClosingModalProps> = ({
   todayNetCashInDrawer,
   todayGrossProfit,
 }) => {
-  const { settings, language, t, user, showAlert } = useShop();
+  const { settings, language, t, user, showAlert, teaching, markHintSeen } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const [activeTab, setActiveTab] = useState<'summary' | 'counter' | 'confirm'>('summary');
+  const counterTabRef = useRef<any>(null);
+
+  // One-time Day-End hint completes when the keeper opens the Counter
+  // tab — the tap IS the lesson.
+  useEffect(() => {
+    if (visible && !teaching.hints.dayend && activeTab === 'counter') {
+      markHintSeen('dayend');
+    }
+  }, [visible, activeTab, teaching.hints.dayend, markHintSeen]);
   const [denominations, setDenominations] = useState<DenominationCounts>(INITIAL_DENOMINATIONS);
   const [closingNotes, setClosingNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -456,6 +466,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
             </Pressable>
 
             <Pressable
+              ref={counterTabRef}
               onPress={() => setActiveTab('counter')}
               style={[styles.tabItem, activeTab === 'counter' && styles.tabItemActive]}>
               <Ionicons
@@ -984,6 +995,20 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
             </View>
           </View>
         </View>
+        {/* One-time Day-End hint: where the cash counting lives. */}
+        {visible && !teaching.hints.dayend && activeTab === 'summary' && (
+          <CoachMark
+            targetRef={counterTabRef}
+            stepTag={t('teachHintDayendTag')}
+            title={t('teachHintDayendT')}
+            body={t('teachHintDayendB')}
+            kind="action"
+            tapLine={t('teachTapGlowing')}
+            nextLabel={t('teachNext')}
+            skipLabel={t('teachSkip')}
+            onSkip={() => markHintSeen('dayend')}
+          />
+        )}
       </View>
     </Modal>
   );

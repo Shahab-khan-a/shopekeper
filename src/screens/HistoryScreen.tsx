@@ -15,6 +15,7 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { HeroStatsCard } from '@/components/HeroStatsCard';
+import { CoachMark } from '@/components/CoachMark';
 import { formatCompactPrice } from '@/utils/formatters';
 import { openWhatsAppWithMessage } from '@/utils/whatsapp';
 import { getPaymentBreakdown } from '@/utils/payment';
@@ -39,6 +40,8 @@ export const HistoryScreen: React.FC = () => {
     settings,
     t,
     language,
+    teaching,
+    markHintSeen,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isDark = settings.darkMode;
@@ -46,6 +49,7 @@ export const HistoryScreen: React.FC = () => {
   const softBlueBg = isDark ? 'rgba(56,189,248,0.16)' : '#EFF6FF';
 
   const [searchQuery, setSearchQuery] = useState('');
+  const firstBillRef = useRef<any>(null);
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
   const [customDate, setCustomDate] = useState<Date>(new Date());
@@ -776,7 +780,7 @@ export const HistoryScreen: React.FC = () => {
           />
         ) : (
           <View style={styles.billsList}>
-            {filteredSales.map((sale) => {
+            {filteredSales.map((sale, idx) => {
               const pay = getPayMeta(sale.paymentMethod, sale);
               const isRefunded = sale.status === 'refunded';
               const isUdhaar = sale.paymentMethod === 'udhaar';
@@ -826,6 +830,7 @@ export const HistoryScreen: React.FC = () => {
               return (
                 <Pressable
                   key={sale.id}
+                  ref={idx === 0 ? firstBillRef : undefined}
                   onPress={() => setActiveReceipt(sale)}
                   accessibilityRole="button"
                   style={({ pressed }) => [
@@ -939,6 +944,22 @@ export const HistoryScreen: React.FC = () => {
         )}
 
       </ScrollView>
+
+      {/* One-time History hint: bills can be reopened and returned here. */}
+      {!teaching.hints.history && filteredSales.length > 0 && (
+        <CoachMark
+          targetRef={firstBillRef}
+          stepTag={t('teachHintHistoryTag')}
+          title={t('teachHintHistoryT')}
+          body={t('teachHintHistoryB')}
+          kind="look"
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          onNext={() => markHintSeen('history')}
+          onSkip={() => markHintSeen('history')}
+        />
+      )}
     </View>
   );
 };
