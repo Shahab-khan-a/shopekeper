@@ -3,20 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shop Keeper — Onboarding Simulation (Concept A · Seekho)</title>
+<title>Shop Keeper — Onboarding Simulation v2 (Interactive · No “Got It”)</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:#EFEBE0; color:#1F2A24; padding:26px 16px 50px; }
   .layout { max-width:1060px; margin:0 auto; display:flex; gap:30px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
   h1 { font-size:24px; font-weight:800; }
   .sub { color:#5C6B61; font-size:13.5px; line-height:1.55; margin-top:5px; }
-  /* ------- control panel ------- */
   .panel { width:330px; flex:none; }
   .card { background:#FBFAF6; border:1px solid #E3DECF; border-radius:16px; padding:16px 18px; margin-top:14px; }
   .card h3 { font-size:12px; letter-spacing:1.1px; color:#8A948C; margin-bottom:10px; }
   .btn { display:inline-block; border:1.5px solid #065F46; color:#065F46; background:#fff; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:10px; cursor:pointer; margin:0 6px 8px 0; }
   .btn:hover { background:#E7F6EE; }
-  .btn.solid { background:#065F46; color:#fff; }
   .btn.warn { border-color:#B45309; color:#B45309; } .btn.warn:hover { background:#FDF3E0; }
   .seg { display:inline-flex; border:1.5px solid #065F46; border-radius:10px; overflow:hidden; margin-bottom:8px; }
   .seg button { border:0; background:#fff; padding:8px 12px; font-size:12.5px; font-weight:800; color:#065F46; cursor:pointer; }
@@ -28,13 +26,12 @@
   .pill.seen { background:#FDF3E0; color:#B45309; }
   .rule { font-size:12.5px; line-height:1.6; color:#43534A; padding:6px 0; border-bottom:1px dashed #E3DECF; }
   .rule:last-child { border-bottom:0; } .rule b { color:#1F2A24; }
-  /* ------- phone ------- */
+  /* phone */
   .phone { width:308px; background:#141414; border-radius:40px; padding:11px; flex:none; box-shadow:0 18px 44px rgba(20,32,27,0.28); }
   .screen { background:#F7F6F2; border-radius:30px; overflow:hidden; height:620px; position:relative; display:flex; flex-direction:column; }
   .notch { position:absolute; top:0; left:50%; transform:translateX(-50%); width:110px; height:22px; background:#141414; border-radius:0 0 14px 14px; z-index:60; }
   .view { flex:1; overflow-y:auto; padding:30px 12px 12px; scrollbar-width:none; }
   .view::-webkit-scrollbar { display:none; }
-  /* app bits */
   .shopname { font-size:15px; font-weight:800; } .shopsub { font-size:10.5px; color:#8A948C; margin-top:1px; }
   .hero { background:#fff; border-radius:16px; padding:13px 14px; box-shadow:0 2px 8px rgba(20,32,27,0.06); margin-top:10px; }
   .lbl { font-size:9.5px; font-weight:800; letter-spacing:1.2px; color:#8A948C; }
@@ -79,7 +76,7 @@
   .sect .amt2 { font-size:19px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums; }
   .wcard { background:#fff; border:1.5px solid #E9E4D2; border-radius:18px; padding:13px 14px; margin-top:10px; }
   .wcard .pay { text-align:center; font-size:27px; font-weight:800; font-variant-numeric:tabular-nums; }
-  .wcard .pay small { font-size:12px; color:#8A948C; font-weight:700; display:block; letter-spacing:1.4px; font-size:10px; margin-bottom:2px; }
+  .wcard .pay small { color:#8A948C; font-weight:700; display:block; letter-spacing:1.4px; font-size:10px; margin-bottom:2px; }
   input[type=range] { width:100%; margin-top:10px; accent-color:#059669; height:28px; cursor:pointer; }
   .cust { display:inline-block; border:1.5px solid #E3DECF; background:#fff; border-radius:99px; padding:7px 12px; font-size:12px; font-weight:700; cursor:pointer; margin:6px 5px 0 0; }
   .cust.on { border-color:#D97706; background:#FDF3E0; color:#92400E; }
@@ -88,20 +85,24 @@
   .meter { height:6px; background:#EDEBE2; border-radius:99px; margin-top:8px; overflow:hidden; } .meter i { display:block; height:100%; border-radius:99px; }
   .hist { background:#fff; border-radius:13px; padding:11px 13px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:12.5px; }
   .practice { background:#7C3AED; color:#fff; font-size:9.5px; font-weight:800; letter-spacing:1.2px; text-align:center; padding:5px; border-radius:8px; margin-top:10px; }
-  /* coach mark overlay */
+  /* ===== coach mark v2: the hole is REAL — taps pass through to the glowing element ===== */
   .coach { position:absolute; inset:0; z-index:50; display:none; }
   .coach.show { display:block; }
-  .hole { position:absolute; border-radius:16px; box-shadow:0 0 0 999px rgba(9,20,14,0.74); border:2px solid rgba(255,255,255,0.85); transition:all .35s ease; }
-  .hole::after { content:''; position:absolute; inset:-7px; border-radius:21px; border:2px solid rgba(16,185,129,0.75); animation:ring 1.6s infinite; }
-  @keyframes ring { 0%{ transform:scale(0.99); opacity:1;} 100%{ transform:scale(1.06); opacity:0;} }
+  .segdim { position:absolute; background:rgba(9,20,14,0.74); }
+  .hole { position:absolute; border-radius:16px; border:2px solid rgba(255,255,255,0.9); pointer-events:none; transition:all .35s ease; }
+  .hole::after { content:''; position:absolute; inset:-8px; border-radius:22px; border:2px solid rgba(16,185,129,0.8); animation:ring 1.5s infinite; }
+  @keyframes ring { 0%{ transform:scale(0.99); opacity:1;} 100%{ transform:scale(1.07); opacity:0;} }
+  .finger { position:absolute; font-size:24px; pointer-events:none; animation:bob 1.2s ease-in-out infinite; z-index:3; }
+  @keyframes bob { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-7px);} }
   .tip { position:absolute; left:14px; right:14px; background:#fff; border-radius:16px; padding:14px 15px; box-shadow:0 12px 32px rgba(0,0,0,0.35); transition:all .35s ease; }
   .tip .step { font-size:9.5px; font-weight:800; letter-spacing:1.2px; color:#059669; }
   .tip h5 { font-size:14.5px; margin-top:4px; line-height:1.4; }
   .tip p { font-size:12px; color:#5C6B61; margin-top:4px; line-height:1.55; }
+  .tip .tapline { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:11.5px; font-weight:800; color:#059669; }
   .tip .row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
   .skip { font-size:12px; font-weight:700; color:#8A948C; cursor:pointer; }
   .next { background:#059669; color:#fff; font-size:12.5px; font-weight:800; padding:8px 16px; border-radius:10px; cursor:pointer; }
-  /* success overlay */
+  .dots { display:flex; gap:5px; } .dots i { width:6px; height:6px; border-radius:50%; background:#D8D4C4; display:block; } .dots i.on { background:#059669; width:16px; border-radius:99px; }
   .success { position:absolute; inset:0; background:#F7F6F2; z-index:55; display:none; flex-direction:column; padding:52px 22px 18px; text-align:center; }
   .success.show { display:flex; }
   .success .face { font-size:56px; }
@@ -113,8 +114,8 @@
 <body>
 <div class="layout">
   <div class="panel">
-    <h1>Onboarding Simulation</h1>
-    <p class="sub">Concept A · <b>“Seekho”</b> — fully clickable. Use the phone like a real user: follow the Getting Started card, make the practice bill, visit each screen and watch the one-time hints. Refine it here; when it's perfect, we port it into the app exactly.</p>
+    <h1>Onboarding Simulation <span style="color:#059669;">v2</span></h1>
+    <p class="sub">Concept A · <b>“Seekho”</b> — rebuilt the way you said: <b>no “Got it” button anywhere</b>. You read the message, then tap the glowing thing itself — the flow moves because you <i>did</i> the action. Follow the phone like a real user.</p>
     <div class="card">
       <h3>SIMULATION CONTROLS</h3>
       <button class="btn warn" onclick="resetSim()">↺ Reset everything</button>
@@ -126,16 +127,15 @@
       <div class="state" id="stateBox"></div>
     </div>
     <div class="card">
-      <h3>DESIGN RULES BEING TESTED</h3>
-      <div class="rule"><b>Checklist starts 2/5 done</b> — endowed progress: a half-started list gets finished ~2× more often.</div>
-      <div class="rule"><b>First Bill Mission</b> — learn by doing the real actions on practice data. 3 taps, under a minute.</div>
-      <div class="rule"><b>One hint per screen, once</b> — first visit only, ≤12 words, Skip always visible, never repeats.</div>
-      <div class="rule"><b>Practice touches nothing real</b> — the success screen says so in plain words.</div>
-      <div class="rule"><b>No tour for Settings</b> — obvious-stuff rule.</div>
+      <h3>THE NEW MECHANIC</h3>
+      <div class="rule"><b>Advance by doing</b> — the dark overlay has a real hole in it. Only the glowing element can be tapped; tapping it IS the next button.</div>
+      <div class="rule"><b>Mission path</b> — tap item → look at the bill (one Next, it's just looking) → tap Charge → drag the slider → pick the customer → tap Confirm. Six real actions, zero lectures.</div>
+      <div class="rule"><b>Hints work the same way</b> — Products: tap the low item. Khata: tap the customer. Day-End: press the real match button. Pure-information hints (Home, History) keep a single Next.</div>
+      <div class="rule"><b>Skip is the only exit</b> — small, always there, permanent. No “Got it”, no “Next” chains.</div>
     </div>
     <div class="card">
       <h3>TRY THIS PATH</h3>
-      <div class="state">1. Tap <b>“Make your first bill”</b> on Home<br>2. Follow the glowing spots — tap a product, Charge, Confirm<br>3. Then make a <b>real</b> bill: drag the Charge slider down so some amount becomes udhaar, pick a customer<br>4. Visit Products, Khata, History, Day-End — one hint each</div>
+      <div class="state">1. Tap <b>“Make your first bill”</b> on Home<br>2. In the mission, drag the slider <b>down</b> at the payment step — a customer-pick step appears<br>3. After the mission, visit Products, Khata, History, Day-End and notice: every hint also advances by tapping the real thing</div>
     </div>
   </div>
 
@@ -145,14 +145,17 @@
       <div class="view" id="viewEl"></div>
       <div id="tabEl"></div>
       <div class="coach" id="coachEl">
+        <div class="segdim" id="segT"></div><div class="segdim" id="segB"></div>
+        <div class="segdim" id="segL"></div><div class="segdim" id="segR"></div>
         <div class="hole" id="holeEl"></div>
+        <div class="finger" id="fingerEl">👆</div>
         <div class="tip" id="tipEl"></div>
       </div>
       <div class="success" id="successEl"></div>
     </div>
   </div>
 </div>
-<p class="foot">Simulation only — simplified screens, real teaching mechanics. Copy, order, wording, timing: everything is adjustable. Tell me what feels wrong and I'll change the sim first, the app later.</p>
+<p class="foot">Simulation v2 — the teaching advances through your own taps, never through a “Got it”. Tell me which step feels wrong and I'll change the sim first, the app later.</p>
 
 <script>
 /* ================= DATA ================= */
@@ -172,19 +175,22 @@ const COPY = {
   en: { today:'TODAY\u2019S SALES', noBill:'No bills yet today', gs:'Getting Started', done:'done',
     s1:'Shop created', s2:'Sample items loaded', s3:'Make your first bill', s4:'Add your first udhaar', s5:'Close your first day',
     ctaBill:'Make your first bill — 1 minute', ctaContinue:'Continue your first bill',
-    practice:'PRACTICE — nothing real is affected',
-    m1t:'Tap any item', m1p:'It joins the bill. Try it now — this is practice.',
-    m2t:'Now tap Charge', m2p:'Your bill is ready. Charge is where payment happens.',
-    m3t:'Full cash received', m3p:'The slider is already at full. Tap Confirm to finish the bill.',
-    skip:'Skip', gotIt:'Got it', mission:'FIRST BILL MISSION',
-    hHomeT:'Yahan aaj ki bikri dikhti hai', hHome:'See today\u2019s sales and profit here — it updates with every bill.',
-    hCharge:'If cash is short, the rest becomes khata automatically.',
-    hProd:'We warn you before stock runs out — this sugar is already low.',
-    hKhata:'You always know here who owes you how much.',
-    hHist:'Made a mistake? A bill can be returned from here.',
-    hDay:'Count the cash and match it here — any difference shows at once.',
-    hintOf:'· 1 OF 1',
-    succT:'You made your first bill!', succP:'That was practice — your real books are untouched. A real bill works exactly the same way.',
+    practice:'PRACTICE — nothing real is affected', mission:'FIRST BILL MISSION',
+    tapIt:'Tap the glowing item above', skip:'Skip', next:'Next →',
+    m1t:'Tap any item', m1p:'It joins the bill. Go ahead — this is practice, nothing real changes.',
+    m2t:'Look — it landed in the bill', m2p:'Everything you tap collects here, with the total. This is your bill.',
+    m3t:'Now tap Charge', m3p:'The bill is ready. Charge is where the payment happens.',
+    m4t:'Drag the slider', m4p:'Tell the app how much cash you received. Try dragging it down — watch the udhaar side grow.',
+    m5t:'Whose name for the udhaar?', m5p:'Some amount became udhaar. Tap a customer to put it in their khata.',
+    m6t:'Tap Confirm', m6p:'Bill complete. This is the button that finishes every sale.',
+    hHome:'See today\u2019s sales and profit here — it updates with every bill.',
+    hChargeT:'Drag the slider', hCharge:'Cash short? Drag down — the rest becomes khata by itself. Try it.',
+    hProdT:'Tap this item', hProd:'Stock is added right here. And we warn you before it runs out — this sugar is already low.',
+    hKhataT:'Tap a customer', hKhata:'Wasooli and new udhaar are written from the customer\u2019s page. Try tapping one.',
+    hHist:'Made a mistake? A bill can be returned from here — nothing is ever final.',
+    hDayT:'Press this button', hDay:'At day\u2019s end, count the cash and press this — any difference shows at once.',
+    hintOf:'· ONE-TIME HINT',
+    succT:'You made your first bill!', succP:'That was practice — your real books are untouched. A real bill works exactly the same way: tap, charge, confirm.',
     succBtn:'Start selling →', savedT:'Bill saved!', savedP:'Your real bill is in History, and today\u2019s sales just went up.',
     allDone:'You learned the whole shop!', allDoneP:'Every main screen is familiar now. Help (in Settings) can replay any of this, any time.',
     charge:'Charge', confirm:'CONFIRM — BILL COMPLETE', cashNow:'RECEIVED NOW · CASH', udhPart:'UDHAAR · KHATA',
@@ -194,19 +200,22 @@ const COPY = {
   roman: { today:'AAJ KI BIKRI', noBill:'Abhi tak koi bill nahi bana', gs:'Shuruaat Karein', done:'ho gaya',
     s1:'Dukaan ban gayi', s2:'Sample items aa gaye', s3:'Pehla bill banayein', s4:'Pehla udhaar likhein', s5:'Pehla din band karein',
     ctaBill:'Pehla bill banayein — 1 minute', ctaContinue:'Pehla bill jari rakhein',
-    practice:'PRACTICE — asal hisaab safe hai',
-    m1t:'Koi si item tap karein', m1p:'Wo bill mein shamil ho jayegi. Abhi try karein — ye practice hai.',
-    m2t:'Ab Charge dabayein', m2p:'Bill tayyar hai. Charge par payment hoti hai.',
-    m3t:'Poora cash mil gaya', m3p:'Slider pehle se full par hai. Confirm dabayein, bill mukammal.',
-    skip:'Skip', gotIt:'Samajh gaya', mission:'PEHLA BILL MISSION',
-    hHomeT:'', hHome:'Yahan aaj ki bikri aur munafa dikhta hai — har bill ke saath barhta hai.',
-    hCharge:'Cash kam mile to baqi khata mein chala jayega.',
-    hProd:'Stock khatam honay se pehle hum bata denge — ye cheeni pehle hi kam hai.',
-    hKhata:'Yahan hamesha pata chalega kis ne kitna dena hai.',
-    hHist:'Galti ho jaye to bill yahan se wapas ho sakta hai.',
-    hDay:'Cash gin kar yahan milayen — farq foran pata chal jayega.',
-    hintOf:'· 1 OF 1',
-    succT:'Aap ne pehla bill bana liya!', succP:'Ye practice bill tha — aap ki asal kitaabon mein kuch nahi badla. Asal bill bhi bilkul aisay hi banega.',
+    practice:'PRACTICE — asal hisaab safe hai', mission:'PEHLA BILL MISSION',
+    tapIt:'Upar chamakti cheez ko tap karein', skip:'Skip', next:'Agay →',
+    m1t:'Koi si item tap karein', m1p:'Wo bill mein shamil ho jayegi. Karein — ye practice hai, asal kuch nahi badlega.',
+    m2t:'Dekhein — item bill mein aa gaya', m2p:'Jo bhi tap karein ge, yahan ikatha hoga, total ke saath. Yehi aap ka bill hai.',
+    m3t:'Ab Charge dabayein', m3p:'Bill tayyar hai. Charge par payment hoti hai.',
+    m4t:'Slider ghumayein', m4p:'Batayein kitna cash mila. Neeche ghuma kar dekhein — udhaar wala hissa barhta jayega.',
+    m5t:'Udhaar kis ke naam?', m5p:'Kuch raqam udhaar ban gayi hai. Customer tap karein — us ke khata mein chala jayega.',
+    m6t:'Confirm dabayein', m6p:'Bill mukammal. Yehi button har bikri ko khatam karta hai.',
+    hHome:'Yahan aaj ki bikri aur munafa dikhta hai — har bill ke saath barhta hai.',
+    hChargeT:'Slider ghumayein', hCharge:'Cash kam mile? Slider neeche karein — baqi khud khata mein chala jayega. Try karein.',
+    hProdT:'Is item ko tap karein', hProd:'Stock yahin se add hota hai. Aur khatam honay se pehle hum bata denge — ye cheeni pehle hi kam hai.',
+    hKhataT:'Customer ko tap karein', hKhata:'Wasooli aur naya udhaar customer ke page se likha jata hai. Ek ko tap kar ke dekhein.',
+    hHist:'Galti ho jaye to bill yahan se wapas ho sakta hai — kuch bhi final nahi hota.',
+    hDayT:'Ye button dabayein', hDay:'Din ke akhir mein cash gin kar ye dabayein — farq foran pata chal jayega.',
+    hintOf:'· SIRF EK DAFA',
+    succT:'Aap ne pehla bill bana liya!', succP:'Ye practice bill tha — asal kitaabon mein kuch nahi badla. Asal bill bhi bilkul aisay hi banta hai: tap, charge, confirm.',
     succBtn:'Bikri shuru karein →', savedT:'Bill save ho gaya!', savedP:'Aap ka asal bill History mein hai, aur aaj ki bikri barh gayi.',
     allDone:'Aap ne poori dukaan seekh li!', allDoneP:'Har main screen ab pehchani hui hai. Settings mein Madad se ye sab kabhi bhi dobara dekha ja sakta hai.',
     charge:'Charge', confirm:'CONFIRM — BILL MUKAMMAL', cashNow:'ABHI MILA · CASH', udhPart:'UDHAAR · KHATA',
@@ -294,21 +303,18 @@ function billLines(t){
   return S.cart.map(c=>{ const p=PRODUCTS.find(x=>x.id===c.id); return `<div class="billrow"><span>${S.lang==='en'?p.en:p.ro} × ${c.qty}</span><span>${rs(p.price*c.qty)}</span></div>`; }).join('')
     + `<div class="billrow tot"><span>Total</span><span>${rs(total())}</span></div>`;
 }
-function prodGrid(spotFirst){
-  return `<div class="grid">${PRODUCTS.map((p,i)=>{
-    const inCart = S.cart.find(c=>c.id===p.id);
-    return `<div class="prod" ${spotFirst&&i===0?'data-spot="prod0"':''} onclick="addItem('${p.id}')">
-      ${inCart?`<span class="qbadge">×${inCart.qty}</span>`:''}
-      <div class="ic">${p.ic}</div><div class="nm">${S.lang==='en'?p.en:p.ro}</div>
-      <div class="pr">${rs(p.price)}</div><div class="st ${p.stock<=3?'low':''}">Stock ${p.stock}${p.stock<=3?' · LOW':''}</div></div>`; }).join('')}</div>`;
-}
 function vBill(t){
   return `
     <span class="back" onclick="go('home')">‹ Home</span>
     <div class="scrTitle" style="display:inline-block;margin-left:6px;">New Bill</div>
     ${S.practice?`<div class="practice">${t.practice}</div>`:''}
-    <div class="billcard" style="margin-top:10px;">${billLines(t)}</div>
-    ${prodGrid(S.mission===1)}
+    <div class="billcard" data-spot="billCard" style="margin-top:10px;">${billLines(t)}</div>
+    <div class="grid">${PRODUCTS.map((p,i)=>{
+      const inCart = S.cart.find(c=>c.id===p.id);
+      return `<div class="prod" ${i===0?'data-spot="prod0"':''} onclick="addItem('${p.id}')">
+        ${inCart?`<span class="qbadge">×${inCart.qty}</span>`:''}
+        <div class="ic">${p.ic}</div><div class="nm">${S.lang==='en'?p.en:p.ro}</div>
+        <div class="pr">${rs(p.price)}</div><div class="st ${p.stock<=3?'low':''}">Stock ${p.stock}${p.stock<=3?' · LOW':''}</div></div>`; }).join('')}</div>
     <div class="chargeBtn ${S.cart.length?'':'off'}" data-spot="chargeBtn" onclick="openCharge()">${t.charge} ${S.cart.length?'· '+rs(total()):''}</div>`;
 }
 function vCharge(t){
@@ -325,7 +331,7 @@ function vCharge(t){
       <input type="range" min="0" max="${tot}" step="10" value="${pay}" oninput="setPayLive(this.value)" onchange="setPay(this.value)">
       <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#8A948C;"><span>0</span><span>${t.full} ${rs(tot)}</span></div>
     </div>
-    <div class="sect udh"><div class="row1"><span class="lbl" style="color:#92400E;">${t.udhPart}</span></div>
+    <div class="sect udh" data-spot="udhSect"><div class="row1"><span class="lbl" style="color:#92400E;">${t.udhPart}</span></div>
       <div class="amt2" id="udhAmt">${rs(udh)}</div>
       ${udh>0?`<div style="font-size:11.5px;color:#92400E;margin-top:2px;">${t.pickCust}</div>
       <div>${CUSTOMERS.map(c=>`<span class="cust ${S.cust===c.id?'on':''}" onclick="pickCust('${c.id}')">${c.name}</span>`).join('')}</div>`:''}
@@ -336,7 +342,7 @@ function vProducts(t){
   return `
     <span class="back" onclick="go('home')">‹ Home</span>
     <div class="scrTitle" style="display:inline-block;margin-left:6px;">Products</div>
-    ${PRODUCTS.map(p=>`<div class="ccard" ${p.id==='sugar'?'data-spot="lowItem"':''} style="display:flex;justify-content:space-between;align-items:center;">
+    ${PRODUCTS.map(p=>`<div class="ccard" ${p.id==='sugar'?'data-spot="lowItem"':''} ${p.id==='sugar'?'onclick="hintTap(\'products\')"':''} style="display:flex;justify-content:space-between;align-items:center;${p.id==='sugar'?'cursor:pointer;':''}">
       <div><div class="nm">${p.ic} ${S.lang==='en'?p.en:p.ro}</div><div style="font-size:11px;color:#8A948C;">${rs(p.price)}</div></div>
       <div style="text-align:right;"><div style="font-weight:800;${p.stock<=3?'color:#DC2626;':''}">Stock ${p.stock}</div>${p.stock<=3?'<div style="font-size:10px;color:#DC2626;font-weight:800;">LOW — restock</div>':''}</div></div>`).join('')}`;
 }
@@ -345,7 +351,7 @@ function vKhata(t){
     <span class="back" onclick="go('home')">‹ Home</span>
     <div class="scrTitle" style="display:inline-block;margin-left:6px;">Khata</div>
     <div class="hero" style="margin-top:10px;"><div class="lbl">TOTAL LENA HAI</div><div class="amt" style="color:#B45309;">${rs(CUSTOMERS.reduce((a,c)=>a+c.bal,0))}</div></div>
-    ${CUSTOMERS.map((c,i)=>`<div class="ccard" ${i===0?'data-spot="cust0"':''}>
+    ${CUSTOMERS.map((c,i)=>`<div class="ccard" ${i===0?'data-spot="cust0" onclick="hintTap(\'khata\')" style="cursor:pointer;"':''}>
       <div style="display:flex;justify-content:space-between;"><span class="nm">${c.name}</span><span class="bal">${rs(c.bal)}</span></div>
       <div style="font-size:11px;color:#8A948C;">${c.days} din se baqi</div>
       <div class="meter"><i style="width:${Math.min(100,c.days/45*100)}%;background:${c.days>=20?'#DC2626':'#D97706'};"></i></div></div>`).join('')}`;
@@ -363,45 +369,55 @@ function vDayEnd(t){
   return `
     <span class="back" onclick="go('home')">‹ Home</span>
     <div class="scrTitle" style="display:inline-block;margin-left:6px;">${t.dayEnd}</div>
-    <div class="hero" data-spot="tally" style="margin-top:10px;"><div class="lbl">${t.expCash}</div>
+    <div class="hero" style="margin-top:10px;"><div class="lbl">${t.expCash}</div>
       <div class="amt">${rs(21630)}</div><div class="meta">${t.today} ${rs(S.sales)} · ${S.bills} bills</div></div>
-    <div class="chargeBtn ${S.dayClosed?'off':''}" style="margin-top:14px;" onclick="closeDay()">${S.dayClosed? t.dayDone : t.match}</div>`;
+    <div class="chargeBtn ${S.dayClosed?'off':''}" data-spot="matchBtn" style="margin-top:14px;" onclick="dayEndTap()">${S.dayClosed? t.dayDone : t.match}</div>`;
 }
 /* ================= ACTIONS ================= */
 function go(scr){
   S.screen = scr; S.success = null;
   if (scr!=='charge'){ S.pay = null; S.cust = null; }
   render();
-  maybeHint(scr);
 }
 function hideGs(){ S.gsHidden = true; render(); }
 function addItem(id){
   const line = S.cart.find(c=>c.id===id);
   if (line) line.qty++; else S.cart.push({id, qty:1});
-  if (S.mission===1){ S.mission = 2; }
-  render(); showCoach();
+  if (S.mission===1) S.mission = 2;          // doing the action IS the advance
+  render();
 }
 function openCharge(){
   if (!S.cart.length) return;
-  S.screen = 'charge'; S.pay = null; S.cust = null; render();
-  if (S.mission===2){ S.mission = 3; showCoach(); }
-  else maybeHint('charge');
+  S.screen = 'charge'; S.pay = null; S.cust = null;
+  if (S.mission===3) S.mission = 4;
+  render();
 }
-function setPayLive(v){ // while dragging: update numbers only (a full re-render would break the drag)
+function setPayLive(v){
   const tot = total(); const pay = parseInt(v,10); S.pay = pay;
   const pa = document.getElementById('payAmt'), ca = document.getElementById('cashAmt'), ua = document.getElementById('udhAmt');
   if (pa) pa.textContent = rs(pay);
   if (ca) ca.textContent = rs(Math.min(pay,tot));
   if (ua) ua.textContent = rs(Math.max(0, tot-pay));
 }
-function setPay(v){ S.pay = parseInt(v,10); render(); }
-function pickCust(id){ S.cust = id; render(); showCoach(); }
+function setPay(v){ // slider released = the action is done
+  S.pay = parseInt(v,10);
+  const udh = Math.max(0, total() - S.pay);
+  if (S.mission===4) S.mission = udh>0 ? 5 : 6;
+  else if (!S.seen.charge && S.screen==='charge' && !S.practice) S.seen.charge = true;
+  render();
+}
+function pickCust(id){
+  S.cust = id;
+  if (S.mission===5) S.mission = 6;
+  render();
+}
 function confirmCharge(){
   const tot = total(); if (!tot) return;
   const pay = S.pay===null? tot : S.pay; const udh = Math.max(0, tot-pay);
   if (udh>0 && !S.cust) return;
   if (S.practice){
     S.steps.bill = true; S.mission = 0; S.practice = false;
+    S.seen.charge = true; // the mission already taught the slider — don't teach it twice
     S.cart = []; S.pay = null; S.cust = null;
     S.success = 'mission'; S.screen = 'home'; render(); return;
   }
@@ -411,10 +427,17 @@ function confirmCharge(){
   S.cart = []; S.pay = null; S.cust = null;
   S.success = 'saved'; S.screen = 'home'; render();
 }
-function closeDay(){ if (S.dayClosed) return; S.dayClosed = true; S.steps.dayend = true; render(); }
+function dayEndTap(){
+  if (!S.seen.dayend) S.seen.dayend = true;   // pressing the real button completes the hint
+  if (S.dayClosed) return;
+  S.dayClosed = true; S.steps.dayend = true; render();
+}
+function hintTap(which){ // tapping the highlighted card completes that screen's hint
+  if (!S.seen[which]){ S.seen[which] = true; render(); }
+}
 function startMission(){
   if (S.steps.bill) { go('bill'); return; }
-  S.practice = true; S.mission = S.cart.length? 2 : 1; S.screen='bill'; S.success=null; render(); showCoach();
+  S.practice = true; S.mission = S.cart.length? 3 : 1; S.screen='bill'; S.success=null; render();
 }
 function renderSuccess(){
   const el = document.getElementById('successEl'); const t = T();
@@ -431,55 +454,81 @@ function renderSuccess(){
     </div>
     <div class="cta" style="margin-top:auto;" onclick="dismissSuccess()">${t.succBtn}</div>`;
 }
-function dismissSuccess(){ S.success = null; render(); maybeHint('home'); }
-/* ================= COACH MARKS ================= */
+function dismissSuccess(){ S.success = null; render(); }
+/* ================= COACH MARKS v2 =================
+   kind 'action' = advance by tapping the glowing element itself (no buttons).
+   kind 'look'   = pure information; a single Next advances.            */
 const HINTS = {
-  home:   { spot:'hero',       key:'hHome' },
-  charge: { spot:'sliderCard', key:'hCharge' },
-  products:{ spot:'lowItem',   key:'hProd' },
-  khata:  { spot:'cust0',      key:'hKhata' },
-  history:{ spot:'hist0',      key:'hHist' },
-  dayend: { spot:'tally',      key:'hDay' },
+  home:    { spot:'hero',       key:'hHome',   kind:'look'   },
+  charge:  { spot:'sliderCard', key:'hCharge', kind:'action', titleKey:'hChargeT' },
+  products:{ spot:'lowItem',    key:'hProd',   kind:'action', titleKey:'hProdT' },
+  khata:   { spot:'cust0',      key:'hKhata',  kind:'action', titleKey:'hKhataT' },
+  history: { spot:'hist0',      key:'hHist',   kind:'look'   },
+  dayend:  { spot:'matchBtn',   key:'hDay',    kind:'action', titleKey:'hDayT' },
 };
 function activeMark(){
   const t = T();
   if (S.success) return null;
-  if (S.mission===1 && S.screen==='bill') return { spot:'prod0', step:t.mission+' · 1/3', title:t.m1t, body:t.m1p, mission:true };
-  if (S.mission===2 && S.screen==='bill') return { spot:'chargeBtn', step:t.mission+' · 2/3', title:t.m2t, body:t.m2p, mission:true };
-  if (S.mission===3 && S.screen==='charge') return { spot:'confirmBtn', step:t.mission+' · 3/3', title:t.m3t, body:t.m3p, mission:true };
+  if (S.mission){
+    if (S.screen==='bill' && S.mission===1) return { spot:'prod0', kind:'action', tag:t.mission+' · 1/6', title:t.m1t, body:t.m1p, mission:true, dots:1 };
+    if (S.screen==='bill' && S.mission===2) return { spot:'billCard', kind:'look', tag:t.mission+' · 2/6', title:t.m2t, body:t.m2p, mission:true, dots:2 };
+    if (S.screen==='bill' && S.mission===3) return { spot:'chargeBtn', kind:'action', tag:t.mission+' · 3/6', title:t.m3t, body:t.m3p, mission:true, dots:3 };
+    if (S.screen==='charge' && S.mission===4) return { spot:'sliderCard', kind:'action', tag:t.mission+' · 4/6', title:t.m4t, body:t.m4p, mission:true, dots:4 };
+    if (S.screen==='charge' && S.mission===5) return { spot:'udhSect', kind:'action', tag:t.mission+' · 5/6', title:t.m5t, body:t.m5p, mission:true, dots:5 };
+    if (S.screen==='charge' && S.mission===6) return { spot:'confirmBtn', kind:'action', tag:t.mission+' · 6/6', title:t.m6t, body:t.m6p, mission:true, dots:6 };
+  }
   const scr = S.screen;
-  if (HINTS[scr] && !S.seen[scr] && !S.practice) return { spot:HINTS[scr].spot, step:scr.toUpperCase()+' '+t.hintOf, title:'', body:t[HINTS[scr].key], hint:scr };
+  if (!S.practice && HINTS[scr] && !S.seen[scr]){
+    const hz = HINTS[scr];
+    return { spot:hz.spot, kind:hz.kind, tag:scr.toUpperCase()+' '+t.hintOf, title: hz.titleKey? t[hz.titleKey] : '', body:t[hz.key], hint:scr };
+  }
   return null;
 }
-function showCoach(){ requestAnimationFrame(positionCoach); }
 function positionCoach(){
-  const coach = document.getElementById('coachEl'), hole = document.getElementById('holeEl'), tip = document.getElementById('tipEl');
+  const coach = document.getElementById('coachEl'), hole = document.getElementById('holeEl'),
+        tip = document.getElementById('tipEl'), finger = document.getElementById('fingerEl');
   const mark = activeMark();
-  if (!mark){ coach.className='coach'; return; }
+  if (!mark){ coach.className='coach'; viewEl.style.overflowY='auto'; return; }
   const target = viewEl.querySelector(`[data-spot="${mark.spot}"]`);
   if (!target){ coach.className='coach'; return; }
   const sr = document.getElementById('screenEl').getBoundingClientRect();
   const r = target.getBoundingClientRect();
-  const x = r.left - sr.left - 5, y = r.top - sr.top - 5, w = r.width + 10, h = r.height + 10;
+  const x = r.left - sr.left - 5, y = r.top - sr.top - 5, w = r.width + 10, h = r.height + 10, W = sr.width, H = sr.height;
+  const seg = (id, l, tp, wd, ht) => { const e = document.getElementById(id); e.style.left=l+'px'; e.style.top=tp+'px'; e.style.width=wd+'px'; e.style.height=ht+'px'; };
+  seg('segT', 0, 0, W, Math.max(0,y));
+  seg('segB', 0, y+h, W, Math.max(0, H-(y+h)));
+  seg('segL', 0, y, Math.max(0,x), h);
+  seg('segR', x+w, y, Math.max(0, W-(x+w)), h);
   hole.style.left = x+'px'; hole.style.top = y+'px'; hole.style.width = w+'px'; hole.style.height = h+'px';
+  finger.style.left = (x + w - 26)+'px'; finger.style.top = (y + h - 4)+'px';
+  finger.style.display = mark.kind==='action' ? 'block' : 'none';
+  const t = T();
   tip.innerHTML = `
-    <div class="step">${mark.step}</div>
+    <div class="step">${mark.tag}</div>
     ${mark.title?`<h5>${mark.title}</h5>`:''}
     <p>${mark.body}</p>
-    <div class="row"><span class="skip" onclick="dismissMark()">${T().skip}</span>
-    <span class="next" onclick="dismissMark()">${T().gotIt}</span></div>`;
-  const tipBelow = (y + h + 190) < 620;
-  tip.style.top = tipBelow? (y + h + 14)+'px' : 'auto';
-  tip.style.bottom = tipBelow? 'auto' : (620 - y + 14)+'px';
+    ${mark.kind==='action'
+      ? `<div class="tapline">👆 ${t.tapIt}</div>
+         <div class="row"><span class="skip" onclick="skipMark()">✕ ${t.skip}</span>${mark.dots? dotsHtml(mark.dots) : ''}</div>`
+      : `<div class="row"><span class="skip" onclick="skipMark()">✕ ${t.skip}</span>${mark.dots? dotsHtml(mark.dots) : '<span></span>'}<span class="next" onclick="nextMark()">${t.next}</span></div>`}`;
+  const tipBelow = (y + h + 200) < H;
+  tip.style.top = tipBelow? (y + h + 16)+'px' : 'auto';
+  tip.style.bottom = tipBelow? 'auto' : (H - y + 16)+'px';
   coach.className = 'coach show';
+  viewEl.style.overflowY = 'hidden'; // freeze the page so the hole stays true
 }
-function dismissMark(){
+function dotsHtml(n){ return `<span class="dots">${[1,2,3,4,5,6].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</span>`; }
+function nextMark(){ // LOOK steps only
+  const mark = activeMark(); if (!mark) return;
+  if (mark.mission && S.mission===2){ S.mission = 3; render(); return; }
+  if (mark.hint){ S.seen[mark.hint] = true; render(); }
+}
+function skipMark(){
   const mark = activeMark(); if (!mark) return;
   if (mark.hint) S.seen[mark.hint] = true;
   if (mark.mission){ S.mission = 0; S.practice = false; }
   render();
 }
-function maybeHint(scr){ showCoach(); updatePanel(); }
 /* ================= PANEL ================= */
 function setLang(l){ S.lang = l;
   document.getElementById('langRoman').className = l==='roman'?'on':'';
@@ -490,11 +539,11 @@ function replayHints(){ S.seen = {}; render(); }
 function updatePanel(){
   const el = document.getElementById('stateBox'); if (!el) return;
   const chk = (ok,lb) => `<span class="pill ${ok?'on':''}">${ok?'✓':'○'} ${lb}</span>`;
-  const hint = k => `<span class="pill ${S.seen[k]?'seen':''}">${S.seen[k]?'seen':'pending'} · ${k}</span>`;
+  const hint = k => `<span class="pill ${S.seen[k]?'seen':''}">${S.seen[k]?'done':'pending'} · ${k}</span>`;
   el.innerHTML = `
     <b>Checklist</b><br>${chk(true,'shop')} ${chk(true,'data')} ${chk(S.steps.bill,'first bill')} ${chk(S.steps.udhaar,'first udhaar')} ${chk(S.steps.dayend,'day end')}<br>
-    <b>Hints</b><br>${['home','charge','products','khata','history','dayend'].map(hint).join(' ')}<br>
-    <b>Today</b> · sales ${rs(S.sales)} · bills ${S.bills} ${S.practice? '· <b>PRACTICE MODE</b>':''}`;
+    <b>Hints (advance by tapping)</b><br>${['home','charge','products','khata','history','dayend'].map(hint).join(' ')}<br>
+    <b>Today</b> · sales ${rs(S.sales)} · bills ${S.bills} ${S.practice? '· <b>PRACTICE MODE</b>':''} ${S.mission? '· mission step '+S.mission : ''}`;
 }
 render();
 </script>
