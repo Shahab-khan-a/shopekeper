@@ -532,8 +532,9 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   }, [missionStep, isCheckoutDrawerOpen, isWideScreen]);
 
   // 5 → 6/7: the user set the received amount (slider drag, typing or a
-  // preset all flow into payAmt). Udhaar remaining → customer step;
-  // full cash → straight to Confirm.
+  // preset all flow into payAmt). The decision waits until the amount
+  // SETTLES — the slider's first touch lands on the full amount, and only
+  // the resting position says whether any udhaar was created.
   const payBaselineRef = useRef<number | null>(null);
   useEffect(() => {
     if (missionStep === 5) payBaselineRef.current = payAmt;
@@ -542,9 +543,31 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   useEffect(() => {
     if (missionStep !== 5) return;
     if (payAmt === payBaselineRef.current) return;
-    setMission(payAmt !== null && payAmt < grandTotal ? 6 : 7);
+    const id = setTimeout(() => {
+      setMission(payAmt !== null && payAmt < grandTotal ? 6 : 7);
+    }, 650);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missionStep, payAmt, grandTotal]);
+
+  // The split can change at any time (the slider stays live on steps 6-7):
+  // udhaar appearing after the Confirm step sends the mission BACK to the
+  // customer step — Confirm is disabled until a customer exists, so
+  // pointing at it would trap the user. Udhaar disappearing skips ahead.
+  useEffect(() => {
+    if (missionStep === 6 && (payAmt === null || payAmt >= grandTotal)) {
+      setMission(7);
+    } else if (
+      missionStep === 7 &&
+      payAmt !== null &&
+      payAmt < grandTotal &&
+      !selectedKhataCustomer &&
+      customerName.trim().length === 0
+    ) {
+      setMission(6);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, payAmt, grandTotal, selectedKhataCustomer, customerName]);
 
   // 6 → 7: a customer is chosen (existing khata customer or a typed name).
   useEffect(() => {
