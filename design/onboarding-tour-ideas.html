@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Keeper — In-App Teaching (Onboarding) Design Ideas</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:#EFEBE0; color:#1F2A24; padding:28px 18px 60px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font-size:27px; font-weight:800; letter-spacing:-0.3px; }
+  .sub { color:#5C6B61; font-size:14.5px; margin-top:6px; line-height:1.55; max-width:860px; }
+  .verdict { background:#065F46; color:#EAF7F0; border-radius:16px; padding:18px 20px; margin:22px 0 8px; }
+  .verdict h2 { font-size:17px; margin-bottom:8px; color:#E7C873; letter-spacing:0.4px; }
+  .verdict p { font-size:14px; line-height:1.6; }
+  .verdict b { color:#fff; }
+  .data { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:16px 0 6px; }
+  .stat { background:#fff; border:1px solid #E3DECF; border-radius:14px; padding:14px 16px; }
+  .stat .n { font-size:22px; font-weight:800; color:#065F46; }
+  .stat p { font-size:12.5px; color:#5C6B61; line-height:1.5; margin-top:4px; }
+  .concept { background:#FBFAF6; border:1px solid #E3DECF; border-radius:20px; padding:24px; margin-top:26px; }
+  .concept.rec { border:2px solid #059669; }
+  .tag { display:inline-block; font-size:11px; font-weight:800; letter-spacing:1.2px; padding:4px 10px; border-radius:999px; background:#E7F6EE; color:#065F46; }
+  .tag.grey { background:#EDEBE2; color:#5C6B61; }
+  .concept h2 { font-size:21px; margin-top:10px; }
+  .concept .idea { color:#43534A; font-size:14px; line-height:1.6; margin-top:6px; max-width:880px; }
+  .phones { display:flex; gap:18px; flex-wrap:wrap; margin-top:18px; }
+  .phone { width:252px; background:#111; border-radius:32px; padding:9px; flex:none; }
+  .screen { background:#F7F6F2; border-radius:24px; overflow:hidden; height:480px; position:relative; display:flex; flex-direction:column; }
+  .cap { font-size:12px; color:#5C6B61; text-align:center; margin-top:8px; width:252px; line-height:1.45; }
+  .pcell { display:flex; flex-direction:column; align-items:center; }
+  /* app bits */
+  .appbar { padding:12px 14px 6px; }
+  .shopname { font-size:14px; font-weight:800; }
+  .shopsub { font-size:10.5px; color:#8A948C; }
+  .hero { margin:8px 12px; background:#fff; border-radius:16px; padding:12px 14px; box-shadow:0 2px 8px rgba(20,32,27,0.06); }
+  .hero .lbl { font-size:9.5px; font-weight:800; letter-spacing:1.2px; color:#8A948C; }
+  .hero .amt { font-size:24px; font-weight:800; margin-top:2px; }
+  .hero .meta { font-size:10.5px; color:#5C6B61; margin-top:2px; }
+  .gscard { margin:4px 12px; background:#fff; border:1.5px solid #A7F3D0; border-radius:16px; padding:13px 14px; }
+  .gscard h4 { font-size:13px; font-weight:800; display:flex; justify-content:space-between; }
+  .gscard h4 span { color:#059669; font-size:11.5px; }
+  .bar { height:7px; background:#EDEBE2; border-radius:99px; margin:9px 0 10px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:40%; background:linear-gradient(90deg,#059669,#10B981); border-radius:99px; }
+  .gsrow { display:flex; align-items:center; gap:8px; font-size:12px; padding:4.5px 0; color:#43534A; }
+  .gsrow .tick { width:17px; height:17px; border-radius:50%; background:#059669; color:#fff; font-size:10px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .gsrow .todo { width:17px; height:17px; border-radius:50%; border:2px solid #CBD5CE; flex:none; }
+  .gsrow.next { font-weight:800; color:#1F2A24; }
+  .cta { margin-top:10px; background:#065F46; color:#fff; text-align:center; font-size:13px; font-weight:800; padding:11px; border-radius:12px; }
+  .tabbar { margin-top:auto; margin:0 12px 10px; background:#fff; border-radius:999px; display:flex; justify-content:space-around; padding:9px 4px; box-shadow:0 4px 14px rgba(20,32,27,0.10); font-size:9px; color:#8A948C; }
+  .tabbar b { color:#065F46; }
+  /* coach mark */
+  .dim { position:absolute; inset:0; background:rgba(10,20,15,0.72); }
+  .hole { position:absolute; border-radius:16px; box-shadow:0 0 0 999px rgba(10,20,15,0.72); background:transparent; }
+  .ghost { position:absolute; background:#F7F6F2; border-radius:14px; }
+  .tip { position:absolute; left:14px; right:14px; background:#fff; border-radius:16px; padding:14px 15px; box-shadow:0 10px 30px rgba(0,0,0,0.3); }
+  .tip .step { font-size:9.5px; font-weight:800; letter-spacing:1.2px; color:#059669; }
+  .tip h5 { font-size:14.5px; margin-top:4px; line-height:1.35; }
+  .tip p { font-size:12px; color:#5C6B61; margin-top:4px; line-height:1.5; }
+  .tip .row { display:flex; justify-content:space-between; align-items:center; margin-top:11px; }
+  .dots { display:flex; gap:5px; }
+  .dots i { width:6px; height:6px; border-radius:50%; background:#D8D4C4; display:block; }
+  .dots i.on { background:#059669; width:16px; border-radius:99px; }
+  .skip { font-size:12px; font-weight:700; color:#8A948C; }
+  .next { background:#059669; color:#fff; font-size:12.5px; font-weight:800; padding:8px 16px; border-radius:10px; }
+  .behind { padding:12px 14px; }
+  .fake { background:#fff; border-radius:12px; height:52px; margin-bottom:9px; padding:10px 12px; font-size:11px; color:#8A948C; }
+  /* tables and lists */
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-size:13px; }
+  th { text-align:left; font-size:11px; letter-spacing:0.8px; color:#8A948C; padding:7px 10px; border-bottom:2px solid #E3DECF; }
+  td { padding:8px 10px; border-bottom:1px solid #EDEBE2; vertical-align:top; line-height:1.5; }
+  td b { color:#065F46; }
+  .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin-top:16px; }
+  .rule { background:#fff; border:1px solid #E3DECF; border-radius:12px; padding:12px 14px; font-size:12.5px; line-height:1.55; color:#43534A; }
+  .rule b { color:#1F2A24; display:block; font-size:13px; margin-bottom:2px; }
+  .proscons { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+  .pc { border-radius:12px; padding:13px 15px; font-size:13px; line-height:1.65; }
+  .pc.good { background:#E7F6EE; } .pc.bad { background:#FBEAEA; }
+  .pc h4 { font-size:12px; letter-spacing:0.8px; margin-bottom:5px; }
+  .vid { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #E3DECF; border-radius:12px; padding:9px 11px; margin:0 12px 8px; }
+  .thumb { width:56px; height:38px; border-radius:8px; background:linear-gradient(135deg,#065F46,#10B981); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; flex:none; }
+  .vid b { font-size:12px; display:block; } .vid span { font-size:10.5px; color:#8A948C; }
+  .foot { margin-top:30px; font-size:12.5px; color:#8A948C; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>In-App Teaching — how Shop Keeper teaches itself</h1>
+  <p class="sub">The setup flow (create shop / sample / demo) already exists. This is the layer <b>after</b> it: making a first-time shopkeeper confident on every screen — Home, New Bill, Charge, Products, Khata, History, Day-End — without annoying him. Research-backed; three strategies below, one recommended.</p>
+
+  <div class="verdict">
+    <h2>THE VERDICT FROM THE RESEARCH</h2>
+    <p>Do <b>NOT</b> build one big tour of all screens. The data is brutal: long tours are skipped and teach almost nothing — people learn by <b>doing the real action once</b>, at the moment they need it. The winning shape is a <b>hybrid</b>: one short interactive mission (make a practice bill), then <b>one small hint per screen, shown once</b>, the first time the user arrives there — plus a checklist on Home and replayable help videos for anyone who wants more.</p>
+  </div>
+
+  <div class="data">
+    <div class="stat"><div class="n">72% → 16%</div><p>Tour completion collapses as length grows: 3-step tours finish ~72% of the time, 7-step tours ~16% (Chameleon 2025 benchmark, vendor data). Plan for 25–35% completion per flow.</p></div>
+    <div class="stat"><div class="n">91% vs 94%</div><p>In NN/g's controlled test (70 users), people who <i>read</i> the tutorial succeeded at tasks 91% of the time vs 94% for people who <i>skipped it</i> — and readers rated the same tasks <i>harder</i>. Passive tutorials don't teach.</p></div>
+    <div class="stat"><div class="n">+40% progress</div><p>In a randomised study of 45,000+ players (CHI 2012), help given <i>in context, at the moment of need</i> beat an upfront manual by 40% more progress and 16% more time — and only the most complex feature benefited from a tutorial at all.</p></div>
+    <div class="stat"><div class="n">34% vs 19%</div><p>Endowed progress effect: a checklist that starts <i>partly done</i> gets completed nearly twice as often as the same checklist starting empty. Our setup steps get pre-ticked.</p></div>
+  </div>
+
+  <!-- ============ CONCEPT A ============ -->
+  <div class="concept rec">
+    <span class="tag">CONCEPT A · RECOMMENDED</span>
+    <h2>“Seekho” — Learn by doing, one hint at a time</h2>
+    <p class="idea">Three parts working together. <b>(1)</b> A <b>Getting Started card</b> lives on Home until finished — it starts 2 of 5 steps already ticked (shop created, data loaded: the endowed-progress trick), and its one glowing button runs <b>(2)</b> the <b>First Bill Mission</b>: a real bill made on sample data — tap a product, tap Charge, take cash — 3 taps, under a minute, nothing real is affected. <b>(3)</b> After that, each screen teaches itself with <b>exactly one coach mark</b>, the first time the user opens it, never again. Everything is skippable, everything can be replayed later from Help.</p>
+
+    <div class="phones">
+      <div class="pcell">
+        <div class="phone"><div class="screen">
+          <div class="appbar"><div class="shopname">Al-Madina General Store</div><div class="shopsub">Sunday · 6 December</div></div>
+          <div class="hero"><div class="lbl">TODAY'S SALES</div><div class="amt">Rs. 0</div><div class="meta">Abhi tak koi bill nahi bana</div></div>
+          <div class="gscard">
+            <h4>Getting Started <span>2 of 5 done</span></h4>
+            <div class="bar"><i></i></div>
+            <div class="gsrow"><span class="tick">✓</span> Shop created</div>
+            <div class="gsrow"><span class="tick">✓</span> Sample items loaded</div>
+            <div class="gsrow next"><span class="todo"></span> Make your first bill</div>
+            <div class="gsrow"><span class="todo"></span> Add your first udhaar</div>
+            <div class="gsrow"><span class="todo"></span> Close your first day</div>
+            <div class="cta">▶ &nbsp;Make your first bill — 1 minute</div>
+          </div>
+          <div class="tabbar"><span><b>Home</b></span><span>Products</span><span><b>+ Bill</b></span><span>Khata</span><span>History</span></div>
+        </div></div>
+        <div class="cap"><b>Home — Getting Started card.</b> Starts 2/5 ticked. One pulsing action, not five. Card disappears forever when finished (or when dismissed).</div>
+      </div>
+
+      <div class="pcell">
+        <div class="phone"><div class="screen">
+          <div class="behind"><div class="fake">CASH section · Rs. 1,340</div><div class="fake" style="height:110px">White slider card</div><div class="fake">UDHAAR section</div></div>
+          <div class="dim"></div>
+          <div class="hole" style="left:12px; right:12px; top:88px; height:110px;"></div>
+          <div class="ghost" style="left:12px; right:12px; top:88px; height:110px; background:#fff; padding:10px 12px; font-size:11px; color:#8A948C;">Slider card stays lit — everything else dims</div>
+          <div class="tip" style="bottom:16px;">
+            <div class="step">CHARGE · 1 OF 1</div>
+            <h5>Cash kam mile to baqi khata mein chala jayega</h5>
+            <p>Slider ghumayein — jitna cash mila utna rakhein, baqi udhaar ban jayega.</p>
+            <div class="row"><span class="skip">Skip</span><span class="dots"><i class="on"></i></span><span class="next">Samajh gaya</span></div>
+          </div>
+        </div></div>
+        <div class="cap"><b>Coach mark on Charge.</b> One idea, ≤12 words, the control itself stays lit. Skip is always visible; this hint never appears again.</div>
+      </div>
+
+      <div class="pcell">
+        <div class="phone"><div class="screen">
+          <div style="text-align:center; padding:44px 22px 0;">
+            <div style="font-size:52px;">🧾</div>
+            <div style="font-size:19px; font-weight:800; margin-top:10px;">You made your first bill!</div>
+            <p style="font-size:12.5px; color:#5C6B61; line-height:1.6; margin-top:8px;">Ye practice bill tha — aap ki asal kitaabon mein kuch nahi badla. Jab ready hon, asal bill bhi bilkul aisay hi banega.</p>
+          </div>
+          <div class="gscard" style="margin-top:20px;">
+            <div class="gsrow"><span class="tick">✓</span> Shop created</div>
+            <div class="gsrow"><span class="tick">✓</span> Sample items loaded</div>
+            <div class="gsrow"><span class="tick">✓</span> <b>First bill — done!</b></div>
+            <div class="bar"><i style="width:60%"></i></div>
+          </div>
+          <div style="margin:auto 12px 14px;"><div class="cta">Start selling →</div></div>
+        </div></div>
+        <div class="cap"><b>Mission success.</b> The only celebration moment — and it clearly says the practice bill touched nothing real. (Parchi can appear here — a pause moment, never at the counter.)</div>
+      </div>
+    </div>
+
+    <table>
+      <tr><th style="width:110px;">SCREEN</th><th style="width:270px;">THE ONE COACH MARK (first visit only)</th><th>WHY THIS ONE</th></tr>
+      <tr><td><b>Home</b></td><td>“Yahan aaj ki bikri aur munafa dikhta hai.”</td><td>Points at today's total, NOT the graph — the graph teaches itself later, on second visit or first tap.</td></tr>
+      <tr><td><b>New Bill</b></td><td>— none —</td><td>The First Bill Mission already taught it. If the mission was skipped: one mark on the Charge button instead.</td></tr>
+      <tr><td><b>Charge</b></td><td>“Cash kam mile to baqi khata mein chala jayega.”</td><td>The least obvious, highest-value idea in the whole app — partial payment becoming khata.</td></tr>
+      <tr><td><b>Products</b></td><td>“Stock khatam honay se pehle hum bata denge.”</td><td>Sells the low-stock alert — the feature that brings him back daily.</td></tr>
+      <tr><td><b>Khata</b></td><td>“Yahan hamesha pata chalega kis ne kitna dena hai.”</td><td>One plain sentence, like a paper khata — the Munshi-app lesson: balances in plain words, red/green at a glance.</td></tr>
+      <tr><td><b>History</b></td><td>“Galti ho jaye to bill yahan se wapas ho sakta hai.”</td><td>Forgiveness. Fear of breaking something is the #1 reason new users avoid apps.</td></tr>
+      <tr><td><b>Day-End</b></td><td>“Cash gin kar yahan milayen — farq foran pata chal jayega.”</td><td>Shown at his first day-end, not before — teaching it in the morning tour would be forgotten by night.</td></tr>
+      <tr><td><b>Settings</b></td><td>— no tour —</td><td>Obvious-stuff rule: touring settings insults the user and wastes his patience budget.</td></tr>
+    </table>
+
+    <div class="rules">
+      <div class="rule"><b>One idea per stop, ≤12 words</b>For this audience the copy budget is 10–12 words per hint (SaaS tours use ~25 — too much here). Icon + one short sentence; Urdu or Roman Urdu in his chosen language.</div>
+      <div class="rule"><b>Skip is sacred</b>Skip visible on every stop, one tap, and dismissal is permanent — a hint never fires twice (Apple's HIG says the same). No guilt text, no “are you sure?”.</div>
+      <div class="rule"><b>Triggered by arrival, not by clock</b>Each hint waits for the user's first real visit to that screen (behaviour-triggered nudges get ~45% higher adoption than timed batches).</div>
+      <div class="rule"><b>Practice is sandboxed</b>The mission runs on sample data with a visible “Practice” feel and a success screen that says plainly: nothing real changed. A formal Practice Mode also lives in Help.</div>
+      <div class="rule"><b>Replayable, not repeatable</b>Every hint and the mission live in Help (مدد) to replay on demand — user-triggered tours complete 2–3× more often than auto-triggered ones.</div>
+      <div class="rule"><b>Measured by bills, not by tours</b>Success = time-to-first-real-bill and day-1 activation, not tour completion (a vanity metric). Plan on 25–35% of users finishing any given flow.</div>
+    </div>
+
+    <div class="proscons">
+      <div class="pc good"><h4>WHY IT WINS</h4>• Teaches the money loop (bill → charge → khata) by doing it once<br>• Zero front-load: nothing to skip angrily on day one<br>• Each hint arrives exactly when it's useful — and memory research says instruction fades in ~20 seconds, so timing is everything<br>• Reuses what we already have: the counter already has a spotlight tour component</div>
+      <div class="pc bad"><h4>COSTS / RISKS</h4>• More engineering than one tour: per-screen triggers + seen-state + checklist + practice sandbox<br>• A user who never opens Khata never sees its hint (acceptable — he learns it the day he needs it)<br>• Checklist needs the mission wired to real actions, not fake taps</div>
+    </div>
+  </div>
+
+  <!-- ============ CONCEPT B ============ -->
+  <div class="concept">
+    <span class="tag grey">CONCEPT B · THE CLASSIC</span>
+    <h2>“Full Tour” — one guided walk through every screen</h2>
+    <p class="idea">Right after setup, a spotlight walks the user through all screens in one sitting: Home → New Bill → Charge → Products → Khata → History → Day-End, 7 stops with Next/Back and a progress bar. This is what most apps ship — and what the evidence warns against. Presented honestly so you can reject it with data, not taste.</p>
+    <div class="phones">
+      <div class="pcell">
+        <div class="phone"><div class="screen">
+          <div class="behind"><div class="fake">Khata — customer cards</div><div class="fake">Choudhry Usman · Rs. 850</div><div class="fake">Ahmed Raza · Rs. 2,300</div></div>
+          <div class="dim"></div>
+          <div class="hole" style="left:12px; right:12px; top:64px; height:52px;"></div>
+          <div class="ghost" style="left:12px; right:12px; top:64px; height:52px; background:#F7F6F2; padding:9px 12px; font-size:11px; color:#8A948C;">Choudhry Usman · Rs. 850 · 12 din</div>
+          <div class="tip" style="bottom:16px;">
+            <div class="step">STOP 5 OF 7 · KHATA</div>
+            <h5>Yahan sab udhaar likha jata hai</h5>
+            <p>Customer par tap karein, wasooli ya naya udhaar darj karein.</p>
+            <div class="row"><span class="skip">Skip tour</span><span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span><span class="next">Next →</span></div>
+          </div>
+        </div></div>
+        <div class="cap"><b>Stop 5 of 7.</b> By here, completion has already fallen off a cliff — most users tapped “Skip tour” at stop 2 or 3 and learned nothing at all.</div>
+      </div>
+    </div>
+    <div class="proscons">
+      <div class="pc good"><h4>UPSIDE</h4>• Fastest to build — one component, one sequence (our existing CounterSpotlightTour is close to this pattern)<br>• User sees that features <i>exist</i>, even if he forgets how they work</div>
+      <div class="pc bad"><h4>WHY THE DATA SAYS NO</h4>• 7-step completion ~16% (vs 72% at 3 steps)<br>• NN/g: readers performed no better than skippers — and found tasks harder<br>• Teaches Day-End at 9am; he needs it at 9pm. Memory of instructions fades in ~20 seconds<br>• Front-loading everything is the #1 named anti-pattern in the research</div>
+    </div>
+  </div>
+
+  <!-- ============ CONCEPT C ============ -->
+  <div class="concept">
+    <span class="tag grey">CONCEPT C · PULL ONLY</span>
+    <h2>“Madad School” — no tour, a learn-it-yourself library</h2>
+    <p class="idea">Nothing ever pops up. Instead, a <b>Help / Seekhain</b> section holds one 30–60 second video per screen (Urdu voice-over, Roman Urdu captions — Loyverse publishes help videos in 17 languages for exactly this audience), each with a “try it” button that jumps to the real screen, plus a Practice Mode. Empty states do quiet teaching (“No bills yet — tap + to make your first”). Zero interruption; the risk is pure discovery: if he never opens Help, he never learns.</p>
+    <div class="phones">
+      <div class="pcell">
+        <div class="phone"><div class="screen">
+          <div class="appbar"><div class="shopname">Madad — Seekhain</div><div class="shopsub">Har screen ka chhota video · 1 minute se kam</div></div>
+          <div style="height:8px"></div>
+          <div class="vid"><div class="thumb">▶</div><div><b>Pehla bill banana</b><span>0:42 · Urdu awaaz</span></div></div>
+          <div class="vid"><div class="thumb">▶</div><div><b>Cash aur udhaar — Charge screen</b><span>0:55 · Urdu awaaz</span></div></div>
+          <div class="vid"><div class="thumb">▶</div><div><b>Khata — udhaar aur wasooli</b><span>0:48 · Urdu awaaz</span></div></div>
+          <div class="vid"><div class="thumb">▶</div><div><b>Stock khatam honay ki khabar</b><span>0:35 · Urdu awaaz</span></div></div>
+          <div class="vid"><div class="thumb">▶</div><div><b>Din ke akhir mein cash milana</b><span>0:50 · Urdu awaaz</span></div></div>
+          <div class="gscard" style="margin-top:4px;"><h4>Practice Mode</h4><p style="font-size:11.5px; color:#5C6B61; line-height:1.5; margin-top:4px;">Fake dukaan mein practice karein — asal hisaab bilkul safe rahega.</p><div class="cta" style="margin-top:8px;">Practice shuru karein</div></div>
+        </div></div>
+        <div class="cap"><b>Help library.</b> Searchable by icon, not just text — for users who can't type a query. Videos are replayable forever, unlike a dismissed tour.</div>
+      </div>
+    </div>
+    <div class="proscons">
+      <div class="pc good"><h4>UPSIDE</h4>• Never interrupts a paying customer moment — rush-hour safe<br>• Videos suit low-literacy users best (voice + icons beat text — Pakistan shopkeeper study, 2025)<br>• Content is reusable on YouTube/WhatsApp for marketing</div>
+      <div class="pc bad"><h4>RISKS</h4>• Pull-only = most users never find it; feature adoption lift is the weakest of the three<br>• 8 videos to script, record and keep updated every time a screen changes<br>• No guided first bill — the highest-value moment is left to chance</div>
+    </div>
+  </div>
+
+  <p class="foot"><b>My recommendation: build Concept A, with Concept C's library as its second phase</b> — A gets him selling in minute one and teaches each screen at the moment of need; C's videos later fill Help for the users who want depth. B is the industry default and the evidence is against it. What already exists in our code: a counter spotlight-tour component (reusable engine for A's coach marks) and an unused home-guide component (dead — replace, don't revive). Research: NN/g (tutorials &amp; coach marks), Andersen et al. CHI 2012, Chameleon/Appcues 2025 benchmarks (vendor data, flagged), Medhi et al. low-literacy studies, KJMR 2025 Pakistan shopkeeper study, Google NBU Voice Playbook, Nunes &amp; Drèze endowed progress. Full report with sources is saved in the research notes.</p>
+</div>
+</body>
+</html>
