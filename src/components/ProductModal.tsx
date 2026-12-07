@@ -235,7 +235,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         title: t('warningAlert'),
         message: t('prodformStockInvalid'),
       });
-      tourBounce(7);
+      tourBounce(5);
       return;
     }
 
@@ -292,12 +292,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     onClose();
   };
 
-  const scrollFieldIntoView = () => {
-    setTimeout(() => {
-      scrollRef.current?.scrollToEnd({ animated: true });
-    }, 80);
-  };
-
   // ——— New-item teaching tour (CoachMark; design locked in the onboarding
   // simulation) ———
   // Runs once, the first time the keeper adds an item, and walks every
@@ -343,14 +337,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   // next field (keyboard Next key or a tap). It must NOT advance on the
   // first keystroke: the old "value non-empty" trigger jumped the
   // spotlight away while the user was still typing.
+  // Step order follows the form's visual order (2026-12-07 layout):
+  // photo · name · sale price · cost · stock · barcode · more · unit ·
+  // save. Stock now sits at the top of the form, so its step comes
+  // before barcode, and the More step only hides the unit.
   useEffect(() => {
     if (!tourActive) return;
     if (tourStep === 2 && focusEngaged('price')) setTourStep(3);
     else if (tourStep === 3 && focusEngaged('cost')) setTourStep(4);
-    else if (tourStep === 4 && (focusEngaged('barcode') || showMoreDetails)) setTourStep(5);
-    else if (tourStep === 5 && showMoreDetails) setTourStep(6);
+    else if (tourStep === 4 && (focusEngaged('stock') || focusEngaged('barcode'))) setTourStep(5);
+    else if (tourStep === 5 && focusEngaged('barcode')) setTourStep(6);
     else if (tourStep === 6 && showMoreDetails) setTourStep(7);
-    else if (tourStep === 7 && focusEngaged('stock')) setTourStep(8);
+    else if (tourStep === 7 && showMoreDetails) setTourStep(8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourActive, tourStep, focusedField, showMoreDetails]);
 
@@ -366,12 +364,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       tourStep === 2 ? 'name' :
       tourStep === 3 ? 'price' :
       tourStep === 4 ? 'cost' :
-      tourStep === 5 ? 'barcode' : null;
+      tourStep === 5 ? 'stock' :
+      tourStep === 6 ? 'barcode' : null;
     if (!field) return;
     const value =
       field === 'name' ? name :
       field === 'price' ? price :
-      field === 'cost' ? costPrice : barcode;
+      field === 'cost' ? costPrice :
+      field === 'stock' ? stock : barcode;
     const hasContent = value.trim().length > 0;
     const optional = field === 'cost' || field === 'barcode';
     const focusedQuiet =
@@ -382,23 +382,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }, 2500);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourActive, tourStep, name, price, costPrice, barcode, focusedField]);
+  }, [tourActive, tourStep, name, price, costPrice, stock, barcode, focusedField]);
 
   // The barcode step also completes the moment the scanner is opened.
   const scannerWasOpenRef = useRef(false);
   useEffect(() => {
     if (isBarcodeScannerOpen) scannerWasOpenRef.current = true;
-    if (scannerWasOpenRef.current && tourStep === 5 && teaching.item === 'pending') {
+    if (scannerWasOpenRef.current && tourStep === 6 && teaching.item === 'pending') {
       scannerWasOpenRef.current = false;
-      setTourStep(6);
+      setTourStep(7);
     }
   }, [isBarcodeScannerOpen, tourStep, teaching.item]);
-
-  // Reveal the stock field when its step arrives.
-  useEffect(() => {
-    if (tourActive && tourStep === 7) scrollFieldIntoView();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourActive, tourStep]);
 
   // Steps that can hide behind the keyboard or below the fold: when the
   // More-details step arrives, drop the keyboard so the toggle is
@@ -407,7 +401,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   // dim the whole sheet and trap the user.
   useEffect(() => {
     if (!tourActive) return;
-    if (tourStep === 6) {
+    if (tourStep === 7) {
       Keyboard.dismiss();
     }
     if (tourStep === 9) {
@@ -428,9 +422,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     { ref: nameFieldRef, kind: 'action' as const, title: t('teachItemNameT'), body: t('teachItemNameB') },
     { ref: priceFieldRef, kind: 'action' as const, title: t('teachItemPriceT'), body: t('teachItemPriceB') },
     { ref: costFieldRef, kind: 'action' as const, title: t('teachItemCostT'), body: t('teachItemCostB') },
+    { ref: stockFieldRef, kind: 'action' as const, title: t('teachItemStockT'), body: t('teachItemStockB') },
     { ref: barcodeFieldRef, kind: 'action' as const, title: t('teachItemBarcodeT'), body: t('teachItemBarcodeB') },
     { ref: moreToggleRef, kind: 'action' as const, title: t('teachItemMoreT'), body: t('teachItemMoreB') },
-    { ref: stockFieldRef, kind: 'action' as const, title: t('teachItemStockT'), body: t('teachItemStockB') },
     { ref: unitFieldRef, kind: 'look' as const, title: t('teachItemUnitT'), body: t('teachItemUnitB') },
     { ref: saveBtnRef, kind: 'action' as const, title: t('teachItemSaveT'), body: t('teachItemSaveB') },
   ];
@@ -580,8 +574,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </View>
               </View>
 
-              {/* 2. Core Essential: Sale Price */}
-              <View ref={priceFieldRef} style={styles.field}>
+              {/* 2. Sale Price + Cost Price in ONE ROW (user layout
+                  2026-12-07). Stock sits directly below this row. */}
+              <View style={styles.twoCol}>
+              <View ref={priceFieldRef} style={[styles.field, { flex: 1 }]}>
                 <Text style={[styles.label, { color: theme.text }]}>
                   {t('prodformSalePriceLabel')}
                 </Text>
@@ -611,10 +607,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   />
                 </View>
               </View>
-
-              {/* 3. Cost Price (profit) — promoted to the top at the user's
-                  request (2026-12-06): it was buried in More details. */}
-              <View ref={costFieldRef} style={styles.field}>
+              <View ref={costFieldRef} style={[styles.field, { flex: 1 }]}>
                 <Text style={[styles.label, { color: theme.text }]}>
                   {t('prodformCostPrice')}
                 </Text>
@@ -640,7 +633,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     onFocus={() => setFocusedField('cost')}
                     onBlur={() => setFocusedField(null)}
                     returnKeyType="next"
-                    onSubmitEditing={() => barcodeInputRef.current?.focus()}
+                    onSubmitEditing={() => stockInputRef.current?.focus()}
                   />
                 </View>
                 {hasValidCost && parsedPrice > 0 ? (
@@ -648,6 +641,35 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     {`${t('prodformProfitPre')}${settings.currencySymbol}${unitProfit}${t('prodformProfitMid')}${activeUnit.shortCode}`}
                   </Text>
                 ) : null}
+              </View>
+              </View>
+
+              {/* 3. Stock — promoted out of More details to the top
+                  (user layout 2026-12-07). */}
+              <View ref={stockFieldRef} style={styles.field}>
+                <Text style={[styles.label, { color: theme.text }]}>
+                  {t('prodformStock')}
+                </Text>
+                <TextInput
+                  ref={stockInputRef}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: inputBg,
+                      color: theme.text,
+                      borderColor: focusedField === 'stock' ? theme.primary : softBorder,
+                    },
+                  ]}
+                  placeholder="50"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="numeric"
+                  value={stock}
+                  onChangeText={setStock}
+                  onFocus={() => setFocusedField('stock')}
+                  onBlur={() => setFocusedField(null)}
+                  returnKeyType="next"
+                  onSubmitEditing={() => barcodeInputRef.current?.focus()}
+                />
               </View>
 
               {/* 4. Barcode + scanner — also promoted to the top (2026-12-06). */}
@@ -731,46 +753,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <Text style={[styles.moreToggleText, { color: theme.text }]} numberOfLines={1}>
                   {showMoreDetails
                     ? t('prodformHideDetails')
-                    : `${t('prodformMorePre')}${stock || '50'}${t('prodformMorePost')}`}
+                    : `${t('prodformMorePre')}${activeUnit.shortCode}${t('prodformMorePost')}`}
                 </Text>
               </Pressable>
 
               {showMoreDetails && (
                 <View style={styles.moreSection}>
-                  {/* Stock (cost price + barcode moved to the top of the form) */}
-                  <View style={styles.twoCol}>
-                    <View ref={stockFieldRef} style={[styles.field, { flex: 1 }]}>
-                      <Text style={[styles.label, { color: theme.text }]}>
-                        {t('prodformStock')}
-                      </Text>
-                      <TextInput
-                        ref={stockInputRef}
-                        style={[
-                          styles.input,
-                          {
-                            backgroundColor: inputBg,
-                            color: theme.text,
-                            borderColor: focusedField === 'stock' ? theme.primary : softBorder,
-                          },
-                        ]}
-                        placeholder="50"
-                        placeholderTextColor={theme.textMuted}
-                        keyboardType="numeric"
-                        value={stock}
-                        onChangeText={setStock}
-                        onFocus={() => {
-                          setFocusedField('stock');
-                          scrollFieldIntoView();
-                        }}
-                        onBlur={() => setFocusedField(null)}
-                        returnKeyType="done"
-                        onSubmitEditing={() => Keyboard.dismiss()}
-                      />
-                    </View>
-
-                  </View>
-
-                  {/* Unit pills */}
+                  {/* Unit pills — the only thing left in More details
+                      since stock moved to the top (2026-12-07). */}
                   <View ref={unitFieldRef} style={styles.field}>
                     <Text style={[styles.label, { color: theme.text }]}>
                       {t('unit')}
