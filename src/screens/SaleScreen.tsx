@@ -137,6 +137,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [selectedKhataCustomer, setSelectedKhataCustomer] = useState<CustomerKhata | null>(null);
   const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
   const [isAddingNewCustomer, setIsAddingNewCustomer] = useState<boolean>(false);
+  // Which field of the inline new-customer form currently holds focus —
+  // the teaching mission watches this to know when the keeper has
+  // FINISHED the form (see the step 6 → 7 gate below).
+  const [custFieldFocus, setCustFieldFocus] = useState<'name' | 'phone' | null>(null);
+  const customerPhoneRef = useRef<TextInput>(null);
 
   // Counter amount entry & right-edge Items sidebar state
   const [calcEntry, setCalcEntry] = useState<string>('');
@@ -545,21 +550,26 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // 5 → 6/7: the user set the received amount (slider drag, typing or a
   // preset all flow into payAmt). The decision waits until the amount
   // SETTLES — the slider's first touch lands on the full amount, and only
-  // the resting position says whether any udhaar was created.
+  // the resting position says whether any udhaar was created. It also
+  // waits until the keeper's hand is OFF the controls (amountBusy):
+  // advancing on a mid-typing pause would dim the amount box under
+  // them, the same trap as the customer form.
   const payBaselineRef = useRef<number | null>(null);
+  const [amountBusy, setAmountBusy] = useState(false);
   useEffect(() => {
     if (missionStep === 5) payBaselineRef.current = payAmt;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missionStep]);
   useEffect(() => {
     if (missionStep !== 5) return;
+    if (amountBusy) return;
     if (payAmt === payBaselineRef.current) return;
     const id = setTimeout(() => {
       setMission(payAmt !== null && payAmt < grandTotal ? 6 : 7);
     }, 650);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionStep, payAmt, grandTotal]);
+  }, [missionStep, payAmt, grandTotal, amountBusy]);
 
   // The split can change at any time (the slider stays live on steps 6-7):
   // udhaar appearing after the Confirm step sends the mission BACK to the
@@ -580,13 +590,35 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missionStep, payAmt, grandTotal, selectedKhataCustomer, customerName]);
 
-  // 6 → 7: a customer is chosen (existing khata customer or a typed name).
+  // Reset the form-focus tracker whenever the new-customer form closes,
+  // so a stale value can never block a later form session.
   useEffect(() => {
-    if (missionStep === 6 && (selectedKhataCustomer || customerName.trim().length > 0)) {
+    if (!isAddingNewCustomer) setCustFieldFocus(null);
+  }, [isAddingNewCustomer]);
+
+  // 6 → 7: a customer is chosen. Picking an existing customer completes
+  // the step at once. CREATING one must not: the form writes the name
+  // into customerName on the first keystroke, and an earlier version of
+  // this effect advanced right there — spotlight gone to Confirm while
+  // the keeper still had the WhatsApp number to type, and the phone
+  // field dimmed out under them. While the form is open, the step
+  // completes only when the keeper FINISHES the form: name filled and
+  // focus has left both fields (keyboard Done / dismissed), given a
+  // short settle so switching name → phone does not fire it.
+  useEffect(() => {
+    if (missionStep !== 6) return;
+    if (selectedKhataCustomer) {
       setMission(7);
+      return;
     }
+    if (isAddingNewCustomer) {
+      if (customerName.trim().length === 0 || custFieldFocus !== null) return;
+      const id = setTimeout(() => setMission(7), 500);
+      return () => clearTimeout(id);
+    }
+    if (customerName.trim().length > 0) setMission(7);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionStep, selectedKhataCustomer, customerName]);
+  }, [missionStep, selectedKhataCustomer, customerName, isAddingNewCustomer, custFieldFocus]);
 
   // Keep the spotlighted Charge section on screen.
   useEffect(() => {
@@ -2064,13 +2096,23 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   }}
                   keyboardType="numeric"
                   value={payText !== null ? payText : pay.toLocaleString()}
-                  onFocus={() => setPayText(pay === 0 ? '' : String(pay))}
+                  onFocus={() => {
+                    setAmountBusy(true);
+                    setPayText(pay === 0 ? '' : String(pay));
+                  }}
                   onChangeText={(txt) => {
                     const digits = txt.replace(/[^0-9]/g, '');
                     setPayText(digits);
                     setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
                   }}
-                  onBlur={() => setPayText(null)}
+                  onBlur={() => {
+                    setAmountBusy(false);
+                    setPayText(null);
+                  }}
+                  onSubmitEditing={() => {
+                    setAmountBusy(false);
+                    Keyboard.dismiss();
+                  }}
                   selectTextOnFocus
                   // @ts-ignore web-only: stop the focus outline overflowing the card
                   outlineStyle="none"
@@ -2082,14 +2124,19 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 onStartShouldSetResponder={() => true}
                 onResponderGrant={(e) => {
                   setChargeScrollEnabled(false);
+                  setAmountBusy(true);
                   setPayFromStripX(e.nativeEvent.locationX);
                 }}
                 onResponderMove={(e) => setPayFromStripX(e.nativeEvent.locationX)}
                 onResponderRelease={(e) => {
                   setPayFromStripX(e.nativeEvent.locationX);
                   setChargeScrollEnabled(true);
+                  setAmountBusy(false);
                 }}
-                onResponderTerminate={() => setChargeScrollEnabled(true)}
+                onResponderTerminate={() => {
+                  setChargeScrollEnabled(true);
+                  setAmountBusy(false);
+                }}
                 style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
                 <View pointerEvents="none" style={{ height: 12, borderRadius: 6, backgroundColor: '#E9E4D2', marginHorizontal: 17 }} />
                 {total > 0 && (
@@ -2266,14 +2313,27 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                         value={customerName}
                         onChangeText={setCustomerName}
                         autoFocus
+                        returnKeyType="next"
+                        onFocus={() => setCustFieldFocus('name')}
+                        onBlur={() =>
+                          setCustFieldFocus((f) => (f === 'name' ? null : f))
+                        }
+                        onSubmitEditing={() => customerPhoneRef.current?.focus()}
                       />
                       <TextInput
+                        ref={customerPhoneRef}
                         style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
                         placeholder={t('salePhoneWhatsAppPh')}
                         placeholderTextColor={theme.textMuted}
                         keyboardType="phone-pad"
                         value={customerPhone}
                         onChangeText={setCustomerPhone}
+                        returnKeyType="done"
+                        onFocus={() => setCustFieldFocus('phone')}
+                        onBlur={() =>
+                          setCustFieldFocus((f) => (f === 'phone' ? null : f))
+                        }
+                        onSubmitEditing={() => Keyboard.dismiss()}
                       />
                     </View>
                   ) : (
