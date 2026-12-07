@@ -525,6 +525,17 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missionStep, cart.length]);
 
+  // Backwards: if the bill is emptied mid-mission (the bill card's own
+  // remove buttons sit inside the step-3 spotlight), walk back to the
+  // item step — otherwise the mission would point at a Charge button
+  // that an empty bill hides, and the lesson would silently vanish.
+  useEffect(() => {
+    if ((missionStep === 3 || missionStep === 4) && cart.length === 0) {
+      setMission(products.length > 0 ? 2 : 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, cart.length, products.length]);
+
   // 4 → 5: Charge opened (on wide screens the panel is always visible).
   useEffect(() => {
     if (missionStep === 4 && (isCheckoutDrawerOpen || isWideScreen)) setMission(5);
@@ -1626,7 +1637,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 return (
                   <View key={p.id} style={styles.shellTileWrap}>
                     <Pressable
-                      ref={idx === 0 ? firstTileRef : undefined}
+                      ref={
+                        idx ===
+                        Math.max(0, visibleProducts.findIndex((q) => q.stock > 0))
+                          ? firstTileRef
+                          : undefined
+                      }
                       onPress={() => addToCart(p, 1)}
                       accessibilityRole="button"
                       accessibilityLabel={`${t('saleA11yAddToBill')} ${p.name}`}
@@ -2025,8 +2041,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
             {/* COUNTER card — white (user design 2026-12-06): no steppers;
                 a bold premium slider under the amount adjusts the pay.
-                Nothing outside this card was changed. */}
-            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
+                Nothing outside this card was changed. The teaching
+                mission's step-5 spotlight refs THIS card, so the amount
+                input and the slider are both inside the hole — the user
+                can type the amount or drag, whichever they prefer. */}
+            <View ref={sliderRef} style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
               <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#8A948C' }}>
                 {t('saleHowMuchReceived')}
               </Text>
@@ -2059,7 +2078,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               </View>
               {/* Bold premium slider — drag or tap to set the amount */}
               <View
-                ref={sliderRef}
                 onLayout={(e) => setStripBarWidth(e.nativeEvent.layout.width)}
                 onStartShouldSetResponder={() => true}
                 onResponderGrant={(e) => {

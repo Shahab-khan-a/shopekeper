@@ -202,12 +202,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    // Teaching: if a save fails validation while the new-item tour is
+    // running, send the tour back to the field that needs fixing. At the
+    // Save step every other field is dimmed out, so without this the
+    // user would be trapped behind the spotlight with no way to fix
+    // the mistake except skipping the whole tour.
+    const tourBounce = (step: number) => {
+      if (isAddMode && teaching.item === 'pending') setTourStep(step);
+    };
     if (!name.trim()) {
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
         message: t('prodformNameRequired'),
       });
+      tourBounce(2);
       return;
     }
     if (isNaN(parsedPrice) || parsedPrice < 0) {
@@ -216,6 +225,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         title: t('warningAlert'),
         message: t('prodformPriceInvalid'),
       });
+      tourBounce(3);
       return;
     }
     const parsedStock = parseInt(stock, 10);
@@ -225,6 +235,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         title: t('warningAlert'),
         message: t('prodformStockInvalid'),
       });
+      tourBounce(7);
       return;
     }
 
@@ -386,6 +397,27 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   // Reveal the stock field when its step arrives.
   useEffect(() => {
     if (tourActive && tourStep === 7) scrollFieldIntoView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourActive, tourStep]);
+
+  // Steps that can hide behind the keyboard or below the fold: when the
+  // More-details step arrives, drop the keyboard so the toggle is
+  // actually tappable; when the Save step arrives, drop it and scroll
+  // the button fully into view — a spotlight pointing off-screen would
+  // dim the whole sheet and trap the user.
+  useEffect(() => {
+    if (!tourActive) return;
+    if (tourStep === 6) {
+      Keyboard.dismiss();
+    }
+    if (tourStep === 9) {
+      Keyboard.dismiss();
+      const id = setTimeout(
+        () => scrollRef.current?.scrollToEnd({ animated: true }),
+        150
+      );
+      return () => clearTimeout(id);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourActive, tourStep]);
 
