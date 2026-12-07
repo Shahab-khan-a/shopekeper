@@ -1,4 +1,5 @@
 import { CameraModal } from '@/components/CameraModal';
+import { CoachMark } from '@/components/CoachMark';
 import { ProductBarcodeModal } from '@/components/ProductBarcodeModal';
 import { ProductImage } from '@/components/ProductImage';
 import { UNIT_OPTIONS } from '@/constants/categories';
@@ -32,7 +33,8 @@ interface ProductModalProps {
 
 /**
  * Simplified add/edit product sheet.
- * Shopkeeper essentials: photo, name, price, stock, unit, cost price (optional), barcode (optional).
+ * Shopkeeper essentials: photo, name, price, cost price (profit) and
+ * barcode + scanner up top; stock and unit live under "More details".
  * Category is set silently for data compatibility — no picker UI.
  */
 export const ProductModal: React.FC<ProductModalProps> = ({
@@ -40,7 +42,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onClose,
   productToEdit,
 }) => {
-  const { addProduct, updateProduct, settings, t, language, showAlert } = useShop();
+  const { addProduct, updateProduct, settings, t, language, showAlert, teaching, setTeachingStatus } = useShop();
   const insets = useSafeAreaInsets();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -71,6 +73,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       : Math.max(insets.bottom, Platform.OS === 'android' ? 32 : 16) + 12;
 
   const priceInputRef = useRef<TextInput>(null);
+  const costInputRef = useRef<TextInput>(null);
   const stockInputRef = useRef<TextInput>(null);
   const barcodeInputRef = useRef<TextInput>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -249,6 +252,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       } else {
         await addProduct(payload);
       }
+      // Teaching: saving from the new-item tour completes it.
+      if (isAddMode && teaching.item === 'pending') {
+        setTeachingStatus('item', 'done');
+      }
       onClose();
       resetForm();
     } catch (err) {
@@ -279,6 +286,100 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       scrollRef.current?.scrollToEnd({ animated: true });
     }, 80);
   };
+
+  // ——— New-item teaching tour (CoachMark; design locked in the onboarding
+  // simulation) ———
+  // Runs once, the first time the keeper adds an item, and walks every
+  // feature of this sheet in order. Steps advance by DOING (typing,
+  // focusing, opening, expanding); the two pure-information steps (photo,
+  // unit) use Next. Optional fields (cost, barcode) also advance after a
+  // short dwell on the focused field, so nobody is ever trapped.
+  const isAddMode = !productToEdit || (!productToEdit.name && !!productToEdit.barcode);
+  const tourActive =
+    visible && isAddMode && teaching.item === 'pending' &&
+    !isPhotoMenuOpen && !isCameraOpen && !isBarcodeScannerOpen;
+  const [tourStep, setTourStep] = useState(1);
+  const photoRef = useRef<any>(null);
+  const nameFieldRef = useRef<View>(null);
+  const priceFieldRef = useRef<View>(null);
+  const costFieldRef = useRef<View>(null);
+  const barcodeFieldRef = useRef<View>(null);
+  const moreToggleRef = useRef<any>(null);
+  const stockFieldRef = useRef<View>(null);
+  const unitFieldRef = useRef<View>(null);
+  const saveBtnRef = useRef<any>(null);
+
+  const stepStartRef = useRef(0);
+  const focusAtRef = useRef(0);
+  useEffect(() => {
+    stepStartRef.current = Date.now();
+  }, [tourStep]);
+  useEffect(() => {
+    focusAtRef.current = Date.now();
+  }, [focusedField]);
+  // A focus that happened AFTER this step appeared counts as engagement;
+  // a focus left over from the previous step does not.
+  const focusEngaged = (f: string) =>
+    focusedField === f && focusAtRef.current > stepStartRef.current + 50;
+
+  useEffect(() => {
+    if (visible && isAddMode) setTourStep(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  useEffect(() => {
+    if (!tourActive) return;
+    if (tourStep === 2 && (name.trim().length > 0 || focusEngaged('price'))) setTourStep(3);
+    else if (tourStep === 3 && (price.trim().length > 0 || focusEngaged('cost'))) setTourStep(4);
+    else if (tourStep === 4 && (costPrice.trim().length > 0 || focusEngaged('barcode'))) setTourStep(5);
+    else if (tourStep === 5 && barcode.trim().length > 0) setTourStep(6);
+    else if (tourStep === 6 && showMoreDetails) setTourStep(7);
+    else if (tourStep === 7 && focusEngaged('stock')) setTourStep(8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourActive, tourStep, name, price, costPrice, barcode, focusedField, showMoreDetails]);
+
+  // Optional fields: dwelling on the focused field also moves on.
+  useEffect(() => {
+    if (!tourActive) return;
+    const dwellField = tourStep === 4 ? 'cost' : tourStep === 5 ? 'barcode' : null;
+    if (!dwellField || focusedField !== dwellField) return;
+    if (focusAtRef.current <= stepStartRef.current + 50) return;
+    const id = setTimeout(() => {
+      setTourStep((s) => (s === tourStep ? tourStep + 1 : s));
+    }, 1300);
+    return () => clearTimeout(id);
+  }, [tourActive, tourStep, focusedField]);
+
+  // The barcode step also completes the moment the scanner is opened.
+  const scannerWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (isBarcodeScannerOpen) scannerWasOpenRef.current = true;
+    if (scannerWasOpenRef.current && tourStep === 5 && teaching.item === 'pending') {
+      scannerWasOpenRef.current = false;
+      setTourStep(6);
+    }
+  }, [isBarcodeScannerOpen, tourStep, teaching.item]);
+
+  // Reveal the stock field when its step arrives.
+  useEffect(() => {
+    if (tourActive && tourStep === 7) scrollFieldIntoView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourActive, tourStep]);
+
+  const skipTour = () => setTeachingStatus('item', 'skipped');
+
+  const tourSteps = [
+    { ref: photoRef, kind: 'look' as const, title: t('teachItemPhotoT'), body: t('teachItemPhotoB') },
+    { ref: nameFieldRef, kind: 'action' as const, title: t('teachItemNameT'), body: t('teachItemNameB') },
+    { ref: priceFieldRef, kind: 'action' as const, title: t('teachItemPriceT'), body: t('teachItemPriceB') },
+    { ref: costFieldRef, kind: 'action' as const, title: t('teachItemCostT'), body: t('teachItemCostB') },
+    { ref: barcodeFieldRef, kind: 'action' as const, title: t('teachItemBarcodeT'), body: t('teachItemBarcodeB') },
+    { ref: moreToggleRef, kind: 'action' as const, title: t('teachItemMoreT'), body: t('teachItemMoreB') },
+    { ref: stockFieldRef, kind: 'action' as const, title: t('teachItemStockT'), body: t('teachItemStockB') },
+    { ref: unitFieldRef, kind: 'look' as const, title: t('teachItemUnitT'), body: t('teachItemUnitB') },
+    { ref: saveBtnRef, kind: 'action' as const, title: t('teachItemSaveT'), body: t('teachItemSaveB') },
+  ];
+  const activeTourStep = tourSteps[tourStep - 1];
 
   return (
     <>
@@ -347,6 +448,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <View style={styles.namePhotoRow}>
                 <View style={styles.photoPickerAnchor}>
                   <Pressable
+                    ref={photoRef}
                     onPress={() => setIsPhotoMenuOpen(true)}
                     accessibilityRole="button"
                     accessibilityLabel={t('prodformSetPhotoA11y')}
@@ -397,7 +499,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   </Pressable>
                 </View>
 
-                <View style={styles.nameFieldWrap}>
+                <View ref={nameFieldRef} style={styles.nameFieldWrap}>
                   <Text style={[styles.label, { color: theme.text }]}>
                     {t('prodformItemNameLabel')}
                   </Text>
@@ -424,7 +526,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </View>
 
               {/* 2. Core Essential: Sale Price */}
-              <View style={styles.field}>
+              <View ref={priceFieldRef} style={styles.field}>
                 <Text style={[styles.label, { color: theme.text }]}>
                   {t('prodformSalePriceLabel')}
                 </Text>
@@ -449,20 +551,113 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     onChangeText={setPrice}
                     onFocus={() => setFocusedField('price')}
                     onBlur={() => setFocusedField(null)}
-                    returnKeyType={showMoreDetails ? 'next' : 'done'}
-                    onSubmitEditing={() => {
-                      if (showMoreDetails) {
-                        stockInputRef.current?.focus();
-                      } else {
-                        handleSubmit();
-                      }
-                    }}
+                    returnKeyType="next"
+                    onSubmitEditing={() => costInputRef.current?.focus()}
                   />
+                </View>
+              </View>
+
+              {/* 3. Cost Price (profit) — promoted to the top at the user's
+                  request (2026-12-06): it was buried in More details. */}
+              <View ref={costFieldRef} style={styles.field}>
+                <Text style={[styles.label, { color: theme.text }]}>
+                  {t('prodformCostPrice')}
+                </Text>
+                <View
+                  style={[
+                    styles.prefixInput,
+                    {
+                      backgroundColor: inputBg,
+                      borderColor: focusedField === 'cost' ? theme.primary : softBorder,
+                    },
+                  ]}>
+                  <Text style={[styles.prefix, { color: theme.textMuted }]}>
+                    {settings.currencySymbol}
+                  </Text>
+                  <TextInput
+                    ref={costInputRef}
+                    style={[styles.prefixField, { color: theme.text }]}
+                    placeholder="0"
+                    placeholderTextColor={theme.textMuted}
+                    keyboardType="numeric"
+                    value={costPrice}
+                    onChangeText={setCostPrice}
+                    onFocus={() => setFocusedField('cost')}
+                    onBlur={() => setFocusedField(null)}
+                    returnKeyType="next"
+                    onSubmitEditing={() => barcodeInputRef.current?.focus()}
+                  />
+                </View>
+                {hasValidCost && parsedPrice > 0 ? (
+                  <Text style={[styles.profitHint, { color: theme.success }]}>
+                    {`${t('prodformProfitPre')}${settings.currencySymbol}${unitProfit}${t('prodformProfitMid')}${activeUnit.shortCode}`}
+                  </Text>
+                ) : null}
+              </View>
+
+              {/* 4. Barcode + scanner — also promoted to the top (2026-12-06). */}
+              <View ref={barcodeFieldRef} style={styles.field}>
+                <Text style={[styles.label, { color: theme.text }]}>
+                  {t('prodformBarcodeLabel')}
+                </Text>
+                <View style={styles.barcodeRow}>
+                  <View
+                    style={[
+                      styles.barcodeInputWrap,
+                      {
+                        backgroundColor: inputBg,
+                        borderColor: focusedField === 'barcode' ? theme.primary : softBorder,
+                      },
+                    ]}>
+                    <Ionicons
+                      name="barcode-outline"
+                      size={18}
+                      color={barcode ? theme.primary : theme.textMuted}
+                      style={styles.barcodeIcon}
+                    />
+                    <TextInput
+                      ref={barcodeInputRef}
+                      style={[styles.barcodeInput, { color: theme.text }]}
+                      placeholder={t('prodformBarcodePlaceholder')}
+                      placeholderTextColor={theme.textMuted}
+                      value={barcode}
+                      onChangeText={setBarcode}
+                      onFocus={() => setFocusedField('barcode')}
+                      onBlur={() => setFocusedField(null)}
+                      keyboardType="default"
+                      returnKeyType="done"
+                      onSubmitEditing={handleSubmit}
+                    />
+                    {barcode ? (
+                      <Pressable
+                        onPress={() => setBarcode('')}
+                        hitSlop={8}
+                        style={styles.barcodeClearBtn}
+                        accessibilityLabel={t('prodformClearBarcodeA11y')}>
+                        <Ionicons name="close-circle" size={17} color={theme.textMuted} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+
+                  <Pressable
+                    onPress={() => setIsBarcodeScannerOpen(true)}
+                    style={({ pressed }) => [
+                      styles.scanBtn,
+                      { backgroundColor: theme.primary },
+                      pressed && { opacity: 0.88 },
+                    ]}
+                    accessibilityLabel={t('prodformScanA11y')}>
+                    <Ionicons name="scan-outline" size={17} color="#FFFFFF" />
+                    <Text style={styles.scanBtnText}>
+                      {t('prodformScan')}
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
 
               {/* Expandable Optional Details Toggle */}
               <Pressable
+                ref={moreToggleRef}
                 onPress={() => setShowMoreDetails((v) => !v)}
                 accessibilityRole="button"
                 style={({ pressed }) => [
@@ -487,9 +682,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               {showMoreDetails && (
                 <View style={styles.moreSection}>
-                  {/* Stock + Cost Price */}
+                  {/* Stock (cost price + barcode moved to the top of the form) */}
                   <View style={styles.twoCol}>
-                    <View style={[styles.field, { flex: 1 }]}>
+                    <View ref={stockFieldRef} style={[styles.field, { flex: 1 }]}>
                       <Text style={[styles.label, { color: theme.text }]}>
                         {t('prodformStock')}
                       </Text>
@@ -513,53 +708,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           scrollFieldIntoView();
                         }}
                         onBlur={() => setFocusedField(null)}
-                        returnKeyType="next"
-                        onSubmitEditing={() => barcodeInputRef.current?.focus()}
+                        returnKeyType="done"
+                        onSubmitEditing={() => Keyboard.dismiss()}
                       />
                     </View>
 
-                    <View style={[styles.field, { flex: 1 }]}>
-                      <Text style={[styles.label, { color: theme.text }]}>
-                        {t('prodformCostPrice')}
-                      </Text>
-                      <View
-                        style={[
-                          styles.prefixInput,
-                          {
-                            backgroundColor: inputBg,
-                            borderColor: focusedField === 'cost' ? theme.primary : softBorder,
-                          },
-                        ]}>
-                        <Text style={[styles.prefix, { color: theme.textMuted }]}>
-                          {settings.currencySymbol}
-                        </Text>
-                        <TextInput
-                          style={[styles.prefixField, { color: theme.text }]}
-                          placeholder="0"
-                          placeholderTextColor={theme.textMuted}
-                          keyboardType="numeric"
-                          value={costPrice}
-                          onChangeText={setCostPrice}
-                          onFocus={() => {
-                            setFocusedField('cost');
-                            scrollFieldIntoView();
-                          }}
-                          onBlur={() => setFocusedField(null)}
-                          returnKeyType="next"
-                          onSubmitEditing={() => barcodeInputRef.current?.focus()}
-                        />
-                      </View>
-                    </View>
                   </View>
 
-                  {hasValidCost && parsedPrice > 0 ? (
-                    <Text style={[styles.profitHint, { color: theme.success }]}>
-                      {`${t('prodformProfitPre')}${settings.currencySymbol}${unitProfit}${t('prodformProfitMid')}${activeUnit.shortCode}`}
-                    </Text>
-                  ) : null}
-
                   {/* Unit pills */}
-                  <View style={styles.field}>
+                  <View ref={unitFieldRef} style={styles.field}>
                     <Text style={[styles.label, { color: theme.text }]}>
                       {t('unit')}
                     </Text>
@@ -594,68 +751,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </ScrollView>
                   </View>
 
-                  {/* Barcode (Optional) */}
-                  <View style={styles.field}>
-                    <Text style={[styles.label, { color: theme.text }]}>
-                      {t('prodformBarcodeLabel')}
-                    </Text>
-                    <View style={styles.barcodeRow}>
-                      <View
-                        style={[
-                          styles.barcodeInputWrap,
-                          {
-                            backgroundColor: inputBg,
-                            borderColor: focusedField === 'barcode' ? theme.primary : softBorder,
-                          },
-                        ]}>
-                        <Ionicons
-                          name="barcode-outline"
-                          size={18}
-                          color={barcode ? theme.primary : theme.textMuted}
-                          style={styles.barcodeIcon}
-                        />
-                        <TextInput
-                          ref={barcodeInputRef}
-                          style={[styles.barcodeInput, { color: theme.text }]}
-                          placeholder={t('prodformBarcodePlaceholder')}
-                          placeholderTextColor={theme.textMuted}
-                          value={barcode}
-                          onChangeText={setBarcode}
-                          onFocus={() => {
-                            setFocusedField('barcode');
-                            scrollFieldIntoView();
-                          }}
-                          onBlur={() => setFocusedField(null)}
-                          keyboardType="default"
-                          returnKeyType="done"
-                          onSubmitEditing={handleSubmit}
-                        />
-                        {barcode ? (
-                          <Pressable
-                            onPress={() => setBarcode('')}
-                            hitSlop={8}
-                            style={styles.barcodeClearBtn}
-                            accessibilityLabel={t('prodformClearBarcodeA11y')}>
-                            <Ionicons name="close-circle" size={17} color={theme.textMuted} />
-                          </Pressable>
-                        ) : null}
-                      </View>
-
-                      <Pressable
-                        onPress={() => setIsBarcodeScannerOpen(true)}
-                        style={({ pressed }) => [
-                          styles.scanBtn,
-                          { backgroundColor: theme.primary },
-                          pressed && { opacity: 0.88 },
-                        ]}
-                        accessibilityLabel={t('prodformScanA11y')}>
-                        <Ionicons name="scan-outline" size={17} color="#FFFFFF" />
-                        <Text style={styles.scanBtnText}>
-                          {t('prodformScan')}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
                 </View>
               )}
             </ScrollView>
@@ -676,6 +771,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </Text>
               </Pressable>
               <Pressable
+                ref={saveBtnRef}
                 onPress={handleSubmit}
                 disabled={isSubmitting || isUploadingToDrive}
                 style={({ pressed }) => [
@@ -699,6 +795,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </View>
           </View>
         </KeyboardAvoidingView>
+        {/* New-item teaching tour — inside this Modal so the overlay sits
+            above the sheet; hidden while the photo menu / camera / scanner
+            (their own modals) are open. */}
+        {tourActive && activeTourStep && (
+          <CoachMark
+            targetRef={activeTourStep.ref}
+            stepTag={`${t('teachItemTag')} · ${tourStep}/9`}
+            title={activeTourStep.title}
+            body={activeTourStep.body}
+            kind={activeTourStep.kind}
+            tapLine={t('teachTapGlowing')}
+            nextLabel={t('teachNext')}
+            skipLabel={t('teachSkip')}
+            stepIndex={tourStep}
+            totalSteps={9}
+            onNext={() => setTourStep((s) => Math.min(9, s + 1))}
+            onSkip={skipTour}
+            tipDockTop={keyboardHeight > 0}
+          />
+        )}
       </Modal>
 
       {/* Mini Photo Menu Modal: Closes on phone Back button or action, NOT on screen press */}

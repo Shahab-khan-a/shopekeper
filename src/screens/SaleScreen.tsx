@@ -17,6 +17,7 @@ import { formatCompactPrice } from '@/utils/formatters';
 import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
 import { BillSavedSheet } from '@/components/BillSavedSheet';
+import { CoachMark } from '@/components/CoachMark';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { Ionicons } from '@expo/vector-icons';
@@ -109,6 +110,9 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     language,
     setActiveReceipt,
     setIsAddProductOpen,
+    isAddProductOpen,
+    teaching,
+    setTeachingStatus,
     setEditingProduct,
     showAlert,
     hideAlert,
@@ -455,6 +459,118 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       ? Math.round((subtotal * parsedDiscount) / 100)
       : parsedDiscount;
   const grandTotal = Math.max(0, subtotal - discountAmount);
+
+  // ——— First-bill teaching mission (CoachMark; design locked in the
+  // onboarding simulation) ———
+  // Steps: 1 add-first-item (empty shop) · 2 tap an item · 3 look at the
+  // bill · 4 tap Charge · 5 drag the slider · 6 pick the customer ·
+  // 7 tap Confirm. Every step advances by the user DOING the real action;
+  // the mission state is derived from the real cart / drawer / payment
+  // state below, never from tour-only buttons.
+  const billCardRef = useRef<View>(null);
+  const firstTileRef = useRef<any>(null);
+  const chargeBtnRef = useRef<any>(null);
+  const emptyAddRef = useRef<any>(null);
+  const sliderRef = useRef<View>(null);
+  const udhaarSectRef = useRef<View>(null);
+  const confirmBtnRef = useRef<any>(null);
+
+  const missionEligible =
+    teaching.bill === 'pending' &&
+    shellMode === 'bill' &&
+    !isBarcodeScannerActive &&
+    !isModal &&
+    !isProductsLoading;
+  const [missionStep, setMissionStep] = useState(0);
+  const missionStepRef = useRef(0);
+  const setMission = (s: number) => {
+    missionStepRef.current = s;
+    setMissionStep(s);
+  };
+  const skipMission = () => {
+    setTeachingStatus('bill', 'skipped');
+    setMission(0);
+  };
+  const missionVisible =
+    missionEligible &&
+    missionStep !== 0 &&
+    !isQuickItemOpen &&
+    !isLooseModalOpen &&
+    !isUdhaarSheetOpen &&
+    !isHeldCartsModalOpen &&
+    !isAddProductOpen;
+
+  // Start (or restart after a tab switch unmounted this screen) from
+  // wherever the real state says the user is.
+  useEffect(() => {
+    if (!missionEligible) {
+      if (missionStepRef.current !== 0) setMission(0);
+      return;
+    }
+    if (missionStepRef.current === 0) {
+      setMission(products.length === 0 ? 1 : cart.length === 0 ? 2 : 3);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionEligible]);
+
+  // 1 → 2: the first product now exists (the new-item tour just saved it).
+  useEffect(() => {
+    if (missionStep === 1 && products.length > 0) setMission(2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, products.length]);
+
+  // 2 → 3: an item landed in the bill.
+  useEffect(() => {
+    if (missionStep === 2 && cart.length > 0) setMission(3);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, cart.length]);
+
+  // 4 → 5: Charge opened (on wide screens the panel is always visible).
+  useEffect(() => {
+    if (missionStep === 4 && (isCheckoutDrawerOpen || isWideScreen)) setMission(5);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, isCheckoutDrawerOpen, isWideScreen]);
+
+  // 5 → 6/7: the user set the received amount (slider drag, typing or a
+  // preset all flow into payAmt). Udhaar remaining → customer step;
+  // full cash → straight to Confirm.
+  const payBaselineRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (missionStep === 5) payBaselineRef.current = payAmt;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep]);
+  useEffect(() => {
+    if (missionStep !== 5) return;
+    if (payAmt === payBaselineRef.current) return;
+    setMission(payAmt !== null && payAmt < grandTotal ? 6 : 7);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, payAmt, grandTotal]);
+
+  // 6 → 7: a customer is chosen (existing khata customer or a typed name).
+  useEffect(() => {
+    if (missionStep === 6 && (selectedKhataCustomer || customerName.trim().length > 0)) {
+      setMission(7);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, selectedKhataCustomer, customerName]);
+
+  // Keep the spotlighted Charge section on screen.
+  useEffect(() => {
+    if (missionStep === 6 && udhaarSectPos) {
+      checkoutScrollRef.current?.scrollTo({
+        y: Math.max(0, udhaarSectPos.y - 40),
+        animated: true,
+      });
+    }
+    if (missionStep === 7) {
+      const id = setTimeout(
+        () => checkoutScrollRef.current?.scrollToEnd({ animated: true }),
+        250
+      );
+      return () => clearTimeout(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionStep, udhaarSectPos]);
 
   // Paid sales record exact bill amount (change is handled at the counter, not in-app)
   const parsedTendered = parseFloat(tenderedCash) || 0;
@@ -1011,6 +1127,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     method: 'cash' | 'udhaar',
     cName?: string
   ) => {
+    // Teaching: a sale completed on the Confirm step finishes the
+    // first-bill mission (every completion path funnels through here).
+    if (missionStepRef.current === 7) {
+      setTeachingStatus('bill', 'done');
+      setMission(0);
+    }
     const wasBohani = isFirstSaleOfDay;
     const completedSaleObj = sale ? { ...sale, isBohani: wasBohani } : null;
 
@@ -1307,6 +1429,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       <View style={styles.shellRoot}>
         {/* ---- Zone 1: the bill, always visible ---- */}
         <View
+          ref={billCardRef}
           style={[
             styles.shellBillCard,
             { backgroundColor: theme.surface, borderColor: theme.border },
@@ -1453,6 +1576,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           showsVerticalScrollIndicator>
           {products.length === 0 ? (
             <Pressable
+              ref={emptyAddRef}
               onPress={() => setIsAddProductOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t('saleAddNewItemA11y')}
@@ -1473,12 +1597,13 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             </Text>
           ) : (
             <View style={styles.shellGrid}>
-              {visibleProducts.map((p) => {
+              {visibleProducts.map((p, idx) => {
                 const inCart = cart.find((i) => i.product.id === p.id);
                 const price = p.sellingPrice || p.price;
                 return (
                   <View key={p.id} style={styles.shellTileWrap}>
                     <Pressable
+                      ref={idx === 0 ? firstTileRef : undefined}
                       onPress={() => addToCart(p, 1)}
                       accessibilityRole="button"
                       accessibilityLabel={`${t('saleA11yAddToBill')} ${p.name}`}
@@ -1538,6 +1663,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               </Text>
             </View>
             <Pressable
+              ref={chargeBtnRef}
               onPress={openCheckoutDrawer}
               disabled={cart.length === 0}
               accessibilityRole="button"
@@ -1772,6 +1898,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     };
 
     return (
+      <View style={{ flex: 1 }}>
       <ScrollView
         ref={checkoutScrollRef}
         style={{ flex: 1 }}
@@ -1909,6 +2036,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               </View>
               {/* Bold premium slider — drag or tap to set the amount */}
               <View
+                ref={sliderRef}
                 onLayout={(e) => setStripBarWidth(e.nativeEvent.layout.width)}
                 onStartShouldSetResponder={() => true}
                 onResponderGrant={(e) => {
@@ -1994,6 +2122,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
             {/* UDHAAR section — the customer picker lives inside this section */}
             <View
+              ref={udhaarSectRef}
               onLayout={(e) => setUdhaarSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
               style={{
                 backgroundColor: settings.darkMode ? 'rgba(217,119,6,0.10)' : '#FFF7E0',
@@ -2335,6 +2464,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
         {/* Confirm — the button spells the outcome */}
         <Pressable
+          ref={confirmBtnRef}
           onPress={() => completeCharge(udhaarPart > 0 ? 'udhaar' : 'cash', pay)}
           disabled={!canConfirm}
           style={{
@@ -2361,6 +2491,37 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </Text>
         )}
       </ScrollView>
+      {/* First-bill mission, steps 5-7 (payment side) — rendered here so
+          the overlay lives in the same tree as the checkout modal on
+          phones and the side panel on wide screens. */}
+      {missionVisible && missionStep >= 5 && (
+        <CoachMark
+          targetRef={missionStep === 5 ? sliderRef : missionStep === 6 ? udhaarSectRef : confirmBtnRef}
+          stepTag={`${t('teachBillTag')} · ${missionStep - 1}/6`}
+          title={
+            missionStep === 5
+              ? t('teachBillSliderT')
+              : missionStep === 6
+                ? t('teachBillCustT')
+                : t('teachBillConfirmT')
+          }
+          body={
+            missionStep === 5
+              ? t('teachBillSliderB')
+              : missionStep === 6
+                ? t('teachBillCustB')
+                : t('teachBillConfirmB')
+          }
+          kind="action"
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          stepIndex={missionStep - 1}
+          totalSteps={6}
+          onSkip={skipMission}
+        />
+      )}
+      </View>
     );
   };
 
@@ -2567,6 +2728,54 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         onClose={() => setIsUdhaarSheetOpen(false)}
         onConfirm={handleConfirmUdhaarSheet}
       />
+
+      {/* First-bill mission, steps 1-4 (bill side). Steps 5-7 render
+          inside the checkout content itself so they sit above the
+          checkout modal / beside the wide panel. */}
+      {missionVisible && missionStep >= 1 && missionStep <= 4 && (
+        <CoachMark
+          targetRef={
+            missionStep === 1
+              ? emptyAddRef
+              : missionStep === 2
+                ? firstTileRef
+                : missionStep === 3
+                  ? billCardRef
+                  : chargeBtnRef
+          }
+          stepTag={
+            missionStep === 1
+              ? t('teachItemTag')
+              : `${t('teachBillTag')} · ${missionStep - 1}/6`
+          }
+          title={
+            missionStep === 1
+              ? t('teachBillAddItemT')
+              : missionStep === 2
+                ? t('teachBillItemT')
+                : missionStep === 3
+                  ? t('teachBillLookT')
+                  : t('teachBillChargeT')
+          }
+          body={
+            missionStep === 1
+              ? t('teachBillAddItemB')
+              : missionStep === 2
+                ? t('teachBillItemB')
+                : missionStep === 3
+                  ? t('teachBillLookB')
+                  : t('teachBillChargeB')
+          }
+          kind={missionStep === 3 ? 'look' : 'action'}
+          tapLine={t('teachTapGlowing')}
+          nextLabel={t('teachNext')}
+          skipLabel={t('teachSkip')}
+          stepIndex={missionStep === 1 ? undefined : missionStep - 1}
+          totalSteps={missionStep === 1 ? undefined : 6}
+          onNext={() => setMission(4)}
+          onSkip={skipMission}
+        />
+      )}
 
       {/* Rush-Hour Counter: Held Carts Modal */}
       <HeldCartsModal

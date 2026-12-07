@@ -191,7 +191,15 @@ interface ShopContextType {
   showCounterTour: boolean;
   startCounterTour: () => void;
   dismissCounterTour: () => void;
+
+  // Interactive teaching (CoachMark missions): each runs once, ever —
+  // 'pending' until the user finishes it ('done') or skips it ('skipped').
+  teaching: { bill: TeachStatus; item: TeachStatus };
+  setTeachingStatus: (kind: 'bill' | 'item', status: TeachStatus) => void;
 }
+
+export type TeachStatus = 'pending' | 'done' | 'skipped';
+export const TEACHING_KEY = '@shopkeeper_teaching_v1';
 
 export const SALE_VIEW_MODE_KEY = '@shopkeeper_sale_view_mode';
 export const PRODUCTS_VIEW_MODE_KEY = '@shopkeeper_products_view_mode';
@@ -260,6 +268,38 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const dismissCounterTour = useCallback(async () => {
     setShowCounterTour(false);
     await AsyncStorage.setItem('@shopkeeper_counter_tour_seen', '1').catch(() => {});
+  }, []);
+
+  // Interactive teaching state (first-bill mission + new-item tour),
+  // persisted so each lesson runs exactly once unless replayed later.
+  const [teaching, setTeaching] = useState<{ bill: TeachStatus; item: TeachStatus }>({
+    bill: 'pending',
+    item: 'pending',
+  });
+
+  useEffect(() => {
+    AsyncStorage.getItem(TEACHING_KEY)
+      .then((v) => {
+        if (!v) return;
+        try {
+          const p = JSON.parse(v);
+          setTeaching({
+            bill: p.bill === 'done' || p.bill === 'skipped' ? p.bill : 'pending',
+            item: p.item === 'done' || p.item === 'skipped' ? p.item : 'pending',
+          });
+        } catch {
+          // Corrupt value — leave both lessons pending.
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const setTeachingStatus = useCallback((kind: 'bill' | 'item', status: TeachStatus) => {
+    setTeaching((prev) => {
+      const next = { ...prev, [kind]: status };
+      AsyncStorage.setItem(TEACHING_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
   }, []);
 
   const replayHomeTapGuide = useCallback(async () => {
@@ -1655,6 +1695,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showCounterTour,
       startCounterTour,
       dismissCounterTour,
+      teaching,
+      setTeachingStatus,
     }),
     [
       activeTab,
@@ -1734,6 +1776,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showCounterTour,
       startCounterTour,
       dismissCounterTour,
+      teaching,
+      setTeachingStatus,
     ]
   );
 
