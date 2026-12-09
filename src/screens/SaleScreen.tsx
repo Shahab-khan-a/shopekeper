@@ -1858,7 +1858,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             <View key={i} style={{ width: NOTE_W, height: NOTE_H, borderRadius: 7, overflow: 'hidden' }}>
               <Image source={img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
                   {sym} {d.toLocaleString()}
                 </Text>
               </View>
@@ -1877,8 +1877,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 justifyContent: 'center',
                 paddingHorizontal: 4,
               }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} {t('saleNoteMany')}</Text>
-              <Text style={{ fontSize: 9.5, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} {t('saleNoteMany')}</Text>
+              <Text style={{ fontSize: 11, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
                 {sym} {restSum.toLocaleString()}
               </Text>
             </View>
@@ -2022,7 +2022,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             <Text
               style={{
                 textAlign: 'center',
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: '800',
                 letterSpacing: 2.5,
                 color: '#E7C873',
@@ -2060,10 +2060,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 padding: 12,
               }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#34D399' : '#065F46' }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#34D399' : '#065F46' }}>
                   {t('saleReceivedCashBand')}
                 </Text>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
                   {cashPileTarget.length} {cashPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
                 </Text>
               </View>
@@ -2084,7 +2084,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 input and the slider are both inside the hole — the user
                 can type the amount or drag, whichever they prefer. */}
             <View ref={sliderRef} style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
-              <Text style={{ textAlign: 'center', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, color: '#8A948C' }}>
+              <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '800', letterSpacing: 1.6, color: '#5C6B61' }}>
                 {t('saleHowMuchReceived')}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, borderBottomWidth: 3, borderBottomColor: '#059669', paddingHorizontal: 6, paddingBottom: 2, alignSelf: 'center' }}>
@@ -2226,10 +2226,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 padding: 12,
               }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
                   {t('saleUdhaarBand')}
                 </Text>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
                   {udhaarPileTarget.length} {udhaarPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
                 </Text>
               </View>
@@ -2249,7 +2249,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: settings.darkMode ? 'rgba(217,119,6,0.35)' : '#FDE68A', paddingTop: 11, gap: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Ionicons name="person-outline" size={14} color={settings.darkMode ? '#FBBF24' : '#92400E'} />
-                    <Text style={{ fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
                       {selectedKhataCustomer || customerName.trim()
                         ? t('saleUdhaarOnName')
                         : t('saleSelectCustomerUdhaarQ')}
@@ -2307,7 +2307,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                           {t('saleNewCustomer')}
                         </Text>
                         <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
-                          <Text style={{ fontSize: 11, color: theme.textMuted }}>
+                          <Text style={{ fontSize: 12, color: theme.textMuted }}>
                             {t('saleSearchWord')}
                           </Text>
                         </Pressable>
@@ -2397,7 +2397,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                                 </Text>
                               </View>
                               {cust.totalDebt > 0 && (
-                                <Text style={{ fontSize: 11, fontWeight: '700', color: theme.danger }}>
+                                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.danger }}>
                                   {sym}
                                   {cust.totalDebt}
                                 </Text>
@@ -2436,7 +2436,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                                 style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
                                 <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
                                 {cust.totalDebt > 0 && (
-                                  <Text style={{ fontSize: 10, color: theme.danger, fontWeight: '700' }}>
+                                  <Text style={{ fontSize: 11.5, color: theme.danger, fontWeight: '700' }}>
                                     {sym}
                                     {cust.totalDebt}
                                   </Text>
@@ -2504,7 +2504,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   resizeMode="cover"
                 />
                 <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
                     {sym} {flight.denom.toLocaleString()}
                   </Text>
                 </View>
