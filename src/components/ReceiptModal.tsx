@@ -22,6 +22,7 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProductImage } from '@/components/ProductImage';
+import { ZoomableView } from '@/components/ZoomableView';
 import { buildThermalReceiptHTML, generateBarcodeSVG } from '@/utils/receiptHtml';
 import { getPaymentBreakdown } from '@/utils/payment';
 
@@ -42,6 +43,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [showWebWhatsAppNotice, setShowWebWhatsAppNotice] = useState(false);
   const [driveSaved, setDriveSaved] = useState(false);
+  const [receiptZoom, setReceiptZoom] = useState(1);
 
   useEffect(() => {
     // Reset on every open, then attempt the bill upload and track the real outcome
@@ -1268,7 +1270,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
               <Text style={[styles.topTitle, { color: theme.text }]}>
                 {t('rcptTitle')}
               </Text>
-              <Text style={[styles.topSubtitle, { color: theme.textMuted }]}>
+              <Text style={[styles.topSubtitle, { color: theme.textSecondary }]}>
                 #{sale.billNumber}
                 {isRefunded ? t('rcptRefundedSuffix') : ''}
               </Text>
@@ -1289,7 +1291,9 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
             style={styles.receiptScroll}
             contentContainerStyle={styles.receiptPaper}
             showsVerticalScrollIndicator={false}
+            scrollEnabled={receiptZoom === 1}
             nestedScrollEnabled>
+            <ZoomableView onScaleChange={setReceiptZoom}>
             <View style={styles.posReceiptShell}>
               <View ref={receiptViewRef} collapsable={false} style={styles.posPaperSheet}>
                 {/* 1. Standard POS Centered Store Header */}
@@ -1498,6 +1502,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                 ))}
               </View>
             </View>
+            </ZoomableView>
           </ScrollView>
 
           <View
@@ -1748,9 +1753,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2535,12 +2540,12 @@ const styles = StyleSheet.create({
     minWidth: 60,
   },
   actionBtnTextWhite: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#FFFFFF',
   },
   doneBtnText: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
   },
   webNoticeOverlay: {

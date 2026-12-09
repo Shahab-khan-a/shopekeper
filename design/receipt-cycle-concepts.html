@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Receipt — Cycle Concepts</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}h1{font-size:24px}.sub{color:#475569;max-width:880px;line-height:1.5}.row{display:flex;gap:28px;flex-wrap:wrap}.concept{width:340px}.cname{font-size:18px;font-weight:800}.badge{background:#059669;color:#fff;font-size:11px;border-radius:99px;padding:3px 9px;margin-left:6px}.reason{color:#475569;font-size:13.5px;line-height:1.45;margin:4px 0 10px}.flag{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:10px}.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(15,23,42,.12)}.paper{background:#fff;border:1px solid #CBD5E1;padding:12px;font-family:monospace;font-size:12px;line-height:1.5}.btn{background:#059669;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:800;margin-top:10px}.ur{font-family:'Noto Nastaliq Urdu',serif}</style></head>
+<body>
+<h1>Receipt — cycle concepts</h1>
+<p class="sub">User decision already recorded: the receipt BODY stays a faithful paper replica (small print exempt); only the surrounding UI meets the floors, and pinch-to-zoom is added to the preview. Long customer name stress: "Muhammad Kamran Bhai — Al-Madina General Store" · Urdu: <span class="ur">محمد کامران بھائی</span>. Concepts differ in how the zoom + chrome are delivered.</p>
+<div class="row">
+<div class="concept"><div class="cname">A · Chrome floors + touch pinch zoom<span class="badge">PICKED</span></div>
+<div class="reason">Body untouched; chrome raised (close 48dp, subtitle to textSecondary, action labels 13.5px); a ZoomableView wraps the preview — pinch 1–3×, drag to pan, double-tap reset, +/− buttons as the non-gesture route.</div>
+<div class="card"><div class="paper">AL-MADINA GENERAL STORE<br>BILL # INV-1042<br>محمد کامران بھائی<br>Dalda Ghee 1kg ×2 — Rs 2,900<br>TOTAL — Rs 2,900</div><div class="btn">Print · Share · Done</div></div>
+<div class="flag"><b>At 1.3×:</b> chrome grows (it is app UI, StyleSheet-scaled); the paper body is exempt by the user's own decision — and now zoomable, which is the keeper's actual remedy for small print.</div></div>
+<div class="concept"><div class="cname">B · HTML preview in a WebView</div>
+<div class="reason">Render receiptHtml in a WebView and let the web view's own zoom do the work.</div>
+<div class="card"><div class="paper">&lt;html&gt; receipt rendered by the browser engine, pinch handled by the WebView…</div><div class="btn">Print · Share · Done</div></div>
+<div class="flag"><b>Rejected:</b> adds a WebView dependency the app does not currently use, splits the preview from the native capture/share-image path, and web-view zoom behaviour differs per platform. More machinery for the same outcome.</div></div>
+<div class="concept"><div class="cname">C · Redesign the body to app scale</div>
+<div class="reason">Rebuild the receipt body at app type sizes (15px+) like an app screen.</div>
+<div class="card"><div class="paper" style="font-family:system-ui;font-size:15px">Al-Madina General Store<br>Bill INV-1042 — Rs 2,900</div><div class="btn">Print · Share · Done</div></div>
+<div class="flag"><b>Rejected:</b> directly contradicts the user's recorded decision — the printed and previewed receipt must stay one faithful paper replica (single source with receiptHtml). The small print is exempt on purpose.</div></div>
+</div>
+</body></html>
