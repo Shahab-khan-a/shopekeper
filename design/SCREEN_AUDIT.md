@@ -244,7 +244,7 @@ Two adjustments to the raw ranking, each with its reason:
 **Decisions recorded:**
 - **Receipt:** body stays a paper replica, small print exempt; only the surrounding UI meets the floors. **Add pinch-to-zoom on the preview** (Receipt cycle).
 - **HeroStatsCard:** add a scrim so text contrast is guaranteed over the artwork (cycle 1, shared components).
-- **Home:** Calm Ring variant with captions at 12px, nothing else changed, prepared for the user's judgement: `design/calm-ring-captions-variant.html` (heroLabel 10.5→12, bohani 11.5→12, ringCap 10.5→12).
+- **Home:** Calm Ring variant with captions at 12px, nothing else changed: `design/calm-ring-captions-variant.html` (heroLabel 10.5→12, bohani 11.5→12, ringCap 10.5→12). **APPROVED by the user 2026-12-09 ("yes new one is better")** — lands as a 3-line style change inside the Home cycle; the rest of the hero stays locked.
 - **Dead code:** removal in its OWN commit inside cycle 1. Pre-deletion checks DONE 2026-12-09: no dynamic imports reference any of the six files (only firebase/GoogleSignin lazy imports exist); no string/navigation references (single-route app, state-based tabs); BarcodeModal's apparent refs were `ProductBarcodeModal`, a different live component. VoiceBillModal stays until the user decides.
 - **Counter cycle safety (runs first in that cycle, before concepts):**
   - (a) **Legacy pad shell IS reachable by real users.** SaleScreen renders a visible Bill/Pad toggle in the counter's shell strip (hidden only while the barcode scanner is active); default is 'bill', one tap on the calculator button puts any user into QuickBillPad (+ CounterSpotlightTour). It is a live alternate shell, not dead code — removing it is a product decision for the user at the Counter cycle, not a cleanup.
