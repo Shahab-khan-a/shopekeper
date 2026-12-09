@@ -339,7 +339,7 @@ export const ProductsScreen: React.FC = () => {
               <Text style={[styles.screenTitle, { color: theme.text }]}>
                 {t('prodsTitle')}
               </Text>
-              <Text style={[styles.screenSub, { color: theme.textMuted }]}>
+              <Text style={[styles.screenSub, { color: theme.textSecondary }]}>
                 {products.length} {products.length === 1 ? t('saleItemOne') : t('saleItemsMany')}
               </Text>
             </View>
@@ -381,7 +381,7 @@ export const ProductsScreen: React.FC = () => {
                         />
                       </View>
                       <View style={styles.attnMid}>
-                        <Text style={[styles.attnName, { color: theme.text }]} numberOfLines={1}>
+                        <Text style={[styles.attnName, { color: theme.text }]} numberOfLines={2}>
                           {isUrdu && p.nameUrdu ? p.nameUrdu : p.name}
                         </Text>
                         <Text style={[styles.attnStock, { color: w.color }]}>{w.label}</Text>
@@ -558,7 +558,7 @@ export const ProductsScreen: React.FC = () => {
                             iconName={productIconFor(product.name, product.category)}
                           />
                         </View>
-                        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={1}>
+                        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={2}>
                           {isUrdu && product.nameUrdu ? product.nameUrdu : product.name}
                         </Text>
                         <Text
@@ -721,7 +721,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    width: 248,
+    // 248 -> 300 (Products cycle): at 248 the name column got ~100px and
+    // names truncated to "Dettol A…" despite the rail scrolling freely.
+    width: 300,
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -737,8 +739,8 @@ const styles = StyleSheet.create({
   },
   attnThumbImg: { width: '100%', height: '100%' },
   attnMid: { flex: 1, minWidth: 0, gap: 2 },
-  attnName: { fontSize: 13.5, fontWeight: '700' },
-  attnStock: { fontSize: 11.5, fontWeight: '800' },
+  attnName: { fontSize: 14, fontWeight: '700' },
+  attnStock: { fontSize: 12, fontWeight: '800' },
   restockBtn: {
     backgroundColor: '#059669',
     borderRadius: 11,
@@ -807,7 +809,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   tileImg: { width: '100%', height: '100%' },
-  tileName: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
+  // 2 lines + stretch (Products cycle): single-line 11.5px names had
+  // nowhere to grow at 1.3x font; tiles are content-height so they grow.
+  tileName: { fontSize: 12.5, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
   tilePrice: {
     fontSize: 13.5,
     fontWeight: '800',
@@ -825,7 +829,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     marginTop: 5,
   },
-  tilePillText: { fontSize: 9.5, fontWeight: '700' },
+  tilePillText: { fontSize: 11, fontWeight: '700' },
   productsList: { gap: 8, paddingBottom: 110 },
   listRow: {
     flexDirection: 'row',
@@ -847,10 +851,10 @@ const styles = StyleSheet.create({
   },
   listThumb: { width: '100%', height: '100%' },
   listMid: { flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' },
-  listName: { fontSize: 14.5, fontWeight: '700' },
-  listSub: { fontSize: 11.5, fontWeight: '500' },
+  listName: { fontSize: 15, fontWeight: '700' },
+  listSub: { fontSize: 12.5, fontWeight: '500' },
   listPill: { marginTop: 4, paddingHorizontal: 8, paddingVertical: 3.5 },
-  listPillText: { fontSize: 11, fontWeight: '700' },
+  listPillText: { fontSize: 12, fontWeight: '700' },
   listPrice: {
     fontSize: 15.5,
     fontWeight: '800',

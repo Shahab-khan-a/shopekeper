@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Products — Cycle Concepts</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}h1{font-size:24px}.sub{color:#475569;max-width:880px;line-height:1.5}.row{display:flex;gap:28px;flex-wrap:wrap}.concept{width:340px}.cname{font-size:18px;font-weight:800}.badge{background:#059669;color:#fff;font-size:11px;border-radius:99px;padding:3px 9px;margin-left:6px}.reason{color:#475569;font-size:13.5px;line-height:1.45;margin:4px 0 10px}.flag{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:10px}.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(15,23,42,.12)}.rail{background:#FFFBEB;border:1px solid #F59E0B;border-radius:14px;padding:10px}.railitem{background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:9px;font-size:14px;font-weight:700}.tile{display:inline-block;width:29%;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:8px 4px;margin:2px;text-align:center;font-size:12.5px;font-weight:700;vertical-align:top}.ur{font-family:'Noto Nastaliq Urdu',serif}</style></head>
+<body>
+<h1>Products — cycle concepts</h1>
+<p class="sub">Audit before: R1 ✗ (grid names 11.5px single-line), R9 ✗ (4-per-row grid at 1.3×; Needs Attention rail truncating "Dettol A…" at fixed 248px card width — confirmed in the render QA). Long name stress: "Dettol Antiseptic Liquid 500ml" · Urdu: <span class="ur">ڈیٹول اینٹی سیپٹک لیکوئڈ</span>. The rail + Restock Queue layout is the user-locked Concept B.</p>
+<div class="row">
+<div class="concept"><div class="cname">A · Room to read<span class="badge">PICKED</span></div>
+<div class="reason">Rail cards widen 248→300px and names get 2 lines; grid names go 2 lines at 12.5px with stretch alignment — tiles are content-height, so at 1.3× they grow instead of clipping. Layout and counts unchanged.</div>
+<div class="card"><div class="rail"><div class="railitem">Dettol Antiseptic Liquid 500ml<br><span style="color:#B45309;font-size:12px">Only 2 left</span> &nbsp;[Add Stock]</div></div>
+<div style="margin-top:10px"><div class="tile">Dettol Antiseptic Liquid 500ml</div><div class="tile">Kolson Slanty Chips Family Pack</div><div class="tile">Tapal Danedar Tea 950g</div></div></div>
+<div class="flag"><b>At 1.3×:</b> names wrap to line 2 instead of ellipsising; rows get taller — the accepted cost, paid in scroll length, not in lost information.</div></div>
+<div class="concept"><div class="cname">B · 3-per-row grid</div>
+<div class="reason">Wider tiles so single-line names fit at 15px.</div>
+<div class="card"><div class="tile" style="width:44%">Dettol Antiseptic Liquid 500ml</div><div class="tile" style="width:44%">Kolson Slanty Chips Family Pack</div></div>
+<div class="flag"><b>Rejected:</b> breaks the user-approved 4-per-row grid (Products Concept B build) and shows ~25% fewer products per screen — restocking scans get slower. Same reasoning as the Counter cycle.</div></div>
+<div class="concept"><div class="cname">C · Rail becomes a vertical list</div>
+<div class="reason">Needs Attention items stack full-width above the grid; no truncation possible.</div>
+<div class="card"><div class="railitem">Dettol Antiseptic Liquid 500ml — Only 2 left [Add Stock]</div><div class="railitem" style="margin-top:6px">Kolson Slanty Chips — Out of stock [Add Stock]</div></div>
+<div class="flag"><b>Rejected:</b> with 4–5 low-stock items the rail eats the whole first screen and pushes the catalogue below the fold — the rail stops being a glanceable alert. The horizontal rail is the locked Concept B focal point.</div></div>
+</div>
+</body></html>
