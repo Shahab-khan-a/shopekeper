@@ -260,12 +260,15 @@ export const HistoryScreen: React.FC = () => {
     const todayMonth = now.getMonth();
     const todayDate = now.getDate();
 
+    const query = searchQuery.trim().toLowerCase();
+    const queryDigits = query.replace(/[^0-9]/g, '');
     return sales.filter((sale) => {
       const matchSearch =
-        sale.billNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (sale.customerName &&
-          sale.customerName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (sale.customerPhone && sale.customerPhone.includes(searchQuery));
+        sale.billNumber.toLowerCase().includes(query) ||
+        (sale.customerName && sale.customerName.toLowerCase().includes(query)) ||
+        (sale.customerPhone && sale.customerPhone.includes(searchQuery)) ||
+        (queryDigits.length >= 2 &&
+          String(Math.round(sale.grandTotal)).includes(queryDigits));
 
       if (!matchSearch) return false;
 
@@ -306,6 +309,47 @@ export const HistoryScreen: React.FC = () => {
     if (paymentFilter === 'all') return dateFilteredSales;
     return dateFilteredSales.filter((s) => s.paymentMethod === paymentFilter);
   }, [dateFilteredSales, paymentFilter]);
+
+  // Day Ledger (History concept A): group the visible bills by day, each
+  // group carrying its own total (refunded/cancelled bills excluded, matching
+  // the hero-card maths). Group order follows the sales order (newest first).
+  const daySections = useMemo(() => {
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const byDay = new Map<
+      string,
+      { key: string; label: string; sub: string; total: number; data: Sale[] }
+    >();
+    filteredSales.forEach((sale) => {
+      const d = new Date(sale.date);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      let sec = byDay.get(key);
+      if (!sec) {
+        sec = {
+          key,
+          label: isSameDay(d, now)
+            ? t('filterToday')
+            : isSameDay(d, yesterday)
+              ? t('histYesterday')
+              : d.toLocaleDateString([], { weekday: 'long' }),
+          sub: d.toLocaleDateString([], {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+          }),
+          total: 0,
+          data: [],
+        };
+        byDay.set(key, sec);
+      }
+      sec.data.push(sale);
+      if (sale.status !== 'refunded' && sale.status !== 'cancelled') {
+        sec.total += sale.grandTotal;
+      }
+    });
+    return Array.from(byDay.values());
+  }, [filteredSales, t]);
 
   const {
     filterRevenue,
@@ -467,6 +511,213 @@ export const HistoryScreen: React.FC = () => {
   ];
 
   const isAnyMenuMounted = isDateMenuMounted || isModeMenuMounted;
+
+  // One bill card. Extracted from the old flat map so the Day Ledger can
+  // interleave sticky day headers between the cards of each day group.
+  const renderBillCard = (sale: Sale, isFirst: boolean) => {
+    const pay = getPayMeta(sale.paymentMethod, sale);
+    const isRefunded = sale.status === 'refunded';
+    const isUdhaar = sale.paymentMethod === 'udhaar';
+    const { cleanPaid, baki } = getPaymentBreakdown(sale);
+
+    const itemSummaryText =
+      sale.items
+        .slice(0, 2)
+        .map((it) => `${it.product.name} ×${it.quantity}`)
+        .join(', ') +
+      (sale.items.length > 2 ? ` +${sale.items.length - 2}` : '');
+
+    const itemCount = sale.items.reduce((sum, it) => sum + (it.quantity || 1), 0);
+
+    const amountColor = isRefunded
+      ? theme.textMuted
+      : isUdhaar && baki > 0
+        ? theme.danger
+        : theme.text;
+
+    const statusBadge = isRefunded
+      ? {
+          bg: isDark ? 'rgba(148,163,184,0.16)' : '#F1F5F9',
+          text: theme.textMuted,
+          label: t('histRefunded'),
+        }
+      : isUdhaar && baki > 0
+        ? {
+            bg: isDark ? 'rgba(239,68,68,0.18)' : '#FEE2E2',
+            text: theme.danger,
+            label:
+              cleanPaid > 0
+                ? `${t('histDuePre')}${settings.currencySymbol}${formatCompactPrice(baki)}`
+                : t('histUdhaarBadge'),
+          }
+        : sale.paymentMethod === 'online'
+          ? {
+              bg: softBlueBg,
+              text: accentBlue,
+              label: t('histOnlineBadge'),
+            }
+          : {
+              bg: isDark ? 'rgba(16,185,129,0.16)' : '#ECFDF5',
+              text: isDark ? '#34D399' : '#059669',
+              label: t('histPaidBadge'),
+            };
+
+    return (
+      <Pressable
+        key={sale.id}
+        ref={isFirst ? firstBillRef : undefined}
+        onPress={() => setActiveReceipt(sale)}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.billCard,
+          {
+            backgroundColor: cardBg,
+            borderColor:
+              isUdhaar && !isRefunded && baki > 0
+                ? isDark
+                  ? 'rgba(239,68,68,0.32)'
+                  : '#FECACA'
+                : softBorder,
+            opacity: isRefunded ? 0.68 : 1,
+          },
+          pressed && { opacity: 0.88, transform: [{ scale: 0.992 }] },
+        ]}>
+        <View style={styles.billHeader}>
+          <View
+            style={[
+              styles.payIconWrap,
+              {
+                backgroundColor: isRefunded
+                  ? isDark
+                    ? 'rgba(148,163,184,0.16)'
+                    : '#F1F5F9'
+                  : pay.iconBg,
+              },
+            ]}>
+            <Ionicons
+              name={isRefunded ? 'return-down-back' : pay.icon}
+              size={18}
+              color={isRefunded ? theme.textMuted : pay.iconColor}
+            />
+          </View>
+
+          <View style={styles.billHeaderMeta}>
+            <Text
+              style={[styles.billNo, { color: isRefunded ? theme.textMuted : theme.text }]}
+              numberOfLines={1}>
+              {sale.customerName || t('histCounterSale')}
+            </Text>
+            <Text style={[styles.billMeta, { color: theme.textMuted }]} numberOfLines={1}>
+              {formatSaleTime(sale.date)}
+              {'  ·  '}
+              {itemCount} {itemCount === 1 ? t('histItemOne') : t('histItemMany')}
+              {'  ·  '}#
+              {sale.billNumber.startsWith('INV') ? sale.billNumber : `INV-${sale.billNumber}`}
+            </Text>
+          </View>
+
+          <View style={styles.billRightCol}>
+            <Text
+              style={[
+                styles.totalAmount,
+                { color: amountColor },
+                isRefunded && { textDecorationLine: 'line-through' },
+              ]}
+              numberOfLines={1}>
+              {settings.currencySymbol}
+              {formatCompactPrice(sale.grandTotal)}
+            </Text>
+            <View style={[styles.statusPill, { backgroundColor: statusBadge.bg }]}>
+              <Text style={[styles.statusPillText, { color: statusBadge.text }]}>
+                {statusBadge.label}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {itemSummaryText || (isUdhaar && !isRefunded && baki > 0) ? (
+          <View style={[styles.billFooterLine, { borderTopColor: softBorder }]}>
+            <Text
+              style={[styles.itemsPreviewText, { color: theme.textMuted }]}
+              numberOfLines={1}>
+              {itemSummaryText}
+            </Text>
+
+            {isUdhaar && !isRefunded && baki > 0 ? (
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  sendUdhaarReminder(sale);
+                }}
+                hitSlop={6}
+                style={({ pressed }) => [
+                  styles.remindInlineBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(239,68,68,0.18)' : '#FEE2E2',
+                    borderColor: isDark ? 'rgba(239,68,68,0.4)' : '#FCA5A5',
+                  },
+                  pressed && { opacity: 0.78, transform: [{ scale: 0.97 }] },
+                ]}>
+                <Ionicons name="logo-whatsapp" size={15} color={theme.danger} />
+                <Text style={[styles.remindInlineText, { color: theme.danger }]}>
+                  {t('histRemind')}
+                </Text>
+              </Pressable>
+            ) : (
+              <Ionicons name="chevron-forward" size={14} color={theme.textMuted} />
+            )}
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  };
+
+  // Flattened ScrollView children for the bills area: a sticky day header
+  // (relative day word + date + that day's total) followed by its bill cards.
+  // Children before this block: hero card (0), custom-date block (only when
+  // the custom filter is on), list header — sticky indices account for that.
+  const billsContent: React.ReactNode[] = [];
+  const stickyIndices: number[] = [];
+  if (filteredSales.length === 0) {
+    billsContent.push(
+      <EmptyState
+        key="empty"
+        icon="receipt-outline"
+        mascotMood="present"
+        title={t('noSalesFound')}
+        subtitle={searchQuery ? t('histEmptySearchSub') : t('histEmptyPeriodSub')}
+        actionLabel={!searchQuery ? t('newBillBtn') : undefined}
+        onAction={!searchQuery ? () => setActiveTab('sale') : undefined}
+      />
+    );
+  } else {
+    let childIdx = filter === 'custom' ? 3 : 2;
+    daySections.forEach((sec) => {
+      stickyIndices.push(childIdx);
+      childIdx += 1;
+      billsContent.push(
+        <View
+          key={`day-${sec.key}`}
+          style={[styles.dayHeader, { backgroundColor: cardBg, borderColor: softBorder }]}>
+          <Text style={[styles.dayHeaderLabel, { color: theme.text }]} numberOfLines={1}>
+            {sec.label}
+            <Text style={[styles.dayHeaderSub, { color: theme.textSecondary }]}>
+              {'  ·  '}
+              {sec.sub}
+            </Text>
+          </Text>
+          <Text style={[styles.dayHeaderTotal, { color: theme.text }]}>
+            {settings.currencySymbol}
+            {sec.total.toLocaleString()}
+          </Text>
+        </View>
+      );
+      sec.data.forEach((sale, i) => {
+        billsContent.push(renderBillCard(sale, sec.key === daySections[0].key && i === 0));
+        childIdx += 1;
+      });
+    });
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -672,6 +923,7 @@ export const HistoryScreen: React.FC = () => {
       <ScrollView
         style={styles.contentScroll}
         contentContainerStyle={styles.contentWrap}
+        stickyHeaderIndices={stickyIndices}
         showsVerticalScrollIndicator={false}>
         <View style={{ marginBottom: 12 }}>
           <HeroStatsCard
@@ -763,185 +1015,13 @@ export const HistoryScreen: React.FC = () => {
         {/* List header */}
         <View style={styles.listHeader}>
           <Text style={[styles.listTitle, { color: theme.text }]}>{t('recentReceipts')}</Text>
-          <Text style={[styles.listCount, { color: theme.textMuted }]}>
+          <Text style={[styles.listCount, { color: theme.textSecondary }]}>
             {t('showingOf')} {filteredSales.length} {t('ofLabel')} {dateFilteredSales.length}
           </Text>
         </View>
 
-        {/* Bills */}
-        {filteredSales.length === 0 ? (
-          <EmptyState
-            icon="receipt-outline"
-            mascotMood="present"
-            title={t('noSalesFound')}
-            subtitle={searchQuery ? t('histEmptySearchSub') : t('histEmptyPeriodSub')}
-            actionLabel={!searchQuery ? t('newBillBtn') : undefined}
-            onAction={!searchQuery ? () => setActiveTab('sale') : undefined}
-          />
-        ) : (
-          <View style={styles.billsList}>
-            {filteredSales.map((sale, idx) => {
-              const pay = getPayMeta(sale.paymentMethod, sale);
-              const isRefunded = sale.status === 'refunded';
-              const isUdhaar = sale.paymentMethod === 'udhaar';
-              const { cleanPaid, baki } = getPaymentBreakdown(sale);
-
-              const itemSummaryText = sale.items
-                .slice(0, 2)
-                .map((it) => `${it.product.name} ×${it.quantity}`)
-                .join(', ') +
-                (sale.items.length > 2 ? ` +${sale.items.length - 2}` : '');
-
-              const itemCount = sale.items.reduce((sum, it) => sum + (it.quantity || 1), 0);
-
-              const amountColor = isRefunded
-                ? theme.textMuted
-                : isUdhaar && baki > 0
-                  ? theme.danger
-                  : theme.text;
-
-              const statusBadge = isRefunded
-                ? {
-                    bg: isDark ? 'rgba(148,163,184,0.16)' : '#F1F5F9',
-                    text: theme.textMuted,
-                    label: t('histRefunded'),
-                  }
-                : isUdhaar && baki > 0
-                  ? {
-                      bg: isDark ? 'rgba(239,68,68,0.18)' : '#FEE2E2',
-                      text: theme.danger,
-                      label:
-                        cleanPaid > 0
-                          ? `${t('histDuePre')}${settings.currencySymbol}${formatCompactPrice(baki)}`
-                          : t('histUdhaarBadge'),
-                    }
-                  : sale.paymentMethod === 'online'
-                    ? {
-                        bg: softBlueBg,
-                        text: accentBlue,
-                        label: t('histOnlineBadge'),
-                      }
-                    : {
-                        bg: isDark ? 'rgba(16,185,129,0.16)' : '#ECFDF5',
-                        text: isDark ? '#34D399' : '#059669',
-                        label: t('histPaidBadge'),
-                      };
-
-              return (
-                <Pressable
-                  key={sale.id}
-                  ref={idx === 0 ? firstBillRef : undefined}
-                  onPress={() => setActiveReceipt(sale)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.billCard,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor:
-                        isUdhaar && !isRefunded && baki > 0
-                          ? isDark
-                            ? 'rgba(239,68,68,0.32)'
-                            : '#FECACA'
-                          : softBorder,
-                      opacity: isRefunded ? 0.68 : 1,
-                    },
-                    pressed && { opacity: 0.88, transform: [{ scale: 0.992 }] },
-                  ]}>
-                  <View style={styles.billHeader}>
-                    <View
-                      style={[
-                        styles.payIconWrap,
-                        {
-                          backgroundColor: isRefunded
-                            ? isDark
-                              ? 'rgba(148,163,184,0.16)'
-                              : '#F1F5F9'
-                            : pay.iconBg,
-                        },
-                      ]}>
-                      <Ionicons
-                        name={isRefunded ? 'return-down-back' : pay.icon}
-                        size={18}
-                        color={isRefunded ? theme.textMuted : pay.iconColor}
-                      />
-                    </View>
-
-                    <View style={styles.billHeaderMeta}>
-                      <Text
-                        style={[styles.billNo, { color: isRefunded ? theme.textMuted : theme.text }]}
-                        numberOfLines={1}>
-                        {sale.customerName || t('histCounterSale')}
-                      </Text>
-                      <Text style={[styles.billMeta, { color: theme.textMuted }]} numberOfLines={1}>
-                        {formatSaleTime(sale.date)}
-                        {'  ·  '}
-                        {itemCount} {itemCount === 1 ? t('histItemOne') : t('histItemMany')}
-                        {'  ·  '}#
-                        {sale.billNumber.startsWith('INV') ? sale.billNumber : `INV-${sale.billNumber}`}
-                      </Text>
-                    </View>
-
-                    <View style={styles.billRightCol}>
-                      <Text
-                        style={[
-                          styles.totalAmount,
-                          { color: amountColor },
-                          isRefunded && { textDecorationLine: 'line-through' },
-                        ]}
-                        numberOfLines={1}>
-                        {settings.currencySymbol}
-                        {formatCompactPrice(sale.grandTotal)}
-                      </Text>
-                      <View style={[styles.statusPill, { backgroundColor: statusBadge.bg }]}>
-                        <Text style={[styles.statusPillText, { color: statusBadge.text }]}>
-                          {statusBadge.label}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {(itemSummaryText || (isUdhaar && !isRefunded && baki > 0)) ? (
-                    <View style={[styles.billFooterLine, { borderTopColor: softBorder }]}>
-                      <Text
-                        style={[styles.itemsPreviewText, { color: theme.textMuted }]}
-                        numberOfLines={1}>
-                        {itemSummaryText}
-                      </Text>
-
-                      {isUdhaar && !isRefunded && baki > 0 ? (
-                        <Pressable
-                          onPress={(e) => {
-                            e.stopPropagation?.();
-                            sendUdhaarReminder(sale);
-                          }}
-                          hitSlop={6}
-                          style={({ pressed }) => [
-                            styles.remindInlineBtn,
-                            {
-                              backgroundColor: isDark
-                                ? 'rgba(239,68,68,0.18)'
-                                : '#FEE2E2',
-                              borderColor: isDark
-                                ? 'rgba(239,68,68,0.4)'
-                                : '#FCA5A5',
-                            },
-                            pressed && { opacity: 0.78, transform: [{ scale: 0.97 }] },
-                          ]}>
-                          <Ionicons name="logo-whatsapp" size={15} color={theme.danger} />
-                          <Text style={[styles.remindInlineText, { color: theme.danger }]}>
-                            {t('histRemind')}
-                          </Text>
-                        </Pressable>
-                      ) : (
-                        <Ionicons name="chevron-forward" size={14} color={theme.textMuted} />
-                      )}
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        {/* Bills — Day Ledger (concept A): sticky day headers with day totals */}
+        {billsContent}
 
       </ScrollView>
 
@@ -1150,6 +1230,31 @@ const styles = StyleSheet.create({
   },
 
   billsList: { gap: 9 },
+  dayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+  },
+  dayHeaderLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  dayHeaderSub: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  dayHeaderTotal: {
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   billCard: {
     borderRadius: 18,
     borderCurve: 'continuous',
@@ -1201,7 +1306,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statusPillText: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   billFooterLine: {
