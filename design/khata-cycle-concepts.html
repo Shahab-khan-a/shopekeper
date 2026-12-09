@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Khata — Cycle Concepts</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}h1{font-size:24px}.sub{color:#475569;max-width:880px;line-height:1.5}.row{display:flex;gap:28px;flex-wrap:wrap}.concept{width:340px}.cname{font-size:18px;font-weight:800}.badge{background:#059669;color:#fff;font-size:11px;border-radius:99px;padding:3px 9px;margin-left:6px}.reason{color:#475569;font-size:13.5px;line-height:1.45;margin:4px 0 10px}.flag{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:10px}.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(15,23,42,.12)}.track{background:#EDEAE0;height:8px;border-radius:4px;margin:8px 0}.fill{background:#D97706;height:8px;border-radius:4px;width:55%}.fillr{background:#D97706;height:8px;border-radius:4px;width:55%;margin-left:auto}.ur{font-family:'Noto Nastaliq Urdu',serif}</style></head>
+<body>
+<h1>Khata — cycle concepts (verification-led)</h1>
+<p class="sub">Khata is user-locked Concept B · Wasool Cards + Clean Rows sheet. Render QA found one real defect: in Urdu the age-meter fill grows from the LEFT while the UI reads right-to-left. Long name stress: "Muhammad Kamran Bhai — Al-Madina General Store" · <span class="ur">محمد کامران بھائی</span>.</p>
+<div class="row">
+<div class="concept"><div class="cname">A · Mirror the meter<span class="badge">PICKED</span></div>
+<div class="reason">The track becomes a row whose fill anchors to the reading-direction start (left in EN/Roman, right in Urdu); days pill rises to 12px; the customer sheet's labels all rise to the 12.5 meta floor. Nothing else moves.</div>
+<div class="card"><div style="font-weight:700">Muhammad Kamran Bhai</div><div class="track"><div class="fillr"></div></div><div style="font-size:12px;color:#475569">Urdu: fill grows from the right ✓</div></div>
+<div class="flag"><b>At 1.3×:</b> cards are content-height; the sheet's rows grow with their labels (no fixed heights on text rows found in the stress pass).</div></div>
+<div class="concept"><div class="cname">B · Replace meter with text only</div>
+<div class="reason">Drop the age bar; print "32 days" as the only age signal.</div>
+<div class="card"><div style="font-weight:700">Muhammad Kamran Bhai — 32 days</div></div>
+<div class="flag"><b>Rejected:</b> the age meter is the signature of the user's picked Concept B — its whole point is seeing age at a glance. The defect is direction, not existence.</div></div>
+<div class="concept"><div class="cname">C · Force LTR meters everywhere</div>
+<div class="reason">Keep fills left-anchored in all languages for consistency with charts.</div>
+<div class="card"><div class="track"><div class="fill"></div></div><div style="font-size:12px;color:#475569">Urdu card, fill still from left</div></div>
+<div class="flag"><b>Rejected:</b> that is the bug as found. In an RTL card every other element mirrors; a left-growing bar reads as "emptying" instead of "ageing".</div></div>
+</div>
+</body></html>

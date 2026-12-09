@@ -255,7 +255,17 @@ export const KhataScreen: React.FC = () => {
           </Text>
         </View>
         <View style={styles.meterRow}>
-          <View style={[styles.meterTrack, { backgroundColor: settings.darkMode ? '#334155' : '#EDEAE0' }]}>
+          <View
+            style={[
+              styles.meterTrack,
+              {
+                backgroundColor: settings.darkMode ? '#334155' : '#EDEAE0',
+                // RTL mirror (Khata cycle): the age fill must grow from the
+                // right in Urdu, matching reading direction (render QA fix).
+                flexDirection: 'row',
+                justifyContent: isUrdu ? 'flex-end' : 'flex-start',
+              },
+            ]}>
             {!settled && (
               <View style={[styles.meterFill, { width: `${fillPct}%`, backgroundColor: band.fill }]} />
             )}
@@ -635,7 +645,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   daysPillText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '800',
   },
   floatingAddCustomerBtn: {

@@ -1385,7 +1385,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroBalanceLabel: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -1396,12 +1396,12 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   heroBalanceSub: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '500',
   },
 
   sectionHeading: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '800',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -1442,7 +1442,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   actionRowDesc: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '500',
   },
 
@@ -1500,7 +1500,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   subviewNavSubtitle: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '500',
   },
   currentDebtCallout: {
@@ -1546,7 +1546,7 @@ const styles = StyleSheet.create({
     color: '#15803D',
   },
   inputFieldLabel: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -1658,7 +1658,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(148, 163, 184, 0.3)',
   },
   ledgerSummaryLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     textTransform: 'uppercase',
   },
@@ -1677,7 +1677,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   historyFilterPillText: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   historyListScroll: {
@@ -1738,12 +1738,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   txBillBadgeText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: '#64748B',
   },
   txStatementDateTime: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
   },
   txNotePill: {
@@ -1753,7 +1753,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   txNoteText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
   },
   txStatementRight: {
