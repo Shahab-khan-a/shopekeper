@@ -195,6 +195,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // Concept 3 shell (user lock 2026-12-04): 'bill' = Bill Always Visible, 'pad' = legacy QuickBillPad.
   // Hold/Held deliberately NOT surfaced in this shell (user: "remove the hold and held for now").
   const [shellMode, setShellMode] = useState<'bill' | 'pad'>('bill');
+  // PAD SHELL HIDDEN (user decision, Counter cycle 2026-12-09): the Bill/Pad
+  // toggle is not rendered, so shellMode can never leave 'bill'. ALL pad
+  // code (QuickBillPad, pad handlers, spotlight tour) is KEPT intact and
+  // this is fully reversible — flip this flag to bring the toggle back.
+  // FLAGGED for permanent removal later, pending the user's decision.
+  const SHOW_PAD_TOGGLE = false;
   const [saleSearch, setSaleSearch] = useState('');
 
   // Rush-Hour Counter: Loose Goods Weight Modal
@@ -2690,7 +2696,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         <View
           style={styles.catalogSection}
           onLayout={(e) => setCounterAreaHeight(e.nativeEvent.layout.height)}>
-          {!isBarcodeScannerActive && (
+          {SHOW_PAD_TOGGLE && !isBarcodeScannerActive && (
             <View style={styles.shellStrip}>
               <View style={[styles.shellModeToggle, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Pressable
@@ -3817,8 +3823,10 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
   },
   shellTileBadgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  shellTileName: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
-  shellTilePrice: { fontSize: 12.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 1 },
+  // alignSelf stretch: without it the name block shrink-wraps and long
+  // 2-line names look left-aligned next to centred short names (render QA).
+  shellTileName: { fontSize: 12.5, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
+  shellTilePrice: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 1 },
   shellChargeBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3838,7 +3846,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   shellBarTotal: { flex: 1 },
-  shellBarTotalLabel: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
+  shellBarTotalLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
   shellBarTotalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
   shellChargeBtn: {
     flexDirection: 'row',
@@ -3869,11 +3877,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cartItemName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   cartItemPriceInfo: {
-    fontSize: 11,
+    fontSize: 12.5,
     marginTop: 2,
   },
   itemStepperWrap: {

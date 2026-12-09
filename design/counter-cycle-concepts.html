@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Counter — Cycle Concepts</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}h1{font-size:24px}.sub{color:#475569;max-width:880px;line-height:1.5}.row{display:flex;gap:28px;flex-wrap:wrap}.concept{width:340px}.cname{font-size:18px;font-weight:800}.badge{background:#059669;color:#fff;font-size:11px;border-radius:99px;padding:3px 9px;margin-left:6px}.reason{color:#475569;font-size:13.5px;line-height:1.45;margin:4px 0 10px}.flag{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:10px}.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(15,23,42,.12)}.tile{display:inline-block;width:29%;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:8px 4px;margin:2px;text-align:center;font-size:12.5px;font-weight:700}.tile b{display:block;color:#059669;font-size:13.5px}.bill{border-top:2px solid #0F172A;margin-top:10px;padding-top:8px;font-size:15px}.bar{background:#059669;color:#fff;border-radius:14px;padding:13px;text-align:center;font-weight:800;font-size:16px;margin-top:10px}.ur{font-family:'Noto Nastaliq Urdu',serif}</style></head>
+<body>
+<h1>Counter / New Bill — cycle concepts</h1>
+<p class="sub">Audit before: R1 ✗ (103/175 sizes &lt;13px), R2 ✗ (28 muted), R9 ~ (pad shell hidden this cycle per user decision). Long name stress: "Dalda Banaspati Ghee 1kg Pouch" · Urdu: <span class="ur">ڈالڈا بناسپتی گھی ۱ کلو پاؤچ</span>. The shell layout itself (Bill Always Visible, concept 3) is user-locked from Dec 4 — concepts differ in how the discipline failure is attacked, not in layout.</p>
+<div class="row">
+<div class="concept"><div class="cname">A · Discipline in place<span class="badge">PICKED</span></div>
+<div class="reason">Keep the locked shell; raise the primary path to the floors (tile name 12.5, tile price 13.5, bill line name 15, bill meta 12.5, charge-bar label 12) and hide the pad toggle. The failure was discipline, not layout.</div>
+<div class="card"><div class="tile">Dalda Banaspati Ghee 1kg Pouch<b>Rs 1,450</b></div><div class="tile">Tapal Danedar Tea 950g<b>Rs 1,280</b></div><div class="tile">Nestle Milkpak 1L<b>Rs 290</b></div>
+<div class="bill">Dalda Banaspati Ghee 1kg Pouch ×1 — Rs 1,450<br>Total Rs 1,450</div><div class="bar">Charge · Rs 1,450</div></div>
+<div class="flag"><b>At 1.3×:</b> tile names scale to ~16px in a 2-line clamp; tiles are content-height (no fixed height) so they grow instead of clipping. Charge bar total 20→26px scaled, still one line at demo totals.</div></div>
+<div class="concept"><div class="cname">B · Big tiles, 3 per row</div>
+<div class="reason">Fewer, larger tiles with 15px names — every tile meets the primary floor outright.</div>
+<div class="card"><div class="tile" style="width:44%">Dalda Banaspati Ghee 1kg Pouch<b>Rs 1,450</b></div><div class="tile" style="width:44%">Tapal Danedar Tea 950g<b>Rs 1,280</b></div>
+<div class="bill">Total Rs 1,450</div><div class="bar">Charge · Rs 1,450</div></div>
+<div class="flag"><b>Rejected:</b> ~40% fewer items visible = more scrolling mid-rush on the most-used screen, and it breaks the 4-per-row grid the user approved for both Counter and Products. Solves R1 by spending speed (R5/rush-hour rule).</div></div>
+<div class="concept"><div class="cname">C · Refactor first</div>
+<div class="reason">Split the 5,100-line SaleScreen into shell/charge/pad files this cycle, redesign next cycle.</div>
+<div class="card"><div style="font-size:14px;line-height:1.6">SaleScreen.tsx → CounterShell.tsx<br>→ ChargePanel.tsx → PadShell.tsx<br>No visual change this cycle.</div></div>
+<div class="flag"><b>Rejected as the concept:</b> fixes no user-facing failure, and a split of a file this size — with pad handlers, tour refs and checkout state interleaved — is the highest-risk move available. Recorded as remaining risk instead; the file split stays undone until it can be done as its own verified step.</div></div>
+</div>
+</body></html>
