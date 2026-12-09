@@ -20,6 +20,7 @@ import { useShop } from '@/context/ShopContext';
 import { DailyClosingRecord, DenominationCounts, Sale } from '@/types';
 import type { TranslationKey } from '@/constants/translations';
 import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp';
+import { getPaymentBreakdown } from '@/utils/payment';
 import { Parchi } from '@/components/Parchi';
 import { CoachMark } from '@/components/CoachMark';
 
@@ -66,28 +67,69 @@ export const DayEndClosingModal: React.FC<DayEndClosingModalProps> = ({
   const { settings, language, t, user, showAlert, teaching, markHintSeen } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
-  const [activeTab, setActiveTab] = useState<'summary' | 'counter' | 'confirm'>('summary');
-  const counterTabRef = useRef<any>(null);
+  const counterCardRef = useRef<any>(null);
+  const [closeArmed, setCloseArmed] = useState(false);
+  const [prevRecord, setPrevRecord] = useState<DailyClosingRecord | null>(null);
 
-  // One-time Day-End hint completes when the keeper opens the Counter
-  // tab — the tap IS the lesson.
+  // Load the most recent previous closing (for the record line + U6 reopen mark)
   useEffect(() => {
-    if (visible && !teaching.hints.dayend && activeTab === 'counter') {
-      markHintSeen('dayend');
-    }
-  }, [visible, activeTab, teaching.hints.dayend, markHintSeen]);
+    if (!visible) return;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(DAILY_CLOSING_STORAGE_KEY);
+        const list: DailyClosingRecord[] = raw ? JSON.parse(raw) : [];
+        setPrevRecord(list.length > 0 ? list[0] : null);
+      } catch {
+        setPrevRecord(null);
+      }
+    })();
+  }, [visible]);
   const [denominations, setDenominations] = useState<DenominationCounts>(INITIAL_DENOMINATIONS);
   const [closingNotes, setClosingNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
 
-  // Reset tab when modal opens
+  // Reset close-arm + saved state when modal opens
   useEffect(() => {
     if (visible) {
-      setActiveTab('summary');
+      setCloseArmed(false);
       setHasSaved(false);
     }
   }, [visible]);
+
+  // Today's udhaar bills (real movements for the difference band, D6)
+  const udhaarBills = useMemo(
+    () => todaySales.filter((sl) => getPaymentBreakdown(sl).baki > 0),
+    [todaySales],
+  );
+
+  // U6/D7 reopen grace: the previous record belongs to an earlier day.
+  const isPrevDayRecord = useMemo(() => {
+    if (!prevRecord) return false;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return prevRecord.timestamp < start.getTime();
+  }, [prevRecord]);
+
+  // Reopen writes ONLY the permanent mark onto the stored record. Closing
+  // records are write-only history — nothing calculates money from them —
+  // so this touches no money maths. The day can then be closed again
+  // (saving appends a fresh record, as it always could).
+  const handleReopenPrevious = async () => {
+    if (!prevRecord) return;
+    try {
+      const raw = await AsyncStorage.getItem(DAILY_CLOSING_STORAGE_KEY);
+      const list: DailyClosingRecord[] = raw ? JSON.parse(raw) : [];
+      const idx = list.findIndex((r) => r.id === prevRecord.id);
+      if (idx >= 0 && !list[idx].reopenedAt) {
+        list[idx] = { ...list[idx], reopenedAt: Date.now() };
+        await AsyncStorage.setItem(DAILY_CLOSING_STORAGE_KEY, JSON.stringify(list));
+        setPrevRecord(list[idx]);
+      }
+    } catch {
+      // Mark is best-effort local history; never block the keeper.
+    }
+  };
 
   // Calculate live counted cash
   const countedCash = useMemo(() => {
@@ -445,567 +487,352 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
             </Pressable>
           </View>
 
-          {/* Navigation Step Tabs */}
-          <View style={[styles.tabBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-            <Pressable
-              onPress={() => setActiveTab('summary')}
-              style={[styles.tabItem, activeTab === 'summary' && styles.tabItemActive]}>
-              <Ionicons
-                name="calculator-outline"
-                size={16}
-                color={activeTab === 'summary' ? '#059669' : theme.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: activeTab === 'summary' ? '#059669' : theme.textMuted },
-                  activeTab === 'summary' && styles.tabTextBold,
-                ]}>
-                {t('dayendTabSummary')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              ref={counterTabRef}
-              onPress={() => setActiveTab('counter')}
-              style={[styles.tabItem, activeTab === 'counter' && styles.tabItemActive]}>
-              <Ionicons
-                name="cash-outline"
-                size={16}
-                color={activeTab === 'counter' ? '#059669' : theme.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: activeTab === 'counter' ? '#059669' : theme.textMuted },
-                  activeTab === 'counter' && styles.tabTextBold,
-                ]}>
-                {t('dayendTabCount')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setActiveTab('confirm')}
-              style={[styles.tabItem, activeTab === 'confirm' && styles.tabItemActive]}>
-              <Ionicons
-                name="checkmark-done-circle-outline"
-                size={16}
-                color={activeTab === 'confirm' ? '#059669' : theme.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: activeTab === 'confirm' ? '#059669' : theme.textMuted },
-                  activeTab === 'confirm' && styles.tabTextBold,
-                ]}>
-                {t('dayendTabFinal')}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Tab Content Body */}
+          {/* ============ RITUAL PAGE (concept A): one scroll — story, arithmetic, count, difference ============ */}
           <ScrollView
             style={styles.modalBody}
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}>
-            {/* ==================== TAB 1: SUMMARY ==================== */}
-            {activeTab === 'summary' && (
-              <View style={styles.tabContent}>
-                {/* Expected Cash in Drawer Hero Card */}
-                <View style={[styles.expectedCashCard, { backgroundColor: '#ECFDF5', borderColor: '#10B981' }]}>
-                  <View style={styles.expectedHeaderRow}>
-                    <View style={styles.expectedIconCircle}>
-                      <Ionicons name="wallet" size={24} color="#059669" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.expectedLabel}>
-                        {t('dayendExpectedCash')}
-                      </Text>
-                      <Text style={styles.expectedFormulaHint}>
-                        {t('dayendExpectedFormula')}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.expectedAmount}>
-                    {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
-                  </Text>
-                </View>
-
-                {/* Arithmetic Breakdown Formula Cards */}
-                <Text style={[styles.sectionHeading, { color: theme.text }]}>
-                  {t('dayendBreakdownTitle')}
+            <View style={styles.tabContent}>
+              {/* 1) The day's story */}
+              <View>
+                <Text style={[styles.storyLabel, { color: theme.textSecondary }]}>
+                  {t('dayendTodaySales')}
                 </Text>
-
-                <View style={styles.formulaCardsGrid}>
-                  {/* Plus: Cash Sales */}
-                  <View style={[styles.formulaCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <View style={[styles.formulaSignCircle, { backgroundColor: '#D1FAE5' }]}>
-                      <Ionicons name="add" size={16} color="#059669" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {t('dayendCashSales')}
-                      </Text>
-                      <Text style={[styles.formulaCardVal, { color: '#059669' }]}>
-                        +{settings.currencySymbol} {todayCash.toLocaleString()}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Plus: Debt Vasooli */}
-                  <View style={[styles.formulaCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <View style={[styles.formulaSignCircle, { backgroundColor: '#DBEAFE' }]}>
-                      <Ionicons name="arrow-down" size={16} color="#2563EB" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {t('dayendDebtVasooli')}
-                      </Text>
-                      <Text style={[styles.formulaCardVal, { color: '#2563EB' }]}>
-                        +{settings.currencySymbol} {todayVasooli.toLocaleString()}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Minus: Shop Expenses */}
-                  <View style={[styles.formulaCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <View style={[styles.formulaSignCircle, { backgroundColor: '#FEE2E2' }]}>
-                      <Ionicons name="remove" size={16} color="#DC2626" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.formulaCardLabel, { color: theme.textSecondary }]}>
-                        {t('dayendShopExpenses')}
-                      </Text>
-                      <Text style={[styles.formulaCardVal, { color: '#DC2626' }]}>
-                        -{settings.currencySymbol} {todayCashOutTotal.toLocaleString()}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Additional Non-Cash Today Overview */}
-                <Text style={[styles.sectionHeading, { color: theme.text, marginTop: Spacing.md }]}>
-                  {t('dayendOtherActivities')}
+                <Text style={[styles.storyHero, { color: theme.text }]}>
+                  {settings.currencySymbol} {todaySalesTotal.toLocaleString()}
                 </Text>
-
-                <View style={styles.otherGrid}>
-                  <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
-                    <Ionicons name="phone-portrait-outline" size={16} color="#4F46E5" />
-                    <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {t('dayendOnlineBank')}
-                    </Text>
-                    <Text style={[styles.otherVal, { color: theme.text }]}>
-                      {settings.currencySymbol} {todayOnline.toLocaleString()}
+                <View style={styles.statRow}>
+                  <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                    <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('dayendGrossProfit')}</Text>
+                    <Text style={[styles.statVal, { color: theme.text }]}>
+                      {settings.currencySymbol} {Math.max(0, todayGrossProfit).toLocaleString()}
                     </Text>
                   </View>
-
-                  <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
-                    <Ionicons name="book-outline" size={16} color="#DC2626" />
-                    <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {t('dayendCreditGiven')}
-                    </Text>
-                    <Text style={[styles.otherVal, { color: theme.text }]}>
+                  <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                    <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('dayendTotalBills')}</Text>
+                    <Text style={[styles.statVal, { color: theme.text }]}>{todaySales.length}</Text>
+                  </View>
+                  <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                    <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{t('dayendCreditGiven')}</Text>
+                    <Text style={[styles.statVal, { color: '#B45309' }]}>
                       {settings.currencySymbol} {todayUdhaar.toLocaleString()}
                     </Text>
                   </View>
-
-                  <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
-                    <Ionicons name="receipt-outline" size={16} color={theme.primary} />
-                    <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {t('dayendTotalBills')}
-                    </Text>
-                    <Text style={[styles.otherVal, { color: theme.text }]}>
-                      {todaySales.length} {t('dayendBillsUnit')}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.otherCard, { backgroundColor: theme.surfaceSubtle }]}>
-                    <Ionicons name="trending-up-outline" size={16} color="#059669" />
-                    <Text style={[styles.otherLabel, { color: theme.textMuted }]}>
-                      {t('dayendGrossProfit')}
-                    </Text>
-                    <Text style={[styles.otherVal, { color: '#059669' }]}>
-                      +{settings.currencySymbol} {Math.max(0, todayGrossProfit).toLocaleString()}
-                    </Text>
-                  </View>
                 </View>
-
-                {/* Primary CTA button to Next Step */}
-                <Pressable
-                  onPress={() => setActiveTab('counter')}
-                  style={({ pressed }) => [
-                    styles.primaryCtaBtn,
-                    { backgroundColor: '#059669' },
-                    pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                  ]}>
-                  <Ionicons name="cash" size={20} color="#FFFFFF" />
-                  <Text style={styles.primaryCtaText}>
-                    {t('dayendCtaCount')}
-                  </Text>
-                </Pressable>
               </View>
-            )}
 
-            {/* ==================== TAB 2: DENOMINATION COUNTER ==================== */}
-            {activeTab === 'counter' && (
-              <View style={styles.tabContent}>
-                {/* Quick Helper Tools */}
-                <View style={styles.counterToolsRow}>
-                  <Pressable
-                    onPress={handleAutoMatchExpected}
-                    style={({ pressed }) => [
-                      styles.counterToolBtn,
-                      { backgroundColor: '#ECFDF5', borderColor: '#10B981' },
-                      pressed && { opacity: 0.8 },
-                    ]}>
-                    <Ionicons name="flash" size={14} color="#059669" />
-                    <Text style={[styles.counterToolText, { color: '#059669' }]}>
-                      {t('dayendMatchExpected')}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={handleClearAllDenoms}
-                    style={({ pressed }) => [
-                      styles.counterToolBtn,
-                      { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
-                      pressed && { opacity: 0.8 },
-                    ]}>
-                    <Ionicons name="refresh-outline" size={14} color={theme.textMuted} />
-                    <Text style={[styles.counterToolText, { color: theme.textSecondary }]}>
-                      {t('dayendClearAll')}
-                    </Text>
-                  </Pressable>
+              {/* 2) Expected cash, printed as arithmetic (U4). Lines are the
+                  existing formula's real parts — cash + vasooli - expenses.
+                  There is NO opening-float or refund term in the app's
+                  expected-cash calculation; adding one would change money
+                  maths, so it is not printed here. */}
+              <View style={[styles.arithCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>{t('dayendArithTitle')}</Text>
+                <View style={styles.arithLine}>
+                  <Text style={[styles.arithLabel, { color: theme.textSecondary }]}>+ {t('dayendCashSales')}</Text>
+                  <Text style={[styles.arithVal, { color: theme.text }]}>{settings.currencySymbol} {todayCash.toLocaleString()}</Text>
                 </View>
+                <View style={styles.arithLine}>
+                  <Text style={[styles.arithLabel, { color: theme.textSecondary }]}>+ {t('dayendDebtVasooli')}</Text>
+                  <Text style={[styles.arithVal, { color: theme.text }]}>{settings.currencySymbol} {todayVasooli.toLocaleString()}</Text>
+                </View>
+                <View style={styles.arithLine}>
+                  <Text style={[styles.arithLabel, { color: theme.textSecondary }]}>− {t('dayendShopExpenses')}</Text>
+                  <Text style={[styles.arithVal, { color: theme.text }]}>{settings.currencySymbol} {todayCashOutTotal.toLocaleString()}</Text>
+                </View>
+                <View style={[styles.arithTotal, { borderTopColor: theme.text }]}>
+                  <Text style={[styles.arithTotalLabel, { color: theme.text }]}>= {t('dayendExpectedCash')}</Text>
+                  <Text style={[styles.arithTotalVal, { color: theme.text }]}>
+                    {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
+                  </Text>
+                </View>
+                <Text style={[styles.arithInfo, { color: theme.textSecondary }]}>
+                  {t('dayendOnlineNotInDrawer')}: {settings.currencySymbol} {todayOnline.toLocaleString()}
+                </Text>
+              </View>
 
-                {/* Denomination Rows */}
-                <View style={styles.denominationsList}>
-                  {denominationList.map((item) => {
-                    const count = denominations[item.key] || 0;
-                    const subtotal = item.key === 'coins' ? count : count * item.val;
+              {/* 3) Count the cash (denomination counter, unchanged mechanics) */}
+              <View ref={counterCardRef} style={[styles.arithCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>{t('dayendCountTitle')}</Text>
+            {/* Quick Helper Tools */}
+            <View style={styles.counterToolsRow}>
+              <Pressable
+                onPress={handleAutoMatchExpected}
+                style={({ pressed }) => [
+                  styles.counterToolBtn,
+                  { backgroundColor: '#ECFDF5', borderColor: '#10B981' },
+                  pressed && { opacity: 0.8 },
+                ]}>
+                <Ionicons name="flash" size={14} color="#059669" />
+                <Text style={[styles.counterToolText, { color: '#059669' }]}>
+                  {t('dayendMatchExpected')}
+                </Text>
+              </Pressable>
 
-                    return (
-                      <View
-                        key={item.key}
-                        style={[
-                          styles.denomRow,
-                          { backgroundColor: theme.card, borderColor: theme.border },
-                          count > 0 && { borderColor: item.color, backgroundColor: item.bg + '15' },
-                        ]}>
-                        {/* Denom Badge */}
-                        <View style={[styles.denomBadge, { backgroundColor: item.bg }]}>
-                          <Text style={[styles.denomBadgeText, { color: item.color }]}>
-                            {t(item.labelKey)}
-                          </Text>
-                        </View>
+              <Pressable
+                onPress={handleClearAllDenoms}
+                style={({ pressed }) => [
+                  styles.counterToolBtn,
+                  { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+                  pressed && { opacity: 0.8 },
+                ]}>
+                <Ionicons name="refresh-outline" size={14} color={theme.textMuted} />
+                <Text style={[styles.counterToolText, { color: theme.textSecondary }]}>
+                  {t('dayendClearAll')}
+                </Text>
+              </Pressable>
+            </View>
+            {/* Denomination Rows */}
+            <View style={styles.denominationsList}>
+              {denominationList.map((item) => {
+                const count = denominations[item.key] || 0;
+                const subtotal = item.key === 'coins' ? count : count * item.val;
 
-                        {/* Controls */}
-                        {item.key === 'coins' ? (
-                          <View style={styles.coinsInputWrap}>
-                            <Text style={[styles.currencyPrefix, { color: theme.textMuted }]}>
-                              {settings.currencySymbol}
-                            </Text>
-                            <TextInput
-                              value={count > 0 ? String(count) : ''}
-                              onChangeText={(t) => setDenomDirect('coins', t)}
-                              keyboardType="numeric"
-                              placeholder="0"
-                              placeholderTextColor={theme.textMuted}
-                              style={[styles.coinsInput, { color: theme.text }]}
-                            />
-                          </View>
-                        ) : (
-                          <View style={styles.stepperWrap}>
-                            <Pressable
-                              onPress={() => updateDenom(item.key, -1)}
-                              hitSlop={8}
-                              style={({ pressed }) => [
-                                styles.stepBtn,
-                                { backgroundColor: theme.surfaceSubtle },
-                                pressed && { opacity: 0.7 },
-                              ]}>
-                              <Ionicons name="remove" size={16} color={theme.text} />
-                            </Pressable>
+                return (
+                  <View
+                    key={item.key}
+                    style={[
+                      styles.denomRow,
+                      { backgroundColor: theme.card, borderColor: theme.border },
+                      count > 0 && { borderColor: item.color, backgroundColor: item.bg + '15' },
+                    ]}>
+                    {/* Denom Badge */}
+                    <View style={[styles.denomBadge, { backgroundColor: item.bg }]}>
+                      <Text style={[styles.denomBadgeText, { color: item.color }]}>
+                        {t(item.labelKey)}
+                      </Text>
+                    </View>
 
-                            <TextInput
-                              value={count > 0 ? String(count) : ''}
-                              onChangeText={(t) => setDenomDirect(item.key, t)}
-                              keyboardType="numeric"
-                              placeholder="0"
-                              placeholderTextColor={theme.textMuted}
-                              style={[styles.denomCountInput, { color: theme.text }]}
-                            />
-
-                            <Pressable
-                              onPress={() => updateDenom(item.key, 1)}
-                              hitSlop={8}
-                              style={({ pressed }) => [
-                                styles.stepBtn,
-                                { backgroundColor: theme.surfaceSubtle },
-                                pressed && { opacity: 0.7 },
-                              ]}>
-                              <Ionicons name="add" size={16} color={theme.text} />
-                            </Pressable>
-                          </View>
-                        )}
-
-                        {/* Subtotal */}
-                        <View style={styles.denomSubtotalCol}>
-                          <Text style={[styles.denomSubtotalVal, { color: item.color }]}>
-                            {settings.currencySymbol} {subtotal.toLocaleString()}
-                          </Text>
-                        </View>
+                    {/* Controls */}
+                    {item.key === 'coins' ? (
+                      <View style={styles.coinsInputWrap}>
+                        <Text style={[styles.currencyPrefix, { color: theme.textMuted }]}>
+                          {settings.currencySymbol}
+                        </Text>
+                        <TextInput
+                          value={count > 0 ? String(count) : ''}
+                          onChangeText={(t) => setDenomDirect('coins', t)}
+                          keyboardType="numeric"
+                          placeholder="0"
+                          placeholderTextColor={theme.textMuted}
+                          style={[styles.coinsInput, { color: theme.text }]}
+                        />
                       </View>
-                    );
-                  })}
-                </View>
+                    ) : (
+                      <View style={styles.stepperWrap}>
+                        <Pressable
+                          onPress={() => updateDenom(item.key, -1)}
+                          hitSlop={8}
+                          style={({ pressed }) => [
+                            styles.stepBtn,
+                            { backgroundColor: theme.surfaceSubtle },
+                            pressed && { opacity: 0.7 },
+                          ]}>
+                          <Ionicons name="remove" size={16} color={theme.text} />
+                        </Pressable>
 
-                {/* Primary CTA button to Step 3 */}
-                <Pressable
-                  onPress={() => setActiveTab('confirm')}
-                  style={({ pressed }) => [
-                    styles.primaryCtaBtn,
-                    { backgroundColor: '#059669', marginTop: Spacing.md },
-                    pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                  ]}>
-                  <Ionicons name="checkmark-done-circle" size={20} color="#FFFFFF" />
-                  <Text style={styles.primaryCtaText}>
-                    {t('dayendCtaVerify')}
+                        <TextInput
+                          value={count > 0 ? String(count) : ''}
+                          onChangeText={(t) => setDenomDirect(item.key, t)}
+                          keyboardType="numeric"
+                          placeholder="0"
+                          placeholderTextColor={theme.textMuted}
+                          style={[styles.denomCountInput, { color: theme.text }]}
+                        />
+
+                        <Pressable
+                          onPress={() => updateDenom(item.key, 1)}
+                          hitSlop={8}
+                          style={({ pressed }) => [
+                            styles.stepBtn,
+                            { backgroundColor: theme.surfaceSubtle },
+                            pressed && { opacity: 0.7 },
+                          ]}>
+                          <Ionicons name="add" size={16} color={theme.text} />
+                        </Pressable>
+                      </View>
+                    )}
+
+                    {/* Subtotal */}
+                    <View style={styles.denomSubtotalCol}>
+                      <Text style={[styles.denomSubtotalVal, { color: item.color }]}>
+                        {settings.currencySymbol} {subtotal.toLocaleString()}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+                <View style={[styles.arithTotal, { borderTopColor: theme.text }]}>
+                  <Text style={[styles.arithTotalLabel, { color: theme.text }]}>{t('dayendCountedLine')}</Text>
+                  <Text style={[styles.arithTotalVal, { color: '#059669' }]}>
+                    {settings.currencySymbol} {countedCash.toLocaleString()}
                   </Text>
-                </Pressable>
+                </View>
               </View>
-            )}
 
-            {/* ==================== TAB 3: CONFIRM & REPORT ==================== */}
-            {activeTab === 'confirm' && (
-              <View style={styles.tabContent}>
-                {/* Comparison Result Banner */}
-                {difference === 0 ? (
-                  <View style={[styles.resultBanner, { backgroundColor: '#ECFDF5', borderColor: '#10B981' }]}>
-                    <View style={styles.bannerIconCircleGreen}>
-                      <Ionicons name="checkmark-circle" size={32} color="#059669" />
-                    </View>
-                    <Text style={styles.bannerTitleGreen}>
-                      {t('dayendPerfectTitle')}
-                    </Text>
-                    <Text style={styles.bannerSubGreen}>
-                      {t('dayendPerfectSub')}
-                    </Text>
-                  </View>
-                ) : difference > 0 ? (
-                  <View style={[styles.resultBanner, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
-                    <View style={styles.bannerIconCircleAmber}>
-                      <Ionicons name="alert-circle" size={32} color="#D97706" />
-                    </View>
-                    <Text style={styles.bannerTitleAmber}>
-                      {`${t('dayendSurplusPre')}${settings.currencySymbol}${difference.toLocaleString()}`}
-                    </Text>
-                    <Text style={styles.bannerSubAmber}>
-                      {t('dayendSurplusSub')}
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={[styles.resultBanner, { backgroundColor: '#FEE2E2', borderColor: '#EF4444' }]}>
-                    <View style={styles.bannerIconCircleRed}>
-                      <Ionicons name="warning" size={32} color="#DC2626" />
-                    </View>
-                    <Text style={styles.bannerTitleRed}>
-                      {`${t('dayendShortagePre')}${settings.currencySymbol}${Math.abs(difference).toLocaleString()}`}
-                    </Text>
-                    <Text style={styles.bannerSubRed}>
-                      {t('dayendShortageSub')}
-                    </Text>
+              {/* 4) The difference, in plain words + today's REAL movements only (D5/D6) */}
+              <View
+                style={[
+                  styles.diffBand,
+                  difference === 0
+                    ? { backgroundColor: '#ECFDF5', borderColor: '#10B981' }
+                    : difference > 0
+                      ? { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }
+                      : { backgroundColor: '#FEE2E2', borderColor: '#EF4444' },
+                ]}>
+                <Text
+                  style={[
+                    styles.diffTitle,
+                    { color: difference === 0 ? '#065F46' : difference > 0 ? '#92400E' : '#991B1B' },
+                  ]}>
+                  {difference === 0
+                    ? t('dayendDiffExact')
+                    : `${settings.currencySymbol} ${Math.abs(difference).toLocaleString()} ${difference > 0 ? t('dayendDiffOverWord') : t('dayendDiffShortWord')}`}
+                </Text>
+                {difference !== 0 && (udhaarBills.length > 0 || todayCashOutTotal > 0) && (
+                  <View style={styles.movementsWrap}>
+                    <Text style={[styles.movementsTitle, { color: theme.text }]}>{t('dayendMovementsTitle')}</Text>
+                    {udhaarBills.map((sl) => (
+                      <View key={sl.id} style={styles.movementRow}>
+                        <Text style={[styles.movementLabel, { color: theme.textSecondary }]}>
+                          {t('dayendMovementUdhaarBill')} · {sl.customerName || sl.billNumber}
+                        </Text>
+                        <Text style={[styles.movementVal, { color: theme.text }]}>
+                          {settings.currencySymbol} {getPaymentBreakdown(sl).baki.toLocaleString()}
+                        </Text>
+                      </View>
+                    ))}
+                    {todayCashOutTotal > 0 && (
+                      <View style={styles.movementRow}>
+                        <Text style={[styles.movementLabel, { color: theme.textSecondary }]}>{t('dayendMovementPayouts')}</Text>
+                        <Text style={[styles.movementVal, { color: theme.text }]}>
+                          {settings.currencySymbol} {todayCashOutTotal.toLocaleString()}
+                        </Text>
+                      </View>
+                    )}
                   </View>
                 )}
-
-                {/* Quick Summary Comparison Box */}
-                <View style={[styles.summaryBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                  <View style={styles.summaryBoxRow}>
-                    <Text style={[styles.summaryBoxLabel, { color: theme.textSecondary }]}>
-                      {t('dayendExpectedLabel')}
-                    </Text>
-                    <Text style={[styles.summaryBoxVal, { color: theme.text }]}>
-                      {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
-                    </Text>
-                  </View>
-
-                  <View style={styles.summaryBoxRow}>
-                    <Text style={[styles.summaryBoxLabel, { color: theme.textSecondary }]}>
-                      {t('dayendCountedLabel')}
-                    </Text>
-                    <Text style={[styles.summaryBoxVal, { color: '#059669', fontWeight: '800' }]}>
-                      {settings.currencySymbol} {countedCash.toLocaleString()}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.summaryDivider, { backgroundColor: theme.border }]} />
-
-                  <View style={styles.summaryBoxRow}>
-                    <Text style={[styles.summaryBoxLabel, { color: theme.text, fontWeight: '700' }]}>
-                      {t('dayendNetDiffLabel')}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.summaryBoxVal,
-                        {
-                          color: difference === 0 ? '#059669' : difference > 0 ? '#D97706' : '#DC2626',
-                          fontWeight: '800',
-                          fontSize: 18,
-                        },
-                      ]}>
-                      {difference === 0
-                        ? t('dayendZeroOk')
-                        : `${difference > 0 ? '+' : ''}${settings.currencySymbol} ${difference.toLocaleString()}`}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Optional Closing Notes / Discrepancy Reason */}
-                <View style={styles.notesWrap}>
-                  <Text style={[styles.notesLabel, { color: theme.textSecondary }]}>
-                    {t('dayendNotesLabel')}
-                  </Text>
-                  <TextInput
-                    value={closingNotes}
-                    onChangeText={setClosingNotes}
-                    placeholder={t('dayendNotesPlaceholder')}
-                    placeholderTextColor={theme.textMuted}
-                    multiline
-                    style={[
-                      styles.notesInput,
-                      { backgroundColor: theme.card, borderColor: theme.border, color: theme.text },
-                    ]}
-                  />
-                </View>
-
-                {/* Action Buttons: WhatsApp + Print + Save Closing */}
-                <View style={styles.finalActionsWrap}>
-                  {/* Viral UX (VU-02): Share Barkat Story to WhatsApp Status */}
-                  <Pressable
-                    onPress={handleShareBarkatStatus}
-                    style={({ pressed }) => [
-                      styles.actionFullBtn,
-                      { backgroundColor: '#065F46', borderWidth: 1.5, borderColor: '#F59E0B' },
-                      pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                    ]}>
-                    <Ionicons name="sparkles" size={19} color="#FBBF24" />
-                    <Text style={[styles.actionBtnTextWhite, { fontWeight: '700' }]}>
-                      {t('dayendBarkatBtn')}
-                    </Text>
-                  </Pressable>
-
-                  {/* Button 1: WhatsApp Daily Closing Report */}
-                  <Pressable
-                    onPress={handleShareWhatsApp}
-                    style={({ pressed }) => [
-                      styles.actionFullBtn,
-                      { backgroundColor: '#25D366' },
-                      pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                    ]}>
-                    <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-                    <Text style={styles.actionBtnTextWhite}>
-                      {t('dayendWhatsAppReportBtn')}
-                    </Text>
-                  </Pressable>
-
-                  {/* Button 2: Print Thermal Closing Slip */}
-                  <Pressable
-                    onPress={handlePrintClosingSlip}
-                    style={({ pressed }) => [
-                      styles.actionFullBtn,
-                      { backgroundColor: '#1E293B' },
-                      pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                    ]}>
-                    <Ionicons name="print-outline" size={20} color="#FFFFFF" />
-                    <Text style={styles.actionBtnTextWhite}>
-                      {t('dayendPrintSlipBtn')}
-                    </Text>
-                  </Pressable>
-
-                  {/* Button 3: Save & Close Daily Closing */}
-                  <Pressable
-                    onPress={handleSaveClosing}
-                    disabled={isSaving || hasSaved}
-                    style={({ pressed }) => [
-                      styles.actionFullBtn,
-                      { backgroundColor: hasSaved ? '#059669' : '#047857' },
-                      pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                    ]}>
-                    {isSaving ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : hasSaved ? (
-                      <>
-                        <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
-                        <Text style={styles.actionBtnTextWhite}>
-                          {t('dayendSavedBtn')}
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <Ionicons name="save-outline" size={20} color="#FFFFFF" />
-                        <Text style={styles.actionBtnTextWhite}>
-                          {t('dayendSaveBtn')}
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
               </View>
-            )}
+
+              {/* Notes (unchanged) */}
+              <View style={styles.notesWrap}>
+                <Text style={[styles.notesLabel, { color: theme.textSecondary }]}>{t('dayendNotesLabel')}</Text>
+                <TextInput
+                  value={closingNotes}
+                  onChangeText={setClosingNotes}
+                  placeholder={t('dayendNotesPlaceholder')}
+                  placeholderTextColor={theme.textMuted}
+                  multiline
+                  style={[styles.notesInput, { backgroundColor: theme.card, borderColor: theme.border, color: theme.text }]}
+                />
+              </View>
+
+              {/* Share / print (unchanged actions, now secondary to Close) */}
+              <View style={styles.finalActionsWrap}>
+                <Pressable
+                  onPress={handleShareBarkatStatus}
+                  style={({ pressed }) => [
+                    styles.actionFullBtn,
+                    { backgroundColor: '#065F46', borderWidth: 1.5, borderColor: '#F59E0B' },
+                    pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+                  ]}>
+                  <Ionicons name="sparkles" size={19} color="#FBBF24" />
+                  <Text style={[styles.actionBtnTextWhite, { fontWeight: '700' }]}>{t('dayendBarkatBtn')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleShareWhatsApp}
+                  style={({ pressed }) => [
+                    styles.actionFullBtn,
+                    { backgroundColor: '#25D366' },
+                    pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+                  ]}>
+                  <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
+                  <Text style={styles.actionBtnTextWhite}>{t('dayendWhatsAppReportBtn')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handlePrintClosingSlip}
+                  style={({ pressed }) => [
+                    styles.actionFullBtn,
+                    { backgroundColor: '#1E293B' },
+                    pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+                  ]}>
+                  <Ionicons name="print-outline" size={20} color="#FFFFFF" />
+                  <Text style={styles.actionBtnTextWhite}>{t('dayendPrintSlipBtn')}</Text>
+                </Pressable>
+              </View>
+
+              {/* Previous closing record + reopen mark (U6/D7) */}
+              {prevRecord && (
+                <View style={[styles.prevRecordCard, { backgroundColor: theme.surfaceSubtle, borderColor: theme.border }]}>
+                  <Text style={[styles.prevRecordText, { color: theme.textSecondary }]}>
+                    {t('dayendPrevClosed')} · {new Date(prevRecord.timestamp).toLocaleDateString(language === 'ur' ? 'ur-PK' : 'en-US', { day: 'numeric', month: 'short' })} · {t('dayendExpectedShort')} {settings.currencySymbol} {prevRecord.expectedCash.toLocaleString()} · {t('dayendCountedShort')} {settings.currencySymbol} {prevRecord.countedCash.toLocaleString()}
+                  </Text>
+                  {prevRecord.reopenedAt ? (
+                    <View style={styles.reopenMark}>
+                      <Text style={styles.reopenMarkText}>
+                        {t('dayendReopenedAt')} {new Date(prevRecord.reopenedAt).toLocaleTimeString(language === 'ur' ? 'ur-PK' : 'en-US', { hour: 'numeric', minute: '2-digit' })}
+                      </Text>
+                    </View>
+                  ) : (
+                    isPrevDayRecord && (
+                      <Pressable onPress={handleReopenPrevious} hitSlop={8} style={styles.reopenBtn}>
+                        <Ionicons name="lock-open-outline" size={14} color="#B45309" />
+                        <Text style={styles.reopenBtnText}>{t('dayendReopenBtn')}</Text>
+                      </Pressable>
+                    )
+                  )}
+                </View>
+              )}
+            </View>
           </ScrollView>
 
-          {/* Persistent Bottom Sticky Tally Bar across all tabs */}
-          <View style={[styles.stickyFooter, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
-            <View style={styles.stickyFooterCol}>
-              <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {t('dayendCountedShort')}
-              </Text>
-              <Text style={[styles.stickyFooterVal, { color: '#059669' }]}>
-                {settings.currencySymbol} {countedCash.toLocaleString()}
-              </Text>
-            </View>
-
-            <View style={styles.stickyDivider} />
-
-            <View style={styles.stickyFooterCol}>
-              <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {t('dayendExpectedShort')}
-              </Text>
-              <Text style={[styles.stickyFooterVal, { color: theme.text }]}>
-                {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()}
-              </Text>
-            </View>
-
-            <View style={styles.stickyDivider} />
-
-            <View style={styles.stickyFooterCol}>
-              <Text style={[styles.stickyFooterLabel, { color: theme.textMuted }]}>
-                {t('dayendDiffShort')}
-              </Text>
-              <Text
-                style={[
-                  styles.stickyFooterVal,
-                  {
-                    color: difference === 0 ? '#059669' : difference > 0 ? '#D97706' : '#DC2626',
-                  },
-                ]}>
-                {difference === 0 ? '✓ 0' : `${difference > 0 ? '+' : ''}${difference.toLocaleString()}`}
-              </Text>
-            </View>
+          {/* Sticky Close bar (D7 two-step commit): first tap arms, second confirms */}
+          <View style={[styles.closeBar, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
+            <Text style={[styles.closeBarMeta, { color: theme.textSecondary }]}>
+              {t('dayendCountedShort')} {settings.currencySymbol} {countedCash.toLocaleString()} · {t('dayendExpectedShort')} {settings.currencySymbol} {todayNetCashInDrawer.toLocaleString()} · {t('dayendDiffShort')} {difference === 0 ? '0' : `${difference > 0 ? '+' : ''}${difference.toLocaleString()}`}
+            </Text>
+            <Pressable
+              onPress={() => {
+                if (hasSaved) return;
+                if (!closeArmed) {
+                  setCloseArmed(true);
+                  return;
+                }
+                handleSaveClosing();
+              }}
+              disabled={isSaving || hasSaved}
+              style={({ pressed }) => [
+                styles.closeBtn,
+                { backgroundColor: hasSaved ? '#059669' : closeArmed ? '#B45309' : '#059669' },
+                pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+              ]}>
+              {isSaving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.closeBtnText}>
+                  {hasSaved
+                    ? t('dayendSavedBtn')
+                    : closeArmed
+                      ? `${t('dayendConfirmCloseBtn')} — ${settings.currencySymbol} ${todayNetCashInDrawer.toLocaleString()}`
+                      : `${t('dayendCloseBtn')} — ${settings.currencySymbol} ${todayNetCashInDrawer.toLocaleString()} ${t('dayendExpectedShort')}`}
+                </Text>
+              )}
+            </Pressable>
           </View>
         </View>
-        {/* One-time Day-End hint: where the cash counting lives. */}
-        {visible && !teaching.hints.dayend && activeTab === 'summary' && (
+        {/* One-time Day-End hint: where the cash counting lives (the counter card). */}
+        {visible && !teaching.hints.dayend && (
           <CoachMark
-            targetRef={counterTabRef}
+            targetRef={counterCardRef}
             stepTag={t('teachHintDayendTag')}
             title={t('teachHintDayendT')}
             body={t('teachHintDayendB')}
-            kind="action"
+            kind="look"
             tapLine={t('teachTapGlowing')}
             nextLabel={t('teachNext')}
             skipLabel={t('teachSkip')}
+            onNext={() => markHintSeen('dayend')}
             onSkip={() => markHintSeen('dayend')}
           />
         )}
@@ -1432,7 +1259,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  // Sticky Bottom Footer
+  // Sticky Bottom Footer (legacy tally styles kept for reference; the bar
+  // below replaced it in the Ritual Page build)
   stickyFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1457,5 +1285,175 @@ const styles = StyleSheet.create({
     width: 1,
     height: 24,
     backgroundColor: '#E2E8F0',
+  },
+
+  // ===== Ritual Page (concept A) =====
+  storyLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  storyHero: {
+    fontSize: 40,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  statRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  statCard: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    padding: 10,
+    gap: 2,
+  },
+  statLabel: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  statVal: {
+    fontSize: 17,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  arithCard: {
+    borderWidth: 1,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  arithLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 5,
+  },
+  arithLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  arithVal: {
+    fontSize: 16,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  arithTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 2,
+    marginTop: 8,
+    paddingTop: 10,
+  },
+  arithTotalLabel: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  arithTotalVal: {
+    fontSize: 20,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  arithInfo: {
+    fontSize: 12.5,
+    marginTop: 8,
+  },
+  diffBand: {
+    borderWidth: 1.5,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+  },
+  diffTitle: {
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  movementsWrap: {
+    marginTop: 10,
+    gap: 4,
+  },
+  movementsTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  movementRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  movementLabel: {
+    fontSize: 13.5,
+    flex: 1,
+  },
+  movementVal: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  prevRecordCard: {
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    padding: 12,
+    gap: 8,
+  },
+  prevRecordText: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  reopenMark: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFEDD5',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  reopenMarkText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#9A3412',
+  },
+  reopenBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  reopenBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  closeBar: {
+    borderTopWidth: 1,
+    paddingHorizontal: Spacing.md,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  closeBarMeta: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  closeBtn: {
+    borderRadius: BorderRadius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtnText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
   },
 });

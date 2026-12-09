@@ -277,5 +277,6 @@ export interface DailyClosingRecord {
   difference: number;
   denominations: DenominationCounts;
   notes?: string;
+  reopenedAt?: number; // U6/D7: permanent "Reopened at <time>" mark; never removable once set
 }
 
