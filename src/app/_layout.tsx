@@ -1,3 +1,4 @@
+import '@/utils/fontScaleShim'; // DEV-ONLY 1.3x font shim — must stay the first import
 import React from 'react';
 import { Slot } from 'expo-router';
 import { useFonts } from 'expo-font';
