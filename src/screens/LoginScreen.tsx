@@ -266,7 +266,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onContinueAsGuest }) =
                 <Text style={[styles.guestBtnText, { color: theme.text }]} numberOfLines={1}>
                   {t('loginContinueAsGuestOffline')}
                 </Text>
-                <Text style={{ fontSize: 10.5, color: theme.textMuted, marginTop: 1 }}>
+                <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 1 }}>
                   {t('loginGuestDesc')}
                 </Text>
               </View>
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
   },
   statusBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: '#15803D',
   },
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     ...Shadows.sm,
   },
   langText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   langTextBold: {
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   appSubtitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     marginTop: 4,
     textAlign: 'center',
     lineHeight: 17,
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   },
   errorBannerText: {
     color: '#991B1B',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     flex: 1,
   },
@@ -455,12 +455,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   featureTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
   featureDesc: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     marginTop: 1,
     lineHeight: 15,
   },
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   },
   googleBtnText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.1,
   },
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     height: 1,
   },
   dividerText: {
-    fontSize: 10,
+    fontSize: 11.5,
     fontWeight: '700',
     textTransform: 'uppercase',
   },
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   guestBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   footerText: {
-    fontSize: 10,
+    fontSize: 11,
     textAlign: 'center',
   },
   legalLinksRow: {
@@ -558,11 +558,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   legalLinkText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },
   legalDot: {
-    fontSize: 11,
+    fontSize: 12,
   },
 });
