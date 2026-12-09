@@ -369,22 +369,24 @@ export const ProductsScreen: React.FC = () => {
                       key={p.id}
                       ref={idx === 0 ? firstAttnRef : undefined}
                       style={[styles.attnItem, { backgroundColor: cardBg, borderColor: softBorder }]}>
-                      <View style={[styles.attnThumb, { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' }]}>
-                        <ProductImage
-                          uri={p.image || p.imageUri}
-                          productId={p.id}
-                          style={styles.attnThumbImg}
-                          resizeMode="cover"
-                          fallbackColor={EMERALD}
-                          fallbackSize={20}
-                          iconName={productIconFor(p.name, p.category)}
-                        />
-                      </View>
-                      <View style={styles.attnMid}>
-                        <Text style={[styles.attnName, { color: theme.text }]} numberOfLines={2}>
-                          {isUrdu && p.nameUrdu ? p.nameUrdu : p.name}
-                        </Text>
-                        <Text style={[styles.attnStock, { color: w.color }]}>{w.label}</Text>
+                      <View style={styles.attnTopRow}>
+                        <View style={[styles.attnThumb, { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' }]}>
+                          <ProductImage
+                            uri={p.image || p.imageUri}
+                            productId={p.id}
+                            style={styles.attnThumbImg}
+                            resizeMode="cover"
+                            fallbackColor={EMERALD}
+                            fallbackSize={20}
+                            iconName={productIconFor(p.name, p.category)}
+                          />
+                        </View>
+                        <View style={styles.attnMid}>
+                          <Text style={[styles.attnName, { color: theme.text }]} numberOfLines={2}>
+                            {isUrdu && p.nameUrdu ? p.nameUrdu : p.name}
+                          </Text>
+                          <Text style={[styles.attnStock, { color: w.color }]}>{w.label}</Text>
+                        </View>
                       </View>
                       <Pressable
                         onPress={() => setStockProduct(p)}
@@ -558,7 +560,7 @@ export const ProductsScreen: React.FC = () => {
                             iconName={productIconFor(product.name, product.category)}
                           />
                         </View>
-                        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={2}>
+                        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={3}>
                           {isUrdu && product.nameUrdu ? product.nameUrdu : product.name}
                         </Text>
                         <Text
@@ -718,17 +720,19 @@ const styles = StyleSheet.create({
   attnCount: { fontSize: 13, fontWeight: '800' },
   attnRail: { gap: 9, paddingHorizontal: 12 },
   attnItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    // 248 -> 300 (Products cycle): at 248 the name column got ~100px and
-    // names truncated to "Dettol A…" despite the rail scrolling freely.
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    // Two-row card (verification fix): the Add Stock button used to sit
+    // beside the name and left it only ~116px, so names still truncated to
+    // "Dettol / Antisepti…" at 300px wide. Name row now gets the full card
+    // width (~226px for text); the button is full-width below it.
     width: 300,
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
     padding: 9,
   },
+  attnTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   attnThumb: {
     width: 46,
     height: 46,
@@ -745,7 +749,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#059669',
     borderRadius: 11,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 12,
+    marginTop: 9,
+    alignItems: 'center',
   },
   restockBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
   topActionBar: {
