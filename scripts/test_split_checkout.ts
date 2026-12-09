@@ -474,6 +474,159 @@ async function runTests() {
     assert(prodAfterRefund?.stock === 20, `Test 8.8: Stock restored back to 20`);
   }
 
+
+  // -------------------------------------------------------------------------
+  // TEST 9: Fixed discount — added at Counter cycle (discount was untested).
+  // 1500 bill, Rs 200 fixed discount, paid in full -> total 1300.
+  // -------------------------------------------------------------------------
+  console.log('\n--- TEST 9: Fixed discount (1500 - 200 = 1300) ---');
+  {
+    const db = new TestStorageAdapter();
+    await db.init();
+    await db.run(
+      `INSERT INTO products (id, name, price, costPrice, stock, category, unit, syncStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?)`,
+      [sampleProduct.id, sampleProduct.name, sampleProduct.price, sampleProduct.costPrice, sampleProduct.stock, sampleProduct.category, sampleProduct.unit, Date.now(), Date.now()]
+    );
+    const result = await SaleRepository.completeSaleTransaction(
+      { items: [sampleCartItem], paymentMethod: 'cash', discount: 200, discountType: 'fixed', tenderedCash: 1300 },
+      db
+    );
+    assert(result.success === true, 'Test 9.1: Discounted sale succeeds');
+    assert(result.sale?.total === 1300, `Test 9.2: Total is 1300 after Rs 200 fixed discount (actual: ${result.sale?.total})`);
+    assert(result.sale?.discount === 200, `Test 9.3: Stored discount amount is 200 (actual: ${result.sale?.discount})`);
+    assert(result.sale?.amountPaid === 1300, 'Test 9.4: amountPaid equals discounted total');
+    const prodAfter = await db.get<any>(`SELECT * FROM products WHERE id = ?`, [sampleProduct.id]);
+    assert(prodAfter?.stock === 19, 'Test 9.5: Stock deducted on discounted sale');
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 10: Percent discount — 10% of 1500 = 150 -> total 1350
+  // -------------------------------------------------------------------------
+  console.log('\n--- TEST 10: Percent discount (10% of 1500 = 150) ---');
+  {
+    const db = new TestStorageAdapter();
+    await db.init();
+    await db.run(
+      `INSERT INTO products (id, name, price, costPrice, stock, category, unit, syncStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?)`,
+      [sampleProduct.id, sampleProduct.name, sampleProduct.price, sampleProduct.costPrice, sampleProduct.stock, sampleProduct.category, sampleProduct.unit, Date.now(), Date.now()]
+    );
+    const result = await SaleRepository.completeSaleTransaction(
+      { items: [sampleCartItem], paymentMethod: 'cash', discount: 10, discountType: 'percent', tenderedCash: 1350 },
+      db
+    );
+    assert(result.success === true, 'Test 10.1: Percent-discount sale succeeds');
+    assert(result.sale?.total === 1350, `Test 10.2: Total is 1350 after 10% discount (actual: ${result.sale?.total})`);
+    assert(result.sale?.discount === 150, `Test 10.3: Stored discount amount is 150 (actual: ${result.sale?.discount})`);
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 11: Discount + split payment — baki is computed on the DISCOUNTED
+  // total: 1500 - 200 = 1300; 1000 cash -> baki 300 to khata.
+  // -------------------------------------------------------------------------
+  console.log('\n--- TEST 11: Discount + split (1300 total, 1000 cash, baki 300) ---');
+  {
+    const db = new TestStorageAdapter();
+    await db.init();
+    await db.run(
+      `INSERT INTO products (id, name, price, costPrice, stock, category, unit, syncStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?)`,
+      [sampleProduct.id, sampleProduct.name, sampleProduct.price, sampleProduct.costPrice, sampleProduct.stock, sampleProduct.category, sampleProduct.unit, Date.now(), Date.now()]
+    );
+    const custId = 'cust-ali-11';
+    await db.run(
+      `INSERT INTO customers (id, name, phone, balance, syncStatus, createdAt, updatedAt)
+       VALUES (?, 'Ali Khan', '03001234567', 300, 'synced', ?, ?)`,
+      [custId, Date.now(), Date.now()]
+    );
+    const result = await SaleRepository.completeSaleTransaction(
+      {
+        items: [sampleCartItem],
+        paymentMethod: 'cash',
+        discount: 200,
+        discountType: 'fixed',
+        tenderedCash: 1000,
+        customerId: custId,
+        customerName: 'Ali Khan',
+        customerPhone: '03001234567',
+      },
+      db
+    );
+    assert(result.success === true, 'Test 11.1: Discount + split sale succeeds');
+    assert(result.sale?.total === 1300, `Test 11.2: Total is discounted 1300 (actual: ${result.sale?.total})`);
+    const cust = await db.get<any>(`SELECT * FROM customers WHERE id = ?`, [custId]);
+    assert(cust?.balance === 600, `Test 11.3: Khata grows by baki 300 only (300 -> 600, actual: ${cust?.balance})`);
+    const ktxRows = await db.all<any>(`SELECT * FROM khata_transactions WHERE customerId = ?`, [custId]);
+    assert(ktxRows.length === 1 && ktxRows[0]?.amount === 300, 'Test 11.4: Khata row is 300 (baki on discounted total)');
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 12: Discount larger than the bill clamps at zero, never negative.
+  // -------------------------------------------------------------------------
+  console.log('\n--- TEST 12: Over-discount clamps to zero ---');
+  {
+    const db = new TestStorageAdapter();
+    await db.init();
+    await db.run(
+      `INSERT INTO products (id, name, price, costPrice, stock, category, unit, syncStatus, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?)`,
+      [sampleProduct.id, sampleProduct.name, sampleProduct.price, sampleProduct.costPrice, sampleProduct.stock, sampleProduct.category, sampleProduct.unit, Date.now(), Date.now()]
+    );
+    const result = await SaleRepository.completeSaleTransaction(
+      { items: [sampleCartItem], paymentMethod: 'cash', discount: 5000, discountType: 'fixed' },
+      db
+    );
+    assert(result.success === true, 'Test 12.1: Over-discounted sale succeeds');
+    assert(result.sale?.total === 0, `Test 12.2: Total clamps to 0, never negative (actual: ${result.sale?.total})`);
+  }
+
+  // -------------------------------------------------------------------------
+  // TEST 13: Cart-add — a multi-item cart built the way the Counter builds
+  // it: two products, quantities 2 and 3. Subtotal and per-product stock
+  // deduction must follow the cart lines exactly.
+  // -------------------------------------------------------------------------
+  console.log('\n--- TEST 13: Cart-add (2 products, qty 2 + 3) ---');
+  {
+    const db = new TestStorageAdapter();
+    await db.init();
+    const sugar: Product = {
+      id: 'prod-sugar-1',
+      name: 'Sugar 1kg',
+      nameUrdu: 'چینی',
+      price: 200,
+      costPrice: 160,
+      stock: 50,
+      category: 'Grocery',
+      unit: 'kg',
+      syncStatus: 'synced',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    for (const prod of [sampleProduct, sugar]) {
+      await db.run(
+        `INSERT INTO products (id, name, price, costPrice, stock, category, unit, syncStatus, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?)`,
+        [prod.id, prod.name, prod.price, prod.costPrice, prod.stock, prod.category, prod.unit, Date.now(), Date.now()]
+      );
+    }
+    const cart: CartItem[] = [
+      { productId: sampleProduct.id, product: sampleProduct, quantity: 2, unitPrice: 1500, total: 3000, costPrice: 1200 },
+      { productId: sugar.id, product: sugar, quantity: 3, unitPrice: 200, total: 600, costPrice: 160 },
+    ];
+    const result = await SaleRepository.completeSaleTransaction(
+      { items: cart, paymentMethod: 'cash', tenderedCash: 3600 },
+      db
+    );
+    assert(result.success === true, 'Test 13.1: Multi-item cart sale succeeds');
+    assert(result.sale?.total === 3600, `Test 13.2: Cart subtotal is 2x1500 + 3x200 = 3600 (actual: ${result.sale?.total})`);
+    assert((result.sale?.items?.length || 0) === 2, 'Test 13.3: Sale stores both cart lines');
+    const wheatAfter = await db.get<any>(`SELECT * FROM products WHERE id = ?`, [sampleProduct.id]);
+    const sugarAfter = await db.get<any>(`SELECT * FROM products WHERE id = ?`, [sugar.id]);
+    assert(wheatAfter?.stock === 18, `Test 13.4: Wheat stock 20 - 2 = 18 (actual: ${wheatAfter?.stock})`);
+    assert(sugarAfter?.stock === 47, `Test 13.5: Sugar stock 50 - 3 = 47 (actual: ${sugarAfter?.stock})`);
+  }
+
   console.log('\n====================================================');
   console.log(`📊 TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);
   console.log('====================================================\n');
