@@ -235,6 +235,22 @@ Two adjustments to the raw ranking, each with its reason:
 12. **Login** — small cycle (type floor + contrast)
 13. **Onboarding** — verification-led cycle
 
+## Approval + changes (user, 2026-12-09)
+
+**Approved order (replaces the proposal above):** Shared components → Day-End → Counter → Receipt → Products → Home / Charge / Khata → Settings → ProductModal → Bill Saved → Login → Onboarding.
+
+**Gate:** the user will send real-phone screenshots (normal + largest font, Urdu). **R9 scores are re-checked against them before cycle 1 starts.** No cycle-1 work until they arrive.
+
+**Decisions recorded:**
+- **Receipt:** body stays a paper replica, small print exempt; only the surrounding UI meets the floors. **Add pinch-to-zoom on the preview** (Receipt cycle).
+- **HeroStatsCard:** add a scrim so text contrast is guaranteed over the artwork (cycle 1, shared components).
+- **Home:** Calm Ring variant with captions at 12px, nothing else changed, prepared for the user's judgement: `design/calm-ring-captions-variant.html` (heroLabel 10.5→12, bohani 11.5→12, ringCap 10.5→12).
+- **Dead code:** removal in its OWN commit inside cycle 1. Pre-deletion checks DONE 2026-12-09: no dynamic imports reference any of the six files (only firebase/GoogleSignin lazy imports exist); no string/navigation references (single-route app, state-based tabs); BarcodeModal's apparent refs were `ProductBarcodeModal`, a different live component. VoiceBillModal stays until the user decides.
+- **Counter cycle safety (runs first in that cycle, before concepts):**
+  - (a) **Legacy pad shell IS reachable by real users.** SaleScreen renders a visible Bill/Pad toggle in the counter's shell strip (hidden only while the barcode scanner is active); default is 'bill', one tap on the calculator button puts any user into QuickBillPad (+ CounterSpotlightTour). It is a live alternate shell, not dead code — removing it is a product decision for the user at the Counter cycle, not a cleanup.
+  - (b) **Test coverage confirmed partial:** charge ✓ and save bill ✓ (test_split_checkout.ts, 66 tests, engine level against real repositories); add items ~ (repository level only, test_barcode_register.ts); **discount ✗ — no test exercises a non-zero discount** (one fixture mention, `discount: 0`). Discount + cart-add tests are added at the Counter cycle's safety step, before any concept work.
+  - (c) Any file splitting of SaleScreen.tsx goes in its own commit with zero visual change.
+
 ## What this audit could not verify
 
 - No screen was rendered at 1.3× font or in Urdu for this audit — R9 scores are structural risk judgements from code, to be proven in each screen's cycle (step F checklists).

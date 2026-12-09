@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calm Ring — Captions at 12px (Variant)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,'Segoe UI',Roboto,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}
+h1{font-size:25px;font-weight:800}
+.sub{color:#475569;font-size:15px;margin:6px 0 26px;max-width:880px;line-height:1.55}
+.row{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.concept{width:360px}
+.chead{margin-bottom:12px}
+.cname{font-size:19px;font-weight:800}
+.badge{display:inline-block;background:#059669;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px}
+.badge.grey{background:#64748B}
+.reason{color:#475569;font-size:14px;margin-top:4px;line-height:1.45}
+.phone{width:360px;background:#F7F6F2;border:1px solid #CBD5E1;border-radius:30px;overflow:hidden;box-shadow:0 10px 28px rgba(15,23,42,.13);padding:22px 20px 26px}
+.flag{margin-top:12px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#78350F}
+.flag b{color:#92400E}
+.ok{margin-top:12px;background:#D1FAE5;border:1px solid #A7F3D0;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#064E3B}
+.ur{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif}
+/* Calm Ring hero — values copied from DashboardScreen.tsx */
+.heroRow{display:flex;justify-content:space-between;gap:14px}
+.heroLabel{font-weight:800;letter-spacing:1.6px;color:#6B675F}
+.heroAmount{font-size:44px;font-weight:800;color:#1F1D1A;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.15}
+.heroAmount .rs{font-size:22px;font-weight:700;color:#6B675F}
+.heroMeta{color:#6B675F;font-variant-numeric:tabular-nums}
+.bohani{font-weight:700;color:#9A7B1C}
+.ringBox{display:flex;flex-direction:column;align-items:center;width:104px;flex:none}
+.ringWrap{position:relative;width:92px;height:92px}
+.ringCenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringPct{font-size:20px;font-weight:800;color:#1F1D1A}
+.ringGoalLbl{font-size:10px;font-weight:700;letter-spacing:1px;color:#6B675F}
+.ringCap{color:#6B675F;font-weight:600;text-align:center;margin-top:6px}
+.cur .heroLabel{font-size:10.5px}.cur .heroMeta{font-size:12.5px;margin-top:3px}.cur .bohani{font-size:11.5px;margin-top:6px}.cur .ringCap{font-size:10.5px}
+.var .heroLabel{font-size:12px}.var .heroMeta{font-size:12.5px;margin-top:3px}.var .bohani{font-size:12px;margin-top:6px}.var .ringCap{font-size:12px}
+.ustrip{margin-top:26px;background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px 18px;width:360px}
+.ustrip .cap{font-size:13px;color:#475569;margin-bottom:6px}
+</style></head>
+<body>
+<h1>Calm Ring — the 12px captions variant</h1>
+<p class="sub">The locked hero, untouched except its three captions. <b>Changed in the variant:</b> "TODAY'S SALES" label 10.5 → 12px · bohani line 11.5 → 12px · ring caption 10.5 → 12px. The 44px amount, the ring, the meta line (already 12.5px), colours and spacing are pixel-identical. Same moment in both: Rs 9,480 of a Rs 12,000 goal (79%).</p>
+<div class="row">
+
+<div class="concept">
+<div class="chead"><div class="cname">Current<span class="badge grey">AS BUILT</span></div>
+<div class="reason">Captions at 10.5 / 11.5px — below the 12px meta floor (R1).</div></div>
+<div class="phone cur">
+  <div class="heroRow">
+    <div>
+      <div class="heroLabel">TODAY'S SALES</div>
+      <div class="heroAmount"><span class="rs">Rs.</span> 9,480</div>
+      <div class="heroMeta">5 bills · Profit Rs 1,120</div>
+      <div class="bohani">✓ First bill 8:42 AM — bohani ho gayi</div>
+    </div>
+    <div class="ringBox">
+      <div class="ringWrap">
+        <svg width="92" height="92"><circle cx="46" cy="46" r="41.5" stroke="#E7E3D3" stroke-width="9" fill="none"/><circle cx="46" cy="46" r="41.5" stroke="#D9A62E" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="260.8" stroke-dashoffset="54.8" transform="rotate(-90 46 46)"/></svg>
+        <div class="ringCenter"><div class="ringPct">79%</div><div class="ringGoalLbl">GOAL</div></div>
+      </div>
+      <div class="ringCap">Rs 12,000 / day</div>
+    </div>
+  </div>
+</div>
+<div class="ustrip"><div class="cap">Urdu label, current 10.5px:</div><div class="ur" style="font-size:10.5px;color:#6B675F;line-height:2">آج کی فروخت</div></div>
+</div>
+
+<div class="concept">
+<div class="chead"><div class="cname">Variant<span class="badge">CAPTIONS 12PX</span></div>
+<div class="reason">Same hero, captions at the floor. Nothing else moved — check the amount and ring against the left phone.</div></div>
+<div class="phone var">
+  <div class="heroRow">
+    <div>
+      <div class="heroLabel">TODAY'S SALES</div>
+      <div class="heroAmount"><span class="rs">Rs.</span> 9,480</div>
+      <div class="heroMeta">5 bills · Profit Rs 1,120</div>
+      <div class="bohani">✓ First bill 8:42 AM — bohani ho gayi</div>
+    </div>
+    <div class="ringBox">
+      <div class="ringWrap">
+        <svg width="92" height="92"><circle cx="46" cy="46" r="41.5" stroke="#E7E3D3" stroke-width="9" fill="none"/><circle cx="46" cy="46" r="41.5" stroke="#D9A62E" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="260.8" stroke-dashoffset="54.8" transform="rotate(-90 46 46)"/></svg>
+        <div class="ringCenter"><div class="ringPct">79%</div><div class="ringGoalLbl">GOAL</div></div>
+      </div>
+      <div class="ringCap">Rs 12,000 / day</div>
+    </div>
+  </div>
+</div>
+<div class="ustrip"><div class="cap">Urdu label, variant 12px:</div><div class="ur" style="font-size:12px;color:#6B675F;line-height:2">آج کی فروخت</div></div>
+<div class="ok"><b>What to judge:</b> only whether the three captions read comfortably now. If yes, this becomes a 3-line style change inside the Home cycle — the hero's design, ring and layout stay locked as agreed.</div>
+</div>
+
+</div>
+</body></html>
