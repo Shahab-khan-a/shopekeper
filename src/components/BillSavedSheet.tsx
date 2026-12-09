@@ -349,7 +349,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
         {sale.isBohani && (
           <Pressable
             onPress={handleBohaniShare}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 12 }}>
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 14 }}>
             <Ionicons name="sparkles" size={16} color="#064E3B" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#064E3B' }}>
               {t('savedShareBohani')}
@@ -359,13 +359,13 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
             onPress={() => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en')}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 12 }}>
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 14 }}>
             <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{t('whatsapp')}</Text>
           </Pressable>
           <Pressable
             onPress={handlePrint}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)', backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 12 }}>
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)', backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 14 }}>
             <Ionicons name="print-outline" size={17} color="#FFFFFF" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>
               {isPrinting ? t('savedPrinting') : t('rcptPrintBtn')}
@@ -383,7 +383,8 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
           <View style={{ alignItems: 'center', gap: 5 }}>
             <Pressable
               onPress={onUndo}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: '#D97706', backgroundColor: 'rgba(255,247,224,0.95)', borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8 }}>
+              hitSlop={6}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: '#D97706', backgroundColor: 'rgba(255,247,224,0.95)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11 }}>
               <Ionicons name="arrow-undo-outline" size={14} color="#92400E" />
               <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#92400E' }}>
                 {t('savedUndoPre')}{undoLeft}{t('savedUndoSecSuffix')}{t('savedUndoWrong')}
