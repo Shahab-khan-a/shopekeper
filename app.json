@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Offline POS Cash Register",
+    "name": "Cash Register: Offline POS",
     "slug": "shopkeeper",
     "version": "1.5.0",
     "orientation": "portrait",
@@ -95,7 +95,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Offline POS Cash Register to use the camera to scan product barcodes.",
+          "cameraPermission": "Allow Cash Register: Offline POS to use the camera to scan product barcodes.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true

@@ -21,14 +21,18 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   LayoutChangeEvent,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
 import type { Language } from '@/constants/translations';
 
 
@@ -192,7 +196,7 @@ const Section: React.FC<{ title: string; theme: ThemeColors; children: React.Rea
   children,
 }) => (
   <View style={styles.sectionWrap}>
-    <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>{title.toUpperCase()}</Text>
+    <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>{title.toUpperCase()}</Text>
     <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       {children}
     </View>
@@ -369,6 +373,11 @@ export const SettingsScreen: React.FC = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [showImportBox, setShowImportBox] = useState(false);
+  // Status List A (Settings cycle): daily-goal inline editor + U9 PIN gate
+  const [goalEditing, setGoalEditing] = useState(false);
+  const [goalDraft, setGoalDraft] = useState('');
+  const [pinGate, setPinGate] = useState<'set' | 'verify' | null>(null);
+  const [pinInput, setPinInput] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Google Drive Backup
@@ -798,6 +807,44 @@ export const SettingsScreen: React.FC = () => {
     }
   };
 
+
+  // U9: reset is guarded by a keeper-set PIN. Only the SHA-256 hash is
+  // stored (AsyncStorage), never the PIN itself. First use sets the PIN.
+  const RESET_PIN_KEY = '@shopkeeper_reset_pin_hash';
+  const openResetGate = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(RESET_PIN_KEY);
+      setPinInput('');
+      setPinGate(stored ? 'verify' : 'set');
+    } catch {
+      setPinGate('set');
+    }
+  };
+  const submitPinGate = async () => {
+    const pin = pinInput.trim();
+    if (!/^\d{4,6}$/.test(pin)) {
+      showAlert({ type: 'warning', title: t('warningAlert'), message: t('setPinInvalid') });
+      return;
+    }
+    try {
+      const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, pin);
+      if (pinGate === 'set') {
+        await AsyncStorage.setItem(RESET_PIN_KEY, hash);
+        setPinGate(null);
+        handleReset();
+      } else {
+        const stored = await AsyncStorage.getItem(RESET_PIN_KEY);
+        if (stored === hash) {
+          setPinGate(null);
+          handleReset();
+        } else {
+          showAlert({ type: 'error', title: t('error'), message: t('setPinWrong') });
+        }
+      }
+    } catch {
+      showAlert({ type: 'error', title: t('error'), message: t('setPinWrong') });
+    }
+  };
 
   const handleReset = () => {
     const confirmMsg = t('resetConfirm');
@@ -1557,12 +1604,82 @@ export const SettingsScreen: React.FC = () => {
         {/* ════════════════════════ SETTINGS TAB ═══════════════════════════════ */}
         {activeSegment === 'settings' && (
           <>
-            {/* Appearance */}
-            <Section title={t('appearanceSection')} theme={theme}>
-              {/* Language */}
-              <RowItem icon="language-outline" iconColor="#7C3AED" iconBg="#EDE9FE" label={t('languageLabel')} theme={theme}>
+            {/* Shop & Language — Status List A first group (Settings cycle).
+                Language lives HERE now (U8): first group, labelled in all
+                three scripts so it can be found without reading the current
+                UI language. Every row carries its current value (U7). */}
+            <Section title={t('setShopLangSection')} theme={theme}>
+              <RowItem icon="language-outline" iconColor="#0284C7" iconBg="#E0F2FE" label="Language · اردو · Roman Urdu" theme={theme}>
                 <LangToggle value={language} onChange={setLanguage} theme={theme} />
               </RowItem>
+              <RowItem
+                icon="flag-outline"
+                iconColor="#D97706"
+                iconBg="#FEF3C7"
+                label={t('setDailyGoalRow')}
+                onPress={() => {
+                  setGoalDraft(String(settings.dailyGoal ?? 12000));
+                  setGoalEditing(!goalEditing);
+                }}
+                theme={theme}>
+                <Text style={[styles.statusValue, { color: theme.textSecondary }]}>
+                  {settings.currencySymbol} {(settings.dailyGoal ?? 12000).toLocaleString()}
+                </Text>
+              </RowItem>
+              {goalEditing && (
+                <View style={[styles.goalEditor, { borderTopColor: theme.border }]}>
+                  <TextInput
+                    value={goalDraft}
+                    onChangeText={setGoalDraft}
+                    keyboardType="numeric"
+                    placeholder="12000"
+                    placeholderTextColor={theme.textMuted}
+                    style={[styles.goalInput, { color: theme.text, borderColor: theme.border }]}
+                  />
+                  <Pressable
+                    onPress={() => {
+                      const v = parseInt(goalDraft.replace(/[^0-9]/g, ''), 10);
+                      if (v > 0) updateSettings({ dailyGoal: v });
+                      setGoalEditing(false);
+                    }}
+                    style={[styles.goalSaveBtn, { backgroundColor: theme.primary }]}>
+                    <Text style={styles.goalSaveText}>{t('save')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setGoalEditing(false)} style={styles.goalCancelBtn}>
+                    <Text style={[styles.goalCancelText, { color: theme.textSecondary }]}>{t('cancel')}</Text>
+                  </Pressable>
+                </View>
+              )}
+              <RowItem
+                icon="happy-outline"
+                iconColor="#059669"
+                iconBg="#D1FAE5"
+                label={t('setParchiRow')}
+                onPress={() => {
+                  const order: ('animated' | 'still' | 'hidden')[] = ['animated', 'still', 'hidden'];
+                  const cur = settings.parchiMode ?? 'animated';
+                  updateSettings({ parchiMode: order[(order.indexOf(cur) + 1) % order.length] });
+                }}
+                theme={theme}>
+                <Text style={[styles.statusValue, { color: theme.textSecondary }]}>
+                  {(settings.parchiMode ?? 'animated') === 'animated'
+                    ? t('setParchiAnimated')
+                    : (settings.parchiMode ?? 'animated') === 'still'
+                      ? t('setParchiStill')
+                      : t('setParchiHidden')}
+                </Text>
+              </RowItem>
+              <RowItem icon="volume-high-outline" iconColor="#D97706" iconBg="#FEF3C7" label={t('setSoundRow')} theme={theme} last>
+                <Switch
+                  value={settings.enableSound}
+                  onValueChange={(v) => updateSettings({ enableSound: v })}
+                  trackColor={{ false: theme.border, true: theme.primary }}
+                />
+              </RowItem>
+            </Section>
+
+            {/* Appearance */}
+            <Section title={t('appearanceSection')} theme={theme}>
 
               {/* Dark Mode */}
               <RowItem icon="moon-outline" iconColor="#6366F1" iconBg="#E0E7FF" label={t('darkModeLabel')} theme={theme}>
@@ -2071,7 +2188,7 @@ export const SettingsScreen: React.FC = () => {
                     iconBg="#FEE2E2"
                     label={t('resetSampleBtn')}
                     sublabel={t('resetSublabel')}
-                    onPress={handleReset}
+                    onPress={openResetGate}
                     theme={theme}
                     last
                   />
@@ -2165,6 +2282,35 @@ export const SettingsScreen: React.FC = () => {
         {/* Bottom padding */}
         <View style={{ height: 40 }} />
 
+        {/* U9 PIN gate for destructive reset */}
+        <Modal visible={pinGate !== null} transparent animationType="fade" onRequestClose={() => setPinGate(null)}>
+          <View style={styles.pinOverlay}>
+            <View style={[styles.pinCard, { backgroundColor: theme.surface }]}>
+              <Text style={[styles.pinTitle, { color: theme.text }]}>{t('setPinTitle')}</Text>
+              <Text style={[styles.pinMsg, { color: theme.textSecondary }]}>
+                {pinGate === 'set' ? t('setPinSetPrompt') : t('setPinEnterPrompt')}
+              </Text>
+              <TextInput
+                value={pinInput}
+                onChangeText={setPinInput}
+                keyboardType="numeric"
+                secureTextEntry
+                maxLength={6}
+                placeholder="••••"
+                placeholderTextColor={theme.textMuted}
+                style={[styles.pinInput, { color: theme.text, borderColor: theme.border }]}
+              />
+              <View style={styles.pinBtnRow}>
+                <Pressable onPress={() => setPinGate(null)} style={styles.goalCancelBtn}>
+                  <Text style={[styles.goalCancelText, { color: theme.textSecondary }]}>{t('cancel')}</Text>
+                </Pressable>
+                <Pressable onPress={submitPinGate} style={[styles.goalSaveBtn, { backgroundColor: '#DC2626' }]}>
+                  <Text style={styles.goalSaveText}>{pinGate === 'set' ? t('setPinSaveBtn') : t('confirm')}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
         <CurrencyPickerModal
           visible={isCurrencyPickerOpen}
           onClose={() => setIsCurrencyPickerOpen(false)}
@@ -2442,8 +2588,51 @@ const styles = StyleSheet.create({
 
   // Section
   sectionWrap: { marginBottom: Spacing.lg },
+  statusValue: { fontSize: 14.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  goalEditor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+  },
+  goalInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  goalSaveBtn: { borderRadius: BorderRadius.md, paddingHorizontal: 16, paddingVertical: 10 },
+  goalSaveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  goalCancelBtn: { paddingHorizontal: 8, paddingVertical: 10 },
+  goalCancelText: { fontSize: 14, fontWeight: '700' },
+  pinOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  pinCard: { width: '100%', maxWidth: 360, borderRadius: BorderRadius.xl, padding: 20, gap: 10 },
+  pinTitle: { fontSize: 18, fontWeight: '800' },
+  pinMsg: { fontSize: 14, lineHeight: 20 },
+  pinInput: {
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: 4,
+    textAlign: 'center',
+  },
+  pinBtnRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 4 },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
     marginBottom: 6,

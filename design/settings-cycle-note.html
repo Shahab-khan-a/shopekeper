@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings — Build Note (A picked in Stage 2)</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px;line-height:1.55;max-width:900px}.ur{font-family:'Noto Nastaliq Urdu',serif}code{background:#fff;padding:1px 5px;border-radius:5px}</style></head>
+<body>
+<h1>Settings — Status List A (picked in Stage 2; B Cards / C Big Rows already rejected there)</h1>
+<p>Built this cycle into the existing Section/RowItem anatomy (which already matched A's slots: icon tile + label + one trailing element):</p>
+<ul>
+<li><b>New first group "Shop &amp; Language"</b> — Language relocated here from Appearance (U8), labelled <i>Language · <span class="ur">اردو</span> · Roman Urdu</i> with the 3-way toggle as its trailing element.</li>
+<li><b>Daily goal row (U10)</b> — trailing value "Rs 12,000", tap expands an inline editor; saves via updateSettings({dailyGoal}).</li>
+<li><b>Parchi mood row (U10 Calm Mode)</b> — cycles Animated → Still → Hidden, trailing value shows the current mode; new <code>parchiMode</code> setting, respected by the Home greeting Parchi.</li>
+<li><b>Sound row</b> — Switch bound to the existing <code>enableSound</code> setting (the field existed; no UI did).</li>
+<li><b>U9 PIN-guarded reset</b> — Reset now opens a PIN gate: first use sets a 4–6 digit PIN (only its SHA-256 hash is stored), later resets require it; the existing confirm then names the loss (products, bills, khata).</li>
+<li><b>U10 splash/app name</b> — "Offline POS Cash Register" → "Cash Register: Offline POS" in app.json, appTitle/appLoadingTitle/loginAppTitle (EN + Roman), legal.ts, and the camera-permission string.</li>
+<li><b>Colour sweep (bounded)</b> — section labels moved textMuted → textSecondary (muted on the app background is 4.34:1, below AA) and 11 → 12px. The remaining ~100 hardcoded hex values in this file are icon-tile tints that pass as fills; a full sweep is recorded as remaining work, not batch-changed blind.</li>
+</ul>
+<p><b>At 1.3×:</b> rows are padding-sized (Spacing.md vertical), labels 15px, values 14.5px — rows grow, nothing is fixed-height. The 3-script Language label wraps inside its label slot (flex 1) without pushing the toggle off-row at demo widths; verify on device.</p>
+</body></html>

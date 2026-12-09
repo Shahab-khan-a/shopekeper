@@ -156,6 +156,7 @@ export interface ShopSettings {
   footerNoteUrdu: string;
   lowStockThreshold: number; // e.g., 5
   dailyGoal?: number; // Daily sales goal in Rs. (Home goal ring); default 12000
+  parchiMode?: 'animated' | 'still' | 'hidden'; // Calm Mode for the Parchi mascot (U10); default 'animated'
   language: 'en' | 'ur' | 'roman';
   darkMode: boolean;
   enableSound: boolean;
