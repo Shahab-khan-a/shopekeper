@@ -791,7 +791,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             <Text
                               style={{
                                 color: active ? theme.primaryDark : theme.textSecondary,
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: '700',
                               }}>
                               {isUrdu ? opt.labelUrdu : opt.shortCode}
@@ -1117,7 +1117,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '500',
     marginTop: 1,
   },
@@ -1221,7 +1221,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   photoMenuSub: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '500',
     marginTop: 1,
   },
@@ -1249,7 +1249,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   photoMenuOptionDesc: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -1288,7 +1288,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   prefixInput: {
-    height: 46,
+    height: 48,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1329,7 +1329,7 @@ const styles = StyleSheet.create({
   },
   barcodeInputWrap: {
     flex: 1,
-    height: 46,
+    height: 48,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1353,7 +1353,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scanBtn: {
-    height: 46,
+    height: 48,
     paddingHorizontal: 14,
     borderRadius: 12,
     flexDirection: 'row',
