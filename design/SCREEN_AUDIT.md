@@ -239,7 +239,7 @@ Two adjustments to the raw ranking, each with its reason:
 
 **Approved order (replaces the proposal above):** Shared components → Day-End → Counter → Receipt → Products → Home / Charge / Khata → Settings → ProductModal → Bill Saved → Login → Onboarding.
 
-**Gate:** the user will send real-phone screenshots (normal + largest font, Urdu). **R9 scores are re-checked against them before cycle 1 starts.** No cycle-1 work until they arrive.
+**Gate (replaced 2026-12-09):** the user cannot run the project and will not send screenshots. Muse self-verifies instead: render the web export at 1.0× and 1.3× font, English and Urdu, with long product/customer names; fix what breaks. R9 scores are re-checked this way before cycle 1, and the re-check result is reported in CHANGELOG_DESIGN.md. From this point Muse also picks each screen's concept itself (3 concepts + pick + one-line reason still shown in each cycle report), one screen per commit, proceeding through the approved order without waiting — stopping only for: token/Calm Ring structure/semantic-colour changes, deleting anything user-reachable, money/discount/udhaar calculation changes, or VoiceBillModal deletion. **Pad shell decision:** hide the Bill/Pad toggle in the Counter cycle, keep the code, flag for permanent removal later.
 
 **Decisions recorded:**
 - **Receipt:** body stays a paper replica, small print exempt; only the surrounding UI meets the floors. **Add pinch-to-zoom on the preview** (Receipt cycle).
