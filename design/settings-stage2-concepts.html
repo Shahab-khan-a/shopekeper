@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — Stage 2 Concepts</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,'Segoe UI',Roboto,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}
+h1{font-size:26px;font-weight:800}
+.sub{color:#475569;font-size:15px;margin:6px 0 26px;max-width:900px;line-height:1.5}
+.row{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.concept{width:360px}
+.chead{margin-bottom:12px}
+.cname{font-size:19px;font-weight:800}
+.badge{display:inline-block;background:#059669;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px}
+.reason{color:#475569;font-size:14px;margin-top:4px;line-height:1.45}
+.phone{width:360px;height:730px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 28px rgba(15,23,42,.13)}
+.flag{margin-top:12px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#78350F}
+.flag b{color:#92400E}
+.appbar{background:#fff;padding:16px 18px 12px;border-bottom:1px solid #E2E8F0}
+.appbar .t{font-size:23px;font-weight:800}
+.ur{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif}
+.shophead{background:#fff;margin:14px 16px 0;border-radius:18px;padding:15px 16px;display:flex;align-items:center;gap:13px}
+.avatar{width:56px;height:56px;border-radius:50%;background:#059669;color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.shophead .sn{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shophead .so{font-size:16px;color:#334155}
+.glabel{padding:20px 20px 8px;font-size:15px;font-weight:800;letter-spacing:.8px;color:#334155}
+.gcard{background:#fff;margin:0 16px;border-radius:18px;overflow:hidden}
+.srow{display:flex;align-items:center;gap:13px;padding:13px 16px;min-height:78px;border-bottom:1px solid #EEF2F5}
+.srow:last-child{border-bottom:none}
+.tile{width:40px;height:40px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px}
+.tile.g{background:#D1FAE5}.tile.a{background:#FEF3C7}.tile.s{background:#E0F2FE}.tile.r{background:#FEE2E2}.tile.n{background:#F1F5F9}
+.srow .lab{font-size:19px;font-weight:600;flex:1;min-width:0;line-height:1.3}
+.srow .val{font-size:17px;color:#334155;font-variant-numeric:tabular-nums;text-align:right;max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .chev{color:#94A3B8;font-size:20px;font-weight:700}
+.srow .red{color:#DC2626}
+.switch{width:56px;height:32px;border-radius:99px;background:#059669;position:relative;flex:none}
+.switch:after{content:'';position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff}
+.center{text-align:center}
+.bigavatar{width:72px;height:72px;border-radius:50%;background:#059669;color:#fff;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:20px auto 8px}
+.brow2{display:flex;align-items:center;gap:14px;padding:15px 16px;min-height:104px;border-bottom:1px solid #EEF2F5;background:#fff}
+.brow2 .tile{width:52px;height:52px;border-radius:14px;font-size:25px}
+.brow2 .lab{font-size:21px;font-weight:700;line-height:1.25}
+.brow2 .val2{font-size:18px;color:#334155;margin-top:2px;font-variant-numeric:tabular-nums}
+.logout{text-align:center;padding:18px;font-size:18px;font-weight:700;color:#334155}
+</style></head>
+<body>
+<h1>Settings — Stage 2 Concepts</h1>
+<p class="sub">All text at <b>1.3× system font</b>. Upgrades in play: U7 (current value on every row) and U8 (Language in the first group, labelled in 3 scripts) in all three; U9 (PIN-guarded reset with the loss named) noted where it lands. Values use textSecondary <b>#334155</b> — never textMuted on the tinted background (contrast re-check: #64748B on #F1F5F9 = 4.34:1, below AA).</p>
+<div class="row">
+
+<div class="concept">
+<div class="chead"><div class="cname">A · Status List<span class="badge">RECOMMENDED</span></div>
+<div class="reason">Apple's anatomy on our tokens: fixed slots, a value on every row — Settings becomes a 2-second status check, not a menu of mysteries.</div></div>
+<div class="phone">
+  <div class="appbar"><div class="t">Settings</div></div>
+  <div class="shophead"><div class="avatar">A</div><div style="min-width:0"><div class="sn">Al-Madina General Store</div><div class="so">Muhammad Kamran Bhai · Owner</div></div><div class="chev" style="color:#94A3B8;font-size:22px;font-weight:700">›</div></div>
+  <div class="glabel">SHOP &amp; LANGUAGE</div>
+  <div class="gcard">
+    <div class="srow"><div class="tile s">🌐</div><div class="lab">Language · <span class="ur">زبان</span> · Roman Urdu</div><div class="val">Roman Urdu</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile g">🏪</div><div class="lab">Shop name</div><div class="val">Al-Madina General Store</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile a">🎯</div><div class="lab">Daily goal</div><div class="val">Rs 12,000</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile n">🌙</div><div class="lab">Day-end time</div><div class="val">9:00 PM</div><div class="chev">›</div></div>
+  </div>
+  <div class="glabel">APP</div>
+  <div class="gcard">
+    <div class="srow"><div class="tile a">🔔</div><div class="lab">Sound</div><div class="switch"></div></div>
+    <div class="srow"><div class="tile g">🧾</div><div class="lab">Parchi mood</div><div class="val">Animated</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile n">🖨️</div><div class="lab">Bill paper</div><div class="val">80mm</div><div class="chev">›</div></div>
+  </div>
+  <div class="glabel">SAFETY &amp; DATA</div>
+  <div class="gcard">
+    <div class="srow"><div class="tile n">🔒</div><div class="lab">PIN lock</div><div class="val">On</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile s">☁️</div><div class="lab">Backup</div><div class="val">Today 8:15 PM</div><div class="chev">›</div></div>
+    <div class="srow"><div class="tile r">⚠️</div><div class="lab red">Reset data</div><div class="val">PIN needed</div><div class="chev">›</div></div>
+  </div>
+  <div class="logout">Log out</div>
+</div>
+<div class="flag"><b>At 1.3×:</b> The long shop-name value truncates at 44% width — by design; the full name lives on its own screen, and the row still reads "Shop name → Al-Madina Gen…". The 3-script Language label makes its row ~96dp (Nastaliq height) — it grows, nothing collides. All 10 rows + logout fit without scrolling on a tall phone; on a short phone Safety &amp; Data starts just below the fold — acceptable, Reset is findable in one flick.</div>
+</div>
+
+<div class="concept">
+<div class="chead"><div class="cname">B · Cards</div>
+<div class="reason">Revolut's pattern: identity header, grouped cards on tint, no labels, no chevrons — the calmest-looking of the three.</div></div>
+<div class="phone" style="background:#E7F0EA">
+  <div class="center"><div class="bigavatar">A</div>
+  <div style="font-size:22px;font-weight:800;padding:0 30px">Al-Madina General Store</div>
+  <div style="font-size:16px;color:#334155;margin-top:2px">Muhammad Kamran Bhai · Owner</div></div>
+  <div class="gcard" style="margin-top:20px">
+    <div class="srow"><div class="lab">Language · <span class="ur">زبان</span> · Roman Urdu</div><div class="val">Roman Urdu</div></div>
+    <div class="srow"><div class="lab">Shop name</div><div class="val">Al-Madina…</div></div>
+    <div class="srow"><div class="lab">Daily goal</div><div class="val">Rs 12,000</div></div>
+    <div class="srow"><div class="lab">Day-end time</div><div class="val">9:00 PM</div></div>
+  </div>
+  <div class="gcard" style="margin-top:14px">
+    <div class="srow"><div class="lab">Sound</div><div class="switch"></div></div>
+    <div class="srow"><div class="lab">Parchi mood</div><div class="val">Animated</div></div>
+    <div class="srow"><div class="lab">Bill paper</div><div class="val">80mm</div></div>
+  </div>
+  <div class="gcard" style="margin-top:14px">
+    <div class="srow"><div class="lab">PIN lock</div><div class="val">On</div></div>
+    <div class="srow"><div class="lab">Backup</div><div class="val">Today 8:15 PM</div></div>
+  </div>
+  <div class="gcard" style="margin-top:14px">
+    <div class="srow"><div class="lab red">Reset data</div><div class="val">PIN needed</div></div>
+  </div>
+  <div class="logout">Log out</div>
+</div>
+<div class="flag"><b>At 1.3×:</b> No icons and no chevrons: rows are tappable only by convention — a first-time user cannot tell a row from a label. Values sit in muted text on a tinted card background — the family of surfaces the contrast re-check failed (muted on tints = 3.90–4.34:1). Without group labels, why Language sits with Shop name is invisible. Calm, but it spends clarity to buy calm.</div>
+</div>
+
+<div class="concept">
+<div class="chead"><div class="cname">C · Big Rows</div>
+<div class="reason">Two-line rows: label on top, value large underneath — nothing to squint at, built for weak eyes and one thumb.</div></div>
+<div class="phone">
+  <div class="appbar"><div class="t">Settings</div></div>
+  <div style="margin-top:14px">
+  <div class="brow2"><div class="tile s">🌐</div><div><div class="lab">Language · <span class="ur">زبان</span></div><div class="val2">Roman Urdu</div></div></div>
+  <div class="brow2"><div class="tile g">🏪</div><div><div class="lab">Shop name</div><div class="val2">Al-Madina General Store</div></div></div>
+  <div class="brow2"><div class="tile a">🎯</div><div><div class="lab">Daily goal</div><div class="val2">Rs 12,000 per day</div></div></div>
+  <div class="brow2"><div class="tile n">🌙</div><div><div class="lab">Day-end time</div><div class="val2">9:00 PM</div></div></div>
+  <div class="brow2"><div class="tile a">🔔</div><div><div class="lab">Sound</div><div class="val2">On — chime when a bill is saved</div></div></div>
+  <div class="brow2"><div class="tile g">🧾</div><div><div class="lab">Parchi mood</div><div class="val2">Animated</div></div></div>
+  <div class="brow2"><div class="tile n">🖨️</div><div><div class="lab">Bill paper</div><div class="val2">80mm</div></div></div>
+  </div>
+  <div style="padding:14px 18px;font-size:15px;color:#64748B">↓ PIN lock · Backup · Reset data · Log out — below the fold</div>
+</div>
+<div class="flag"><b>At 1.3×:</b> Easiest rows to read of the three — and the cost is height: only 7 rows fit, so PIN, Backup, Reset and Log out fall below the second screenful, breaking rule S7 (nothing important below two screens). The Sound row's long value ("On — chime when a bill is saved") wraps to 2 lines and grows its row to ~124dp.</div>
+</div>
+
+</div>
+</body></html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History — Stage 2 Concepts</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,'Segoe UI',Roboto,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}
+h1{font-size:26px;font-weight:800}
+.sub{color:#475569;font-size:15px;margin:6px 0 26px;max-width:900px;line-height:1.5}
+.row{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.concept{width:360px}
+.chead{margin-bottom:12px}
+.cname{font-size:19px;font-weight:800}
+.badge{display:inline-block;background:#059669;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px}
+.reason{color:#475569;font-size:14px;margin-top:4px;line-height:1.45}
+.phone{width:360px;height:730px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 28px rgba(15,23,42,.13)}
+.flag{margin-top:12px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#78350F}
+.flag b{color:#92400E}
+.appbar{background:#fff;padding:16px 18px 12px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center}
+.appbar .t{font-size:23px;font-weight:800}
+.ur{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif}
+.search{margin:14px 16px 0;background:#fff;border:1px solid #CBD5E1;border-radius:12px;padding:13px 14px;font-size:17px;color:#64748B;display:flex;gap:10px;align-items:center}
+.chips{display:flex;gap:8px;padding:12px 16px 4px}
+.chip{background:#fff;border:1.5px solid #059669;color:#064E3B;border-radius:999px;padding:8px 13px;font-size:16px;font-weight:700;white-space:nowrap}
+.chip.on{background:#059669;color:#fff}
+.chip.amb{border-color:#D97706;color:#92400E}
+.dayhead{position:sticky;top:0;background:#fff;border-top:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0;padding:11px 18px;display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.dayhead .d{font-size:18px;font-weight:700}
+.dayhead .d span{color:#64748B;font-weight:600;font-size:15px}
+.dayhead .tot{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.daylabel{padding:14px 18px 4px;font-size:16px;font-weight:700;color:#334155}
+.daylabel span{color:#64748B;font-weight:600}
+.brow{background:#fff;border-bottom:1px solid #EEF2F5;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;min-height:88px;align-items:center}
+.brow .who{min-width:0}
+.brow .nm{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .meta{font-size:16px;color:#334155;margin-top:3px}
+.brow .meta .ud{color:#B45309;font-weight:700}
+.brow .amt{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.brow .amt small{display:block;font-size:14px;color:#64748B;font-weight:600}
+.card{margin:14px 16px 0;background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.card .cols{display:flex;gap:10px}
+.card .col{flex:1;min-width:0}
+.card .lab{font-size:15px;color:#334155;font-weight:600;line-height:1.3}
+.card .val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:3px}
+.card .val.amb{color:#B45309}
+.pill{display:inline-block;border-radius:999px;padding:3px 11px;font-size:15px;font-weight:700}
+.pill.paid{background:#D1FAE5;color:#064E3B}
+.pill.ud{background:#FEF3C7;color:#92400E}
+.pill.part{background:#FFEDD5;color:#9A3412}
+.grouplab{padding:16px 18px 6px;font-size:16px;font-weight:800;color:#334155}
+.grouplab span{color:#B45309}
+.note{padding:12px 18px;font-size:14px;color:#64748B;line-height:1.5}
+</style></head>
+<body>
+<h1>History — Stage 2 Concepts</h1>
+<p class="sub">All text rendered at <b>1.3× system font</b>. Stress data in every concept: a very long customer name (Chaudhry Muhammad Rizwan Ahmed Khan), a full Urdu name row, Urdu search placeholder. Rules applied: H1–H9 from DESIGN_PRINCIPLES.md; upgrades U2 (16px money) in all three, U1 + U3 in A. Base design sizes × 1.3 are what you see.</p>
+<div class="row">
+
+<div class="concept">
+<div class="chead"><div class="cname">A · Day Ledger<span class="badge">RECOMMENDED</span></div>
+<div class="reason">Sticky day header carries the day total (U1); 3 chips print their own totals (U3); nothing new to learn.</div></div>
+<div class="phone">
+  <div class="appbar"><div class="t">History</div><div class="t ur" style="font-size:19px;color:#64748B">تاریخ</div></div>
+  <div class="search"><span>🔍</span><span>Search name, number…</span><span class="ur" style="margin-left:auto;font-size:15px">تلاش کریں</span></div>
+  <div class="chips"><div class="chip on">Today · Rs 14,340</div><div class="chip">Week · Rs 61,200</div><div class="chip amb">Udhaar · Rs 6,120</div></div>
+  <div class="dayhead"><div class="d">Today <span>· Tue 9 Dec</span></div><div class="tot">Rs 14,340</div></div>
+  <div class="brow"><div class="who"><div class="nm">Chaudhry Muhammad Rizwan Ahmed Khan</div><div class="meta">2:14 PM · 6 items · <span class="ud">Udhaar</span></div></div><div class="amt">Rs 4,600</div></div>
+  <div class="brow"><div class="who"><div class="nm">Ahmed Raza</div><div class="meta">1:48 PM · 3 items · Cash</div></div><div class="amt">Rs 1,250</div></div>
+  <div class="brow"><div class="who"><div class="nm">Bilal Hussain</div><div class="meta">12:30 PM · 8 items · Cash</div></div><div class="amt">Rs 2,940</div></div>
+  <div class="brow"><div class="who"><div class="nm ur" style="font-size:19px;line-height:1.9">محمد رضوان احمد خان</div><div class="meta">11:15 AM · 2 items · <span class="ud">Udhaar</span></div></div><div class="amt">Rs 860</div></div>
+  <div class="dayhead"><div class="d">Yesterday <span>· Mon 8 Dec</span></div><div class="tot">Rs 13,710</div></div>
+  <div class="brow"><div class="who"><div class="nm">Fatima Noor</div><div class="meta">8:02 PM · 4 items · Cash</div></div><div class="amt">Rs 1,580</div></div>
+  <div class="brow"><div class="who"><div class="nm">Usman Tariq</div><div class="meta">6:47 PM · 5 items · <span class="ud">Udhaar</span></div></div><div class="amt">Rs 3,120</div></div>
+</div>
+<div class="flag"><b>At 1.3×:</b> Long name truncates with … — acceptable: amount and Udhaar word stay fully visible. The 3 chips exactly fill the width; Urdu chip labels would wrap, so chips stay in short English/Roman words. The Urdu name row grows to ~104dp (Nastaliq line-height) — taller, does not break.</div>
+</div>
+
+<div class="concept">
+<div class="chead"><div class="cname">B · Totals First</div>
+<div class="reason">Khatabook-style totals card answers "where do I stand?" before the list starts.</div></div>
+<div class="phone">
+  <div class="appbar"><div class="t">History</div><div class="t ur" style="font-size:19px;color:#64748B">تاریخ</div></div>
+  <div class="card"><div class="cols">
+    <div class="col"><div class="lab">Today</div><div class="val">Rs 14,340</div></div>
+    <div class="col"><div class="lab">Udhaar lena hai</div><div class="val amb">Rs 6,120</div></div>
+    <div class="col"><div class="lab">This week</div><div class="val">Rs 61,200</div></div>
+  </div></div>
+  <div class="search"><span>🔍</span><span>Search name, number…</span><span class="ur" style="margin-left:auto;font-size:15px">تلاش کریں</span></div>
+  <div class="daylabel">Today <span>· Tue 9 Dec</span></div>
+  <div class="brow"><div class="who"><div class="nm">Chaudhry Muhammad Rizwan Ahmed Khan</div><div class="meta">2:14 PM · 6 items · <span class="ud">Udhaar</span></div></div><div class="amt">Rs 4,600</div></div>
+  <div class="brow"><div class="who"><div class="nm">Ahmed Raza</div><div class="meta">1:48 PM · 3 items · Cash</div></div><div class="amt">Rs 1,250</div></div>
+  <div class="brow"><div class="who"><div class="nm">Bilal Hussain</div><div class="meta">12:30 PM · 8 items · Cash</div></div><div class="amt">Rs 2,940</div></div>
+  <div class="daylabel">Yesterday <span>· Mon 8 Dec</span></div>
+  <div class="brow"><div class="who"><div class="nm">Fatima Noor</div><div class="meta">8:02 PM · 4 items · Cash</div></div><div class="amt">Rs 1,580</div></div>
+</div>
+<div class="flag"><b>At 1.3×:</b> Card + search push the first bill to ~58% of the screen — on a short phone the list barely starts above the fold. "Udhaar lena hai" wraps to 2 lines in its column. Day totals vanish once you scroll (headers are not sticky) — the exact question H2 exists to answer.</div>
+</div>
+
+<div class="concept">
+<div class="chead"><div class="cname">C · Work Queue</div>
+<div class="reason">Shopify-style status pills: udhaar bills grouped first as a to-do list, settled bills after.</div></div>
+<div class="phone">
+  <div class="appbar"><div class="t">History</div><div class="t ur" style="font-size:19px;color:#64748B">تاریخ</div></div>
+  <div class="search"><span>🔍</span><span>Search name, number…</span><span class="ur" style="margin-left:auto;font-size:15px">تلاش کریں</span></div>
+  <div class="grouplab">Needs action — <span>Udhaar pending (3) · Rs 6,120</span></div>
+  <div class="brow"><div class="who"><div class="nm">Chaudhry Muhammad Rizwan Ahmed Khan</div><div class="meta">Today 2:14 PM · 6 items</div><div style="margin-top:6px"><span class="pill ud">Udhaar</span></div></div><div class="amt">Rs 4,600<small>lena hai</small></div></div>
+  <div class="brow"><div class="who"><div class="nm">Usman Tariq</div><div class="meta">Yesterday 6:47 PM · 5 items</div><div style="margin-top:6px"><span class="pill part">Part-paid</span></div></div><div class="amt">Rs 3,120<small>Rs 1,120 left</small></div></div>
+  <div class="brow"><div class="who"><div class="nm ur" style="font-size:19px;line-height:1.9">محمد رضوان احمد خان</div><div class="meta">Today 11:15 AM · 2 items</div><div style="margin-top:6px"><span class="pill ud">Udhaar</span></div></div><div class="amt">Rs 860<small>lena hai</small></div></div>
+  <div class="grouplab">Settled today</div>
+  <div class="brow"><div class="who"><div class="nm">Ahmed Raza</div><div class="meta">1:48 PM · 3 items</div><div style="margin-top:6px"><span class="pill paid">Paid</span></div></div><div class="amt">Rs 1,250</div></div>
+  <div class="brow"><div class="who"><div class="nm">Bilal Hussain</div><div class="meta">12:30 PM · 8 items</div><div style="margin-top:6px"><span class="pill paid">Paid</span></div></div><div class="amt">Rs 2,940</div></div>
+</div>
+<div class="flag"><b>At 1.3×:</b> Pills + two-line amounts make rows ~120dp — only ~5 bills per screen. On the long-name row the pill drops under the meta line and crowds the row. Status is duplicated (word + tint) so colour-blind safe, but chronology is lost: bills no longer read as one day-by-day story.</div>
+</div>
+
+</div>
+</body></html>
