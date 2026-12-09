@@ -473,8 +473,8 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 17, fontWeight: '800', color: C.ink },
   cardBody: { fontSize: 14, color: C.muted, lineHeight: 20, marginTop: 5 },
   recTag: { backgroundColor: C.goldTint, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  recTagText: { fontSize: 10, fontWeight: '800', color: C.goldText, letterSpacing: 0.5 },
+  recTagText: { fontSize: 11.5, fontWeight: '800', color: C.goldText, letterSpacing: 0.5 },
   cardFooter: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 13 },
   miniPill: { backgroundColor: C.paper, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  miniPillText: { fontSize: 12, fontWeight: '600', color: C.muted },
+  miniPillText: { fontSize: 12.5, fontWeight: '600', color: C.muted },
 });

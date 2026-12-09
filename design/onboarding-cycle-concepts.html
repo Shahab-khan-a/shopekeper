@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Onboarding — Cycle Concepts</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9E7E0;color:#0F172A;padding:28px}h1{font-size:24px}.sub{color:#475569;max-width:880px;line-height:1.5}.row{display:flex;gap:28px;flex-wrap:wrap}.concept{width:340px}.cname{font-size:18px;font-weight:800}.badge{background:#059669;color:#fff;font-size:11px;border-radius:99px;padding:3px 9px;margin-left:6px}.reason{color:#475569;font-size:13.5px;line-height:1.45;margin:4px 0 10px}.flag{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:10px}.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 22px rgba(15,23,42,.12)}.tag{background:#FEF3C7;color:#92400E;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 8px}.ur{font-family:'Noto Nastaliq Urdu',serif}</style></head>
+<body>
+<h1>Onboarding — cycle concepts (verification-led; cleanest metrics in the audit)</h1>
+<p class="sub">Audit: 4 small sizes, 0 theme-muted uses, ends at Home (user-locked). Only two genuine floor failures found: the RECOMMENDED tag on the setup choice cards at 10px, and mini-pill text at 12px. Urdu stress: <span class="ur">نمونہ ڈیٹا کے ساتھ شروع کریں</span>.</p>
+<div class="row">
+<div class="concept"><div class="cname">A · Fix the two failures only<span class="badge">PICKED</span></div>
+<div class="reason">Tag 10→11.5, pill text 12→12.5. Everything else already meets the floors; the flow, the three choice cards and the end-at-Home rule are untouched.</div>
+<div class="card"><div style="font-size:17px;font-weight:800">Start with sample data <span class="tag">RECOMMENDED</span></div><div style="font-size:14px;color:#475569;margin-top:5px;line-height:1.5">See a full shop first — products, bills and khata ready to explore.</div></div>
+<div class="flag"><b>At 1.3×:</b> cards are content-height with wrap-enabled title rows; the tag wraps under the title rather than squeezing it (cardTitleRow already uses flexWrap).</div></div>
+<div class="concept"><div class="cname">B · Add a fourth "watch a demo bill" step</div>
+<div class="reason">Extend onboarding with a guided first bill before Home.</div>
+<div class="card"><div style="font-size:14px">Step 4: make your first bill…</div></div>
+<div class="flag"><b>Rejected:</b> the user locked "onboarding ends at Home; the first bill happens later at the counter", and the teaching mission already owns the first bill. Adding a step contradicts a settled decision to fix nothing.</div></div>
+<div class="concept"><div class="cname">C · Restyle to the Settings palette</div>
+<div class="reason">Replace the onboarding's own local palette (C.*) with theme tokens for consistency.</div>
+<div class="card"><div style="font-size:14px">Palette swap only…</div></div>
+<div class="flag"><b>Rejected:</b> the local palette is deliberate (dark hero surfaces with their own contrast pairs, audited clean at 0 muted violations). A consistency refactor risks contrast regressions on a screen that passes.</div></div>
+</div>
+</body></html>
