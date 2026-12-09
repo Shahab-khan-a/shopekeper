@@ -65,7 +65,7 @@ export const SubScreenHeader: React.FC<SubScreenHeaderProps> = ({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -97,8 +97,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 12,
-    height: 40,
-    borderRadius: 20,
+    height: 48,
+    borderRadius: 24,
     borderCurve: 'continuous',
     borderWidth: 1,
   },
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '600',
     marginTop: 1,
   },

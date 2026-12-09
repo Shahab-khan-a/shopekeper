@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 /**
  * CoachMark — the interactive teaching overlay (design locked in the
@@ -62,14 +62,19 @@ export const CoachMark: React.FC<CoachMarkProps> = ({
   const rootRef = useRef<View>(null);
   const [hole, setHole] = useState<CoachLayout | null>(null);
   const [rootSize, setRootSize] = useState({ width: 0, height: 0 });
+  const [rootOrigin, setRootOrigin] = useState({ x: 0, y: 0 });
   const pulse = useRef(new Animated.Value(0)).current;
+  const win = useWindowDimensions();
 
   const measure = () => {
     const root: any = rootRef.current;
     const target: any = targetRef?.current;
     if (!root || !target || typeof target.measureInWindow !== 'function') return;
     root.measureInWindow((ox: number, oy: number, ow: number, oh: number) => {
-      if (ow > 0 && oh > 0) setRootSize({ width: ow, height: oh });
+      if (ow > 0 && oh > 0) {
+        setRootSize({ width: ow, height: oh });
+        setRootOrigin({ x: ox, y: oy });
+      }
       target.measureInWindow((x: number, y: number, w: number, h: number) => {
         if (w <= 0 || h <= 0) return;
         setHole({
@@ -110,11 +115,19 @@ export const CoachMark: React.FC<CoachMarkProps> = ({
   const ringOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] });
 
   const tipBelow = !tipDockTop && hole.y + hole.height + 196 < H;
+  // Clamp the tip card into the visible window, not just the overlay root:
+  // inside wide/centred containers (e.g. the Day-End modal on a wide web
+  // viewport) the root can extend past the screen edge, and the card's text
+  // was clipped mid-word at the right edge (found in the cycle-1 render QA).
+  const tipWidth = Math.min(W, win.width) - 28;
+  const tipMaxLeft = Math.max(14, W - 14 - tipWidth);
+  const tipLeft = Math.min(Math.max(14, -rootOrigin.x + 14), tipMaxLeft);
+  const tipHoriz = { left: tipLeft, width: tipWidth, right: undefined as undefined };
   const tipStyle = tipDockTop
-    ? { top: 54 }
+    ? { top: 54, ...tipHoriz }
     : tipBelow
-      ? { top: hole.y + hole.height + 14 }
-      : { bottom: H - hole.y + 14 };
+      ? { top: hole.y + hole.height + 14, ...tipHoriz }
+      : { bottom: H - hole.y + 14, ...tipHoriz };
 
   return (
     <View ref={rootRef} pointerEvents="box-none" style={styles.root}>
@@ -212,7 +225,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
-  stepTag: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.2, color: '#059669' },
+  stepTag: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#059669' },
   title: { fontSize: 14.5, fontWeight: '800', color: '#1F2A24', marginTop: 4, lineHeight: 20 },
   body: { fontSize: 12, color: '#5C6B61', marginTop: 4, lineHeight: 18 },
   tapLine: { fontSize: 11.5, fontWeight: '800', color: '#059669', marginTop: 10 },

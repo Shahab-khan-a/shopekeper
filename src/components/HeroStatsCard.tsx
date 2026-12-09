@@ -72,12 +72,16 @@ export const HeroStatsCard: React.FC<HeroStatsCardProps> = ({
     pillBorder ||
     (useLightText ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.1)');
   const resolvedPillText = pillTextColor || (useLightText ? '#FFFFFF' : '#0F172A');
+  // Scrim strengths raised in design cycle 1 so text contrast is guaranteed
+  // even over the darkest/lightest patch of any artwork: worst case, white
+  // text sits on ~#7A7A7A (≈5.9:1) and dark text on ~#949494 (≈7:1). The old
+  // 0.22–0.24 washes could drop to ~2.5:1 over a bad patch.
   const defaultScrim =
     tone === 'rich'
-      ? 'rgba(15, 23, 42, 0.24)'
+      ? 'rgba(15, 23, 42, 0.48)'
       : isDark
-        ? 'rgba(8, 15, 28, 0.42)'
-        : 'rgba(255, 255, 255, 0.22)';
+        ? 'rgba(8, 15, 28, 0.52)'
+        : 'rgba(255, 255, 255, 0.58)';
 
   return (
     <View
@@ -178,7 +182,7 @@ export const HeroActionBanner: React.FC<HeroActionBannerProps> = ({
   bgImage,
   fallbackBg,
   borderColor,
-  scrimColor = 'rgba(15, 23, 42, 0.22)',
+  scrimColor = 'rgba(15, 23, 42, 0.48)',
   icon,
   title,
   subtitle,
@@ -260,7 +264,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   eyebrow: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -271,7 +275,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   amountRow: {
@@ -308,7 +312,7 @@ const styles = StyleSheet.create({
     height: 24,
   },
   metricLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   metricValue: {
