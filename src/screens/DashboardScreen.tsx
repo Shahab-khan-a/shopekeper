@@ -341,8 +341,8 @@ export const DashboardScreen: React.FC = () => {
         <View style={styles.greetRow}>
           <Parchi mood={pct >= 100 ? 'proud' : 'greeting'} size={46} animated />
           <View style={styles.greetText}>
-            <Text style={[styles.greetHi, { color: ink }, isUrdu && styles.rtl]}>{greeting}</Text>
-            <Text style={[styles.greetSub, { color: muted }, isUrdu && styles.rtl]}>{shopLine}</Text>
+            <Text style={[styles.greetHi, { color: ink }, isUrdu && styles.rtl, isUrdu && styles.urduGreetHi]}>{greeting}</Text>
+            <Text style={[styles.greetSub, { color: muted }, isUrdu && styles.rtl, isUrdu && styles.urduLine]}>{shopLine}</Text>
           </View>
         </View>
 
@@ -361,11 +361,11 @@ export const DashboardScreen: React.FC = () => {
               {todayInfo.count} {t('dashBillsWord')} · {t('dashProfitWord')} {fmtRs(todayProfit)}
             </Text>
             {todayInfo.first !== null ? (
-              <Text style={[styles.bohani, { color: goldText }, isUrdu && styles.rtl]}>
+              <Text style={[styles.bohani, { color: goldText }, isUrdu && styles.rtl, isUrdu && styles.urduLine]}>
                 ✓ {t('dashBohaniFirstPre')} {fmtClock(todayInfo.first)} {t('dashBohaniFirstPost')}
               </Text>
             ) : (
-              <Text style={[styles.bohani, { color: muted }, isUrdu && styles.rtl]}>
+              <Text style={[styles.bohani, { color: muted }, isUrdu && styles.rtl, isUrdu && styles.urduLine]}>
                 {t('dashBohaniWaiting')}
               </Text>
             )}
@@ -538,15 +538,20 @@ const styles = StyleSheet.create({
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   greetText: { flex: 1 },
   greetHi: { fontSize: 16.5, fontWeight: '800' },
-  greetSub: { fontSize: 11.5, marginTop: 1 },
+  greetSub: { fontSize: 12.5, marginTop: 1 },
   rtl: { textAlign: 'right' },
+  // Nastaliq needs ~1.8x line height or its ascenders clip at the top edge
+  // (Home cycle fix — the Urdu header rendered tight against the top edge
+  // in the render QA while English had clear air).
+  urduGreetHi: { lineHeight: 30 },
+  urduLine: { lineHeight: 22 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 22 },
   heroLeft: { flex: 1 },
-  heroLabel: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.6 },
+  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
   heroAmount: { fontSize: 44, fontWeight: '700', letterSpacing: -1, lineHeight: 50, fontVariant: ['tabular-nums'] },
   heroRs: { fontSize: 24, fontWeight: '700', opacity: 0.55 },
   heroMeta: { fontSize: 12.5, marginTop: 3, fontVariant: ['tabular-nums'] },
-  bohani: { fontSize: 11.5, fontWeight: '700', marginTop: 6 },
+  bohani: { fontSize: 12, fontWeight: '700', marginTop: 6 },
   ringBox: { alignItems: 'center' },
   ringCenter: {
     position: 'absolute',
@@ -559,7 +564,7 @@ const styles = StyleSheet.create({
   },
   ringPct: { fontSize: 17.5, fontWeight: '800', lineHeight: 20, fontVariant: ['tabular-nums'] },
   ringGoalLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 1.1 },
-  ringCap: { fontSize: 10.5, fontWeight: '600', marginTop: 6, textAlign: 'center' },
+  ringCap: { fontSize: 12, fontWeight: '600', marginTop: 6, textAlign: 'center' },
   card: { borderRadius: 16, padding: 15, marginTop: 16 },
   listCard: { paddingVertical: 2, paddingHorizontal: 15 },
   row: {
@@ -573,7 +578,7 @@ const styles = StyleSheet.create({
   sevDot: { width: 9, height: 9, borderRadius: 5 },
   rowGrow: { flex: 1 },
   rowTitle: { fontSize: 14.5, fontWeight: '700' },
-  rowSub: { fontSize: 11.5, marginTop: 1 },
+  rowSub: { fontSize: 12.5, marginTop: 1 },
   rowAmount: { fontSize: 15.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
   restartBtn: {
     flexDirection: 'row',
