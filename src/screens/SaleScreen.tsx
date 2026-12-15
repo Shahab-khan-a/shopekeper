@@ -15,7 +15,7 @@ import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } fr
 import { BillSavedSheet } from '@/components/BillSavedSheet';
 import { DashedTile, FlyClone, ProductTile, type NbFlyData, type TileRect } from '@/components/newbill/ProductTile';
 import { BillSheet, CustomSheet, CustomerPickerSheet, QtySheet } from '@/components/newbill/Sheets';
-import { NB, categoryTint, fmtMoney, isLoose, nbPalette, stepOf } from '@/components/newbill/palette';
+import { NB, categoryTint, fmtMoney, isLoose, nbPalette, realImageUri, stepOf } from '@/components/newbill/palette';
 import { PRODUCT_CATEGORIES, getCategoryLabel } from '@/constants/categories';
 import { CoachMark } from '@/components/CoachMark';
 import { playCashRegisterChime } from '@/utils/soundbox';
@@ -1698,7 +1698,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   initial: (getProductName(product).trim().charAt(0) || '?').toUpperCase(),
                   tintBg: tint.bg,
                   tintFg: tint.fg,
-                  imageUri: product.image || product.imageUri,
+                  imageUri: realImageUri(product),
                 },
               ]
         );
@@ -1861,7 +1861,21 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const renderBillShell = () => {
     const pal = nbPal;
     const containerW = nbGridWidth > 0 ? nbGridWidth : catalogWidth;
-    const tileW = nbRect ? (containerW - 40 - 8) / 2 : (containerW - 40 - 28) / 3;
+    // Responsive columns (window width): phone keeps the mockup exactly
+    // (grid 3 / rect 2); wider screens add columns instead of giant tiles.
+    const nbCols = nbRect
+      ? width > 1024
+        ? 4
+        : width >= 600
+          ? 3
+          : 2
+      : width > 1024
+        ? 6
+        : width >= 600
+          ? 4
+          : 3;
+    const nbGap = nbRect ? 8 : 14;
+    const tileW = (containerW - 40 - nbGap * (nbCols - 1)) / nbCols;
     const customerLabel = selectedKhataCustomer
       ? selectedKhataCustomer.name
       : customerName.trim();
@@ -2083,7 +2097,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         {/* ---- items grid ---- */}
         <ScrollView
           style={nbStyles.gridScroll}
-          contentContainerStyle={nbStyles.gridContent}
+          contentContainerStyle={[
+            nbStyles.gridContent,
+            // Clear the floating tab bar (66 + wrapper) and, on phone,
+            // leave scroll room above the bill-pill/Charge footer.
+            { paddingBottom: isWideScreen ? 110 : 28 },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {products.length === 0 ? (
@@ -2127,7 +2146,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               {t('nbNoItemFound')}
             </Text>
           ) : (
-            <View style={[nbStyles.grid, nbRect && nbStyles.gridRect]}>
+            <View key={`${nbRect ? 'rect' : 'grid'}-${nbCols}`} style={[nbStyles.grid, nbRect && nbStyles.gridRect]}>
               {nbShowDashedTiles && (
                 <>
                   <DashedTile

@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -15,6 +15,7 @@ import {
   categoryTint,
   formatQty,
   isLoose,
+  realImageUri,
   unitShort,
   type NbPalette,
 } from './palette';
@@ -84,7 +85,9 @@ export const ProductTile: React.FC<Props> = ({
 }) => {
   const selected = qty > 0;
   const loose = isLoose(product);
-  const photoUri = product.image || product.imageUri;
+  const photoUri = realImageUri(product);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showPhoto = !!photoUri && failedUri !== photoUri;
   const tint = categoryTint(product.category, pal.dark);
   const initial = (displayName.trim().charAt(0) || '?').toUpperCase();
   const isUrdu = language === 'ur';
@@ -311,11 +314,12 @@ export const ProductTile: React.FC<Props> = ({
         rect ? styles.photoRect : styles.photoGrid,
         { backgroundColor: tint.bg },
       ]}>
-      {photoUri ? (
+      {showPhoto ? (
         <Image
           source={{ uri: photoUri }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
+          onError={() => setFailedUri(photoUri ?? null)}
         />
       ) : (
         <Animated.Text
@@ -351,19 +355,7 @@ export const ProductTile: React.FC<Props> = ({
 
   const tinfo = (
     <Animated.View
-      style={[
-        rect ? styles.tinfoRect : styles.tinfoGrid,
-        rect && {
-          transform: [
-            {
-              translateY: letterAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, -17],
-              }),
-            },
-          ],
-        },
-      ]}>
+      style={rect ? styles.tinfoRect : styles.tinfoGrid}>
       <Text
         style={[
           styles.name,
@@ -497,7 +489,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     borderWidth: 1.5,
     paddingRight: 10,
-    minHeight: 88,
+    minHeight: 116,
     overflow: 'hidden',
   },
   tilePressed: { transform: [{ scale: 0.95 }] },
@@ -548,7 +540,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'flex-start',
     gap: 3,
-    paddingVertical: 8,
+    paddingTop: 8,
+    // Reserve the stepper overlay strip (36 high + 5 bottom + 7 clear)
+    // so name + price can never slide under the active pill.
+    paddingBottom: 48,
   },
   name: {
     fontSize: 14,
@@ -669,7 +664,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderStyle: 'dashed',
     paddingHorizontal: 12,
-    minHeight: 88,
+    minHeight: 116,
     gap: 8,
     shadowColor: '#78643C',
     shadowOpacity: 0.12,
@@ -708,6 +703,7 @@ export const FlyClone: React.FC<{
   onDone: (id: number) => void;
 }> = ({ fly, onDone }) => {
   const anim = useRef(new Animated.Value(0)).current;
+  const [flyImgFailed, setFlyImgFailed] = useState(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
@@ -776,11 +772,12 @@ export const FlyClone: React.FC<{
           },
         ],
       }}>
-      {fly.imageUri ? (
+      {fly.imageUri && !flyImgFailed ? (
         <Image
           source={{ uri: fly.imageUri }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
+          onError={() => setFlyImgFailed(true)}
         />
       ) : (
         <Text style={{ fontSize: 44, fontWeight: '800', color: fly.tintFg, lineHeight: 48 }}>

@@ -231,6 +231,25 @@ export const categoryTint = (
 ): { bg: string; fg: string } =>
   (dark ? TINTS_DARK : TINTS_LIGHT)[category] ?? (dark ? TINTS_DARK : TINTS_LIGHT).Others;
 
+/**
+ * Real photo URI or undefined. Demo/seed products carry asset IDs in
+ * image/imageUri ('prod_olpers_milk'), which are NOT URIs — feeding them
+ * to <Image> renders a blank zone over the letter avatar. Only values
+ * that look like loadable URIs count as photos; anything else falls
+ * back to the initial-letter avatar.
+ */
+export const realImageUri = (
+  p: Pick<Product, 'image' | 'imageUri'>
+): string | undefined => {
+  for (const v of [p.image, p.imageUri]) {
+    if (!v) continue;
+    const s = v.trim();
+    if (/^(https?|file|content|data|blob):/i.test(s)) return s;
+    if (s.includes('/') && /\.(jpe?g|png|webp|gif|bmp|avif)(\?.*)?$/i.test(s)) return s;
+  }
+  return undefined;
+};
+
 /** Loose = sold by weight. Only unit 'kg' is loose; 'gram' is packed, step 1. */
 export const isLoose = (p: Pick<Product, 'unit'>): boolean => p.unit === 'kg';
 
