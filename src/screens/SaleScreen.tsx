@@ -12,7 +12,6 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { CartItem, CustomerKhata, PaymentMethod, Product, ProductCategory } from '@/types';
-import { SAMPLE_ACTIVE_CART, SAMPLE_HELD_CARTS } from '@/services/demoDataService';
 import { formatCompactPrice } from '@/utils/formatters';
 import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
@@ -120,6 +119,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setSaleViewMode,
     activeTab,
     setActiveTab,
+    saleScannerPending,
+    clearSaleScannerRequest,
     user,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -159,6 +160,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
   // Modals & Drawers
   const [isBarcodeScannerActive, setIsBarcodeScannerActive] = useState(false);
+
+  // Open the barcode scanner automatically when launched from Home's quick-action grid
+  useEffect(() => {
+    if (saleScannerPending) {
+      clearSaleScannerRequest();
+      setIsBarcodeScannerActive(true);
+    }
+  }, [saleScannerPending, clearSaleScannerRequest]);
   const [isQuickItemOpen, setIsQuickItemOpen] = useState(false);
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
   const [chargeScrollEnabled, setChargeScrollEnabled] = useState(true);
@@ -190,6 +199,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const ACTIVE_CART_STORAGE_KEY = '@shopkeeper_active_cart';
   const HELD_CARTS_STORAGE_KEY = '@shopkeeper_held_carts';
   const isCartLoadedRef = useRef(false);
+  const [isCartLoaded, setIsCartLoaded] = useState(false);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
   // Concept 3 shell (user lock 2026-12-04): 'bill' = Bill Always Visible, 'pad' = legacy QuickBillPad.
@@ -208,33 +218,32 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     return prod.name.replace(/\s*\([\u0600-\u06FF\s/]+\)$/, '').trim();
   };
 
-  // Load active cart on mount or restore default demo active cart
+  // Load active cart on mount (empty by default so Fresh Start never inherits demo items)
   useEffect(() => {
     AsyncStorage.getItem(ACTIVE_CART_STORAGE_KEY)
       .then((saved) => {
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
               setCart(parsed);
-            } else if (Array.isArray(parsed) && parsed.length === 0) {
-              setCart([]);
             } else {
-              setCart(SAMPLE_ACTIVE_CART);
+              setCart([]);
             }
-          } catch (e) {
-            setCart(SAMPLE_ACTIVE_CART);
+          } catch {
+            setCart([]);
           }
         } else {
-          setCart(SAMPLE_ACTIVE_CART);
-          AsyncStorage.setItem(ACTIVE_CART_STORAGE_KEY, JSON.stringify(SAMPLE_ACTIVE_CART)).catch(console.error);
+          setCart([]);
         }
         isCartLoadedRef.current = true;
+        setIsCartLoaded(true);
       })
       .catch((err) => {
         console.error(err);
-        setCart(SAMPLE_ACTIVE_CART);
+        setCart([]);
         isCartLoadedRef.current = true;
+        setIsCartLoaded(true);
       });
   }, []);
 
@@ -249,16 +258,14 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     AsyncStorage.getItem(HELD_CARTS_STORAGE_KEY)
       .then((saved) => {
         if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setHeldCarts(parsed);
-          } else {
-            setHeldCarts(SAMPLE_HELD_CARTS);
-            AsyncStorage.setItem(HELD_CARTS_STORAGE_KEY, JSON.stringify(SAMPLE_HELD_CARTS)).catch(console.error);
+          try {
+            const parsed = JSON.parse(saved);
+            setHeldCarts(Array.isArray(parsed) ? parsed : []);
+          } catch {
+            setHeldCarts([]);
           }
         } else {
-          setHeldCarts(SAMPLE_HELD_CARTS);
-          AsyncStorage.setItem(HELD_CARTS_STORAGE_KEY, JSON.stringify(SAMPLE_HELD_CARTS)).catch(console.error);
+          setHeldCarts([]);
         }
       })
       .catch(console.error);
@@ -485,7 +492,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     shellMode === 'bill' &&
     !isBarcodeScannerActive &&
     !isModal &&
-    !isProductsLoading;
+    !isProductsLoading &&
+    isCartLoaded;
   const [missionStep, setMissionStep] = useState(0);
   const missionStepRef = useRef(0);
   const setMission = (s: number) => {
@@ -1488,7 +1496,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           (p) =>
             p.name.toLowerCase().includes(q) ||
             (p.nameUrdu ?? '').toLowerCase().includes(q) ||
-            (p.barcode ?? '').includes(q)
+            (p.barcode ?? '').toLowerCase().includes(q)
         )
       : products;
     return (
@@ -1643,7 +1651,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           {products.length === 0 ? (
             <Pressable
               ref={emptyAddRef}
-              onPress={() => setIsAddProductOpen(true)}
+              onPress={() => {
+                setEditingProduct(null);
+                setIsAddProductOpen(true);
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('saleAddNewItemA11y')}
               style={({ pressed }) => [styles.shellAddWrap, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
@@ -2637,7 +2648,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           onBack={() => setActiveTab('dashboard')}
           rightElement={
             <Pressable
-              onPress={() => setIsAddProductOpen(true)}
+              onPress={() => {
+                setEditingProduct(null);
+                setIsAddProductOpen(true);
+              }}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={t('saleAddNewProductA11y')}
@@ -2736,10 +2750,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               onClearCart={clearCart}
               onAddNewProductWithBarcode={(barcode) => {
                 setEditingProduct({
-                  id: 'prod-' + Date.now(),
+                  id: '',
                   name: '',
                   price: 0,
-                  stock: 0,
+                  stock: 50,
                   category: 'Others',
                   unit: 'piece',
                   barcode,

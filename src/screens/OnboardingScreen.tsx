@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, BackHandler, KeyboardAvoidingView, Platform,
+  ActivityIndicator, Animated, BackHandler, Easing, KeyboardAvoidingView, Platform,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,9 +9,11 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useShop } from '@/context/ShopContext';
 import { Parchi } from '@/components/Parchi';
-import { STAPLE_ITEMS } from '@/constants/staples';
 import { ONBOARDING_FLAG } from '@/utils/onboardingGate';
+import { setTelemetryUserProperties, trackEvent } from '@/services/telemetryService';
 import type { Language } from '@/constants/translations';
+
+const HERO_AVATAR_3D = require('../../assets/images/parchi-hero-3d.png');
 
 /** Redesign palette (Emotional × Premium board, approved 2026-12-02). */
 const C = {
@@ -28,31 +30,29 @@ const C = {
  */
 const STR = {
   en: {
-    greeting: 'Assalam-o-Alaikum!',
-    tag: 'Aapki dukaan, ab smart — billing,\nkhata aur stock, ek hi jagah.',
-    cta1: 'Shuru Karein', fine1: 'Pehle dukaan, account baad mein.',
-    trustOffline: '100% Offline', trustData: 'Data phone mein', trustSignup: 'No sign-up',
+    greeting: 'Welcome!',
+    tag: 'Your smart shop companion — billing,\nkhata book & stock, all in one place.',
+    cta1: 'Get Started', fine1: 'Set up your shop first, add an account later.',
+    trustOffline: '100% Offline', trustData: 'Data on device', trustSignup: 'No sign-up',
     s1Title: 'Your Shop',
-    s1Sub: 'Ye naam har receipt par chhapega — aur Parchi aapko isi naam se bulayega.',
+    s1Sub: 'This name prints on every receipt — and Parchi will greet you with it.',
     shopName: 'Shop name', shopPh: 'e.g. Khan General Store',
     yourName: 'Your name', yourPh: 'e.g. Ahmed',
     shopType: 'Shop type',
-    receiptLabel: 'Aapki receipt aisi dikhegi', receiptDefaultShop: 'Aapki Dukaan',
-    billWord: 'Bill', thanks: 'Shukriya', bhai: 'Bhai', customer: 'Customer',
-    cta2: 'Aage Barhein', skip: 'Skip — defaults theek hain',
-    s2Title: 'Set up your stock, your way',
-    s2Sub: 'Teen raaste — teeno changeable hain, Settings mein kabhi bhi.',
-    card1Title: 'Start with sample data', ribbon: 'RECOMMENDED',
-    card1Body: (n: number) => `${n} ready kiryana staples with prices, already loaded. Pehla bill foran banega.`,
-    card1Footer: (n: number) => ['Aata', 'Sugar', 'Chai', 'Daal', `+${n - 4} more`],
-    card2Title: 'Create your own',
-    card2Body: 'Khali dukaan se shuru karein — apne items apne tareeqe se daalein.',
-    card2Footer: ['Type karein', 'Scan karein', 'Photo lein'],
-    card3Title: 'Explore the demo first',
-    card3Body: 'Ek tayyar demo dukaan pehle seekhne ke liye. Ek tap mein apni asli dukaan par switch karein.',
-    card3Footer: ['20 bills', 'Khata book', 'Full stock'],
-    ctaDemo: 'Demo Dukaan Kholein', ctaStart: 'Apni Dukaan Shuru Karein',
-    fine3: 'Onboarding yahin khatam — pehla bill counter par bane ga, jab aap chahein.',
+    receiptLabel: 'Live receipt preview', receiptDefaultShop: 'Your Shop',
+    billWord: 'Bill', thanks: 'Thank you', bhai: '', customer: 'Customer',
+    cta2: 'Continue', skip: 'Skip — use defaults',
+    s2Title: 'Set up your shop, your way',
+    s2Sub: 'Two ways to start — switch anytime in Settings.',
+    ribbon: 'RECOMMENDED',
+    cardFreshTitle: 'Start fresh',
+    cardFreshBody: 'Begin with an empty shop and add your own items your way.',
+    cardFreshFooter: ['Type items', 'Scan barcode', 'Add photos'],
+    cardDemoTitle: 'Explore demo data',
+    cardDemoBody: 'Try a ready-made demo shop first to explore the app. Switch to your real shop anytime.',
+    cardDemoFooter: ['20+ bills', 'Credit book', 'Full stock'],
+    ctaDemo: 'Open Demo Shop', ctaStart: 'Start My Shop',
+    fine3: 'Setup finishes here — create your first bill at the counter whenever you are ready.',
   },
   ur: {
     greeting: 'السلام علیکم!',
@@ -67,17 +67,15 @@ const STR = {
     receiptLabel: 'آپ کی رسید ایسی دکھے گی', receiptDefaultShop: 'آپ کی دکان',
     billWord: 'بل', thanks: 'شکریہ', bhai: 'بھائی', customer: 'گاہک',
     cta2: 'آگے بڑھیں', skip: 'چھوڑ دیں — ڈیفالٹس ٹھیک ہیں',
-    s2Title: 'اپنا اسٹاک، اپنے طریقے سے',
-    s2Sub: 'تین راستے — تینوں بعد میں بھی بدلے جا سکتے ہیں، سیٹنگز میں کبھی بھی۔',
-    card1Title: 'نمونہ ڈیٹا سے شروع کریں', ribbon: 'تجویز کردہ',
-    card1Body: (n: number) => `${n} تیار کریانہ اشیاء قیمتوں کے ساتھ، پہلے سے لوڈ۔ پہلا بل فوراً بنے گا۔`,
-    card1Footer: (n: number) => ['آٹا', 'چینی', 'چائے', 'دال', `+${n - 4} مزید`],
-    card2Title: 'خود بنائیں',
-    card2Body: 'خالی دکان سے شروع کریں — اپنے آئٹمز اپنے طریقے سے ڈالیں۔',
-    card2Footer: ['ٹائپ کریں', 'اسکین کریں', 'فوٹو لیں'],
-    card3Title: 'پہلے ڈیمو دیکھیں',
-    card3Body: 'ایک تیار ڈیمو دکان پہلے سیکھنے کے لیے۔ ایک ٹیپ میں اپنی اصلی دکان پر سوئچ کریں۔',
-    card3Footer: ['20 بل', 'کھاتہ بک', 'مکمل اسٹاک'],
+    s2Title: 'اپنی دکان، اپنے طریقے سے',
+    s2Sub: 'دو راستے — دونوں بعد میں بھی بدلے جا سکتے ہیں، سیٹنگز میں کبھی بھی۔',
+    ribbon: 'تجویز کردہ',
+    cardFreshTitle: 'نئے سرے سے شروع کریں',
+    cardFreshBody: 'خالی دکان سے شروع کریں — اپنے آئٹمز اپنے طریقے سے ڈالیں۔',
+    cardFreshFooter: ['ٹائپ کریں', 'اسکین کریں', 'فوٹو لیں'],
+    cardDemoTitle: 'ڈیمو ڈیٹا دیکھیں',
+    cardDemoBody: 'ایک تیار ڈیمو دکان پہلے سیکھنے کے لیے۔ ایک ٹیپ میں اپنی اصلی دکان پر سوئچ کریں۔',
+    cardDemoFooter: ['20 بل', 'کھاتہ بک', 'مکمل اسٹاک'],
     ctaDemo: 'ڈیمو دکان کھولیں', ctaStart: 'اپنی دکان شروع کریں',
     fine3: 'آن بورڈنگ یہیں ختم — پہلا بل کاؤنٹر پر بنے گا، جب آپ چاہیں۔',
   },
@@ -104,18 +102,15 @@ const STR = {
     customer: 'Customer',
     cta2: 'Aage Barhein',
     skip: 'Skip — defaults theek hain',
-    s2Title: 'Apna stock, apne tareeqe se',
-    s2Sub: 'Teen raaste — teeno changeable hain, Settings mein kabhi bhi.',
-    card1Title: 'Sample data se shuru karein',
+    s2Title: 'Apni dukaan, apne tareeqe se',
+    s2Sub: 'Do raaste — dono changeable hain, Settings mein kabhi bhi.',
     ribbon: 'RECOMMENDED',
-    card1Body: (n: number) => `${n} ready kiryana staples with prices, already loaded. Pehla bill foran banega.`,
-    card1Footer: (n: number) => ['Aata', 'Sugar', 'Chai', 'Daal', `+${n - 4} more`],
-    card2Footer: ['Type karein', 'Scan karein', 'Photo lein'],
-    card3Footer: ['20 bills', 'Khata book', 'Full stock'],
-    card2Title: 'Apni dukaan khud banayein',
-    card2Body: 'Khali dukaan se shuru karein — apne items apne tareeqe se daalein.',
-    card3Title: 'Pehle demo dekhein',
-    card3Body: 'Ek tayyar demo dukaan pehle seekhne ke liye. Ek tap mein apni asli dukaan par switch karein.',
+    cardFreshTitle: 'Fresh shuru karein',
+    cardFreshBody: 'Khali dukaan se shuru karein — apne items apne tareeqe se daalein.',
+    cardFreshFooter: ['Type karein', 'Scan karein', 'Photo lein'],
+    cardDemoTitle: 'Demo data dekhein',
+    cardDemoBody: 'Ek tayyar demo dukaan pehle seekhne ke liye. Ek tap mein apni asli dukaan par switch karein.',
+    cardDemoFooter: ['20 bills', 'Khata book', 'Full stock'],
     ctaDemo: 'Demo Dukaan Kholein',
     ctaStart: 'Apni Dukaan Shuru Karein',
     fine3: 'Onboarding yahin khatam — pehla bill counter par bane ga, jab aap chahein.',
@@ -130,7 +125,7 @@ const BUSINESS_TYPES: { value: string; en: string; ur: string }[] = [
   { value: 'Pharmacy', en: 'Pharmacy', ur: 'فارمیسی' },
   { value: 'Other', en: 'Other', ur: 'دیگر' },
 ];
-type EntryChoice = 'sample' | 'own' | 'demo';
+type EntryChoice = 'fresh' | 'demo';
 type Field = 'shop' | 'owner' | null;
 
 interface OnboardingScreenProps {
@@ -138,7 +133,7 @@ interface OnboardingScreenProps {
 }
 
 export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
-  const { settings, updateSettings, setLanguage, loadStapleProducts, loadDemoData } = useShop();
+  const { settings, products, updateSettings, setLanguage, loadDemoData, resetTeaching } = useShop();
   const [step, setStep] = useState(0);
   const [lang, setLang] = useState<Language>(settings.language ?? 'en');
   const [shopName, setShopName] = useState(settings.shopName && settings.shopName !== 'My Store' ? settings.shopName : '');
@@ -146,10 +141,11 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
   const [businessType, setBusinessType] = useState(
     BUSINESS_TYPES.some((b) => b.value === settings.businessType) ? (settings.businessType as string) : 'General Store'
   );
-  const [choice, setChoice] = useState<EntryChoice>('sample');
+  const [choice, setChoice] = useState<EntryChoice>('fresh');
   const [busy, setBusy] = useState(false);
   const [focus, setFocus] = useState<Field>(null);
   const fade = useRef(new Animated.Value(0)).current;
+  const heroFloat = useRef(new Animated.Value(0)).current;
 
   const S = STR[lang];
   const ur = lang === 'ur';
@@ -162,7 +158,21 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
   useEffect(() => {
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+    trackEvent('onboarding_step', { step });
   }, [step, fade]);
+
+  useEffect(() => {
+    if (step !== 0) return;
+    heroFloat.setValue(0);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(heroFloat, { toValue: -7, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(heroFloat, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [step, heroFloat]);
 
   const goBackStep = useCallback(() => {
     if (busy) return true;
@@ -176,7 +186,11 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
     return () => sub.remove();
   }, [goBackStep]);
 
-  const pickLanguage = (l: Language) => { setLang(l); setLanguage(l); };
+  const pickLanguage = (l: Language) => {
+    setLang(l);
+    setLanguage(l);
+    trackEvent('onboarding_language', { language: l });
+  };
 
   const finish = async () => {
     setBusy(true);
@@ -184,16 +198,26 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
       if (choice === 'demo') {
         // Demo replaces the shop profile with the sample shop — by design and labelled as such.
         await loadDemoData();
+        // Start the in-app First Bill Mission cleanly from step 1 ("Tap any item") instead of a pre-filled cart.
+        await AsyncStorage.setItem('@shopkeeper_active_cart', '[]').catch(() => {});
       } else {
         await updateSettings({
           shopName: shopName.trim() || settings.shopName || 'My Store',
           ownerName: ownerName.trim(),
           businessType,
         });
-        if (choice === 'sample') {
-          await loadStapleProducts(STAPLE_ITEMS.length);
+        if (products.length === 0) {
+          await AsyncStorage.removeItem('@shopkeeper_active_cart').catch(() => {});
+          await AsyncStorage.removeItem('@shopkeeper_held_carts').catch(() => {});
         }
       }
+      await resetTeaching();
+      trackEvent('onboarding_complete', {
+        choice,
+        shop_type: businessType,
+        language: lang,
+      });
+      setTelemetryUserProperties({ setup_mode: choice });
     } catch (e) {
       // Never trap a first-run user in onboarding because a seed failed.
       console.warn('[Onboarding] setup step failed, continuing:', e);
@@ -209,46 +233,52 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Animated.View style={{ flex: 1, opacity: fade }}>
           {step === 0 && (
-            <View style={{ flex: 1 }}>
-              <LinearGradient colors={[C.deepInk, C.emeraldDark, C.emerald]} style={styles.hero}>
-                <View style={[styles.heroRing, { width: 300, height: 300, borderRadius: 150, top: -120, right: -90 }]} />
-                <View style={[styles.heroRing, { width: 180, height: 180, borderRadius: 90, bottom: -60, left: -50 }]} />
-                <View style={[styles.heroCoin, { top: 54, left: 34 }]} />
-                <View style={[styles.heroCoin, { top: 120, right: 44, width: 9, height: 9 }]} />
-                <View style={[styles.heroCoin, { bottom: 130, left: 56, width: 8, height: 8 }]} />
-                <View style={styles.heroGlow} />
-                <Parchi mood="greeting" size={188} animated style={{ marginTop: 26 }} />
-                <Text style={styles.heroGreet}>{S.greeting}</Text>
-                <Text style={styles.heroTitle}>Shop Keeper</Text>
-                <Text style={styles.heroTag}>{S.tag}</Text>
-                <View style={styles.dotsHero}>
-                  {[0, 1, 2].map((i) => <View key={i} style={[styles.dot, i === 0 && styles.dotActiveLight]} />)}
-                </View>
-              </LinearGradient>
-              <View style={styles.welcomeBody}>
-                <View style={styles.langCard}>
-                  <TouchableOpacity style={[styles.langHalf, lang === 'en' && styles.langHalfActive]} onPress={() => pickLanguage('en')} activeOpacity={0.85}>
-                    <Text style={[styles.langText, lang === 'en' && styles.langTextActive]}>English</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={[styles.langHalf, lang === 'ur' && styles.langHalfActive]} onPress={() => pickLanguage('ur')} activeOpacity={0.85}>
-                    <Text style={[styles.langText, lang === 'ur' && styles.langTextActive]}>اردو</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={[styles.langHalf, lang === 'roman' && styles.langHalfActive]} onPress={() => pickLanguage('roman')} activeOpacity={0.85}>
-                    <Text style={[styles.langText, { fontSize: 13 }, lang === 'roman' && styles.langTextActive]}>Roman Urdu</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.trustRow}>
-                  <View style={styles.trustItem}>
-                    <Ionicons name="cloud-offline-outline" size={19} color={C.emeraldDark} />
-                    <Text style={styles.trustText}>{S.trustOffline}</Text>
+            <ScrollView contentContainerStyle={styles.step0Scroll} showsVerticalScrollIndicator={false} bounces={false}>
+              <View>
+                <LinearGradient colors={[C.deepInk, C.emeraldDark, C.emerald]} style={styles.hero}>
+                  <View style={[styles.heroRing, { width: 300, height: 300, borderRadius: 150, top: -120, right: -90 }]} />
+                  <View style={[styles.heroRing, { width: 180, height: 180, borderRadius: 90, bottom: -60, left: -50 }]} />
+                  <View style={[styles.heroCoin, { top: 54, left: 34 }]} />
+                  <View style={[styles.heroCoin, { top: 120, right: 44, width: 9, height: 9 }]} />
+                  <View style={[styles.heroCoin, { bottom: 130, left: 56, width: 8, height: 8 }]} />
+                  <View style={styles.heroGlow} />
+                  <Animated.Image
+                    source={HERO_AVATAR_3D}
+                    resizeMode="contain"
+                    style={[styles.heroAvatarImg, { transform: [{ translateY: heroFloat }] }]}
+                  />
+                  <Text style={styles.heroGreet}>{S.greeting}</Text>
+                  <Text style={styles.heroTitle}>Shop Keeper</Text>
+                  <Text style={styles.heroTag}>{S.tag}</Text>
+                  <View style={styles.dotsHero}>
+                    {[0, 1, 2].map((i) => <View key={i} style={[styles.dot, i === 0 && styles.dotActiveLight]} />)}
                   </View>
-                  <View style={styles.trustItem}>
-                    <Ionicons name="lock-closed-outline" size={19} color={C.emeraldDark} />
-                    <Text style={styles.trustText}>{S.trustData}</Text>
+                </LinearGradient>
+                <View style={styles.welcomeBody}>
+                  <View style={styles.langCard}>
+                    <TouchableOpacity style={[styles.langHalf, lang === 'en' && styles.langHalfActive]} onPress={() => pickLanguage('en')} activeOpacity={0.85}>
+                      <Text style={[styles.langText, lang === 'en' && styles.langTextActive]}>English</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[styles.langHalf, lang === 'ur' && styles.langHalfActive]} onPress={() => pickLanguage('ur')} activeOpacity={0.85}>
+                      <Text style={[styles.langText, lang === 'ur' && styles.langTextActive]}>اردو</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[styles.langHalf, lang === 'roman' && styles.langHalfActive]} onPress={() => pickLanguage('roman')} activeOpacity={0.85}>
+                      <Text style={[styles.langText, { fontSize: 13 }, lang === 'roman' && styles.langTextActive]}>Roman Urdu</Text>
+                    </TouchableOpacity>
                   </View>
-                  <View style={styles.trustItem}>
-                    <Ionicons name="person-add-outline" size={19} color={C.emeraldDark} />
-                    <Text style={styles.trustText}>{S.trustSignup}</Text>
+                  <View style={styles.trustRow}>
+                    <View style={styles.trustItem}>
+                      <Ionicons name="cloud-offline-outline" size={19} color={C.emeraldDark} />
+                      <Text style={styles.trustText}>{S.trustOffline}</Text>
+                    </View>
+                    <View style={styles.trustItem}>
+                      <Ionicons name="lock-closed-outline" size={19} color={C.emeraldDark} />
+                      <Text style={styles.trustText}>{S.trustData}</Text>
+                    </View>
+                    <View style={styles.trustItem}>
+                      <Ionicons name="person-add-outline" size={19} color={C.emeraldDark} />
+                      <Text style={styles.trustText}>{S.trustSignup}</Text>
+                    </View>
                   </View>
                 </View>
               </View>
@@ -259,7 +289,7 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
                 </TouchableOpacity>
                 <Text style={styles.finePrint}>{S.fine1}</Text>
               </View>
-            </View>
+            </ScrollView>
           )}
 
           {step === 1 && (
@@ -306,7 +336,9 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.receiptShop, right]} numberOfLines={1}>{shopName.trim() || S.receiptDefaultShop}</Text>
                     <Text style={[styles.receiptLine, right]}>{typeLabel(businessType)} · {S.billWord} #001</Text>
-                    <Text style={[styles.receiptLine, right]}>{S.thanks}, {ownerName.trim() ? `${ownerName.trim()} ${S.bhai}` : S.customer}!</Text>
+                    <Text style={[styles.receiptLine, right]}>
+                      {S.thanks}, {ownerName.trim() ? (S.bhai ? `${ownerName.trim()} ${S.bhai}` : ownerName.trim()) : S.customer}!
+                    </Text>
                   </View>
                   <Parchi mood="present" size={52} />
                 </View>
@@ -335,20 +367,15 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
                 </View>
 
                 <ChoiceCard
-                  selected={choice === 'sample'} onPress={() => setChoice('sample')}
-                  icon="cube-outline" iconBg="#FEF3C7" iconColor={C.goldText}
-                  title={S.card1Title} ribbon={S.ribbon} body={S.card1Body(STAPLE_ITEMS.length)}
-                  footer={S.card1Footer(STAPLE_ITEMS.length)} ur={ur}
-                />
-                <ChoiceCard
-                  selected={choice === 'own'} onPress={() => setChoice('own')}
-                  icon="create-outline" iconBg="#E0F2FE" iconColor="#0369A1"
-                  title={S.card2Title} body={S.card2Body} footer={S.card2Footer} ur={ur}
+                  selected={choice === 'fresh'} onPress={() => setChoice('fresh')}
+                  icon="storefront-outline" iconBg="#ECFDF5" iconColor={C.emeraldDark}
+                  title={S.cardFreshTitle} ribbon={S.ribbon} body={S.cardFreshBody}
+                  footer={S.cardFreshFooter} ur={ur}
                 />
                 <ChoiceCard
                   selected={choice === 'demo'} onPress={() => setChoice('demo')}
                   icon="flask-outline" iconBg="#EDE9FE" iconColor="#6D28D9"
-                  title={S.card3Title} body={S.card3Body} footer={S.card3Footer} ur={ur}
+                  title={S.cardDemoTitle} body={S.cardDemoBody} footer={S.cardDemoFooter} ur={ur}
                 />
               </ScrollView>
               <View style={styles.bottomBar}>
@@ -406,17 +433,19 @@ function ChoiceCard(props: {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.paper },
-  hero: { alignItems: 'center', paddingBottom: 26, overflow: 'hidden' },
+  step0Scroll: { flexGrow: 1, justifyContent: 'space-between' },
+  hero: { alignItems: 'center', paddingTop: 10, paddingBottom: 24, overflow: 'hidden' },
   heroRing: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(167,243,208,0.25)' },
   heroCoin: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: C.gold, opacity: 0.85 },
-  heroGlow: { position: 'absolute', top: 66, width: 230, height: 250, borderRadius: 115, backgroundColor: 'rgba(255,255,255,0.10)' },
-  heroGreet: { fontSize: 19, fontWeight: '700', color: C.mint, marginTop: 12 },
+  heroGlow: { position: 'absolute', top: 44, width: 215, height: 225, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.10)' },
+  heroAvatarImg: { width: 196, height: 196, marginTop: 12 },
+  heroGreet: { fontSize: 19, fontWeight: '700', color: C.mint, marginTop: 4 },
   heroTitle: { fontSize: 42, fontWeight: '800', color: C.white, letterSpacing: -0.5, marginTop: 2 },
   heroTag: { fontSize: 15.5, color: C.heroDim, textAlign: 'center', lineHeight: 22, marginTop: 8, paddingHorizontal: 30 },
   dotsHero: { flexDirection: 'row', gap: 7, marginTop: 18 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotActiveLight: { backgroundColor: C.gold, width: 22 },
-  welcomeBody: { paddingHorizontal: 24, paddingTop: 20 },
+  welcomeBody: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 12 },
   langCard: { flexDirection: 'row', backgroundColor: C.white, borderRadius: 999, borderWidth: 1, borderColor: C.cardBorder, padding: 5 },
   langHalf: { flex: 1, paddingVertical: 11, borderRadius: 999, alignItems: 'center' },
   langHalfActive: { backgroundColor: C.emerald },

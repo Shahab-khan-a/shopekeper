@@ -138,7 +138,7 @@ export function buildBohaniShareText(options: {
 یا اللہ ہمارے کاروبار اور رزقِ حلال میں برکت، آسانی اور خیر عطا فرما۔ آمین! 🌟
 آپ کے اعتماد کا شکریہ۔
 
-⚡ *Powered by POS Cash Register* • آپ کا ڈیجیٹل کھاتہ و بلنگ
+⚡ *Powered by Cash Register: Offline POS* • آپ کا ڈیجیٹل کھاتہ و بلنگ
 `.trim();
   }
 
@@ -152,7 +152,7 @@ export function buildBohaniShareText(options: {
 May Allah bless our trade, customers, and halal sustenance with abundance and barakah. Ameen! 🌟
 Thank you for your trust and support.
 
-⚡ *Powered by POS Cash Register* • Digital Store & Smart Counter
+⚡ *Powered by Cash Register: Offline POS* • Digital Store & Smart Counter
 `.trim();
 }
 
@@ -188,7 +188,7 @@ export function buildBarkatStatusText(options: {
 تمام معزز گاہکوں کے اعتماد اور تعاون کا دلی شکریہ۔
 
 — *${store}*
-⚡ *Powered by POS Cash Register* • سمارٹ ڈیجیٹل دکان
+⚡ *Powered by Cash Register: Offline POS* • سمارٹ ڈیجیٹل دکان
 `.trim();
   }
 
@@ -204,6 +204,6 @@ May Allah bless everyone's sustenance, health, and family with barakah. Ameen! �
 Thank you for your continuous trust and patronage.
 
 — *${store}*
-⚡ *Powered by POS Cash Register* • Smart Neighborhood Counter
+⚡ *Powered by Cash Register: Offline POS* • Smart Neighborhood Counter
 `.trim();
 }

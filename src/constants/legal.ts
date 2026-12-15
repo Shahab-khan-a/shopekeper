@@ -2,13 +2,13 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking, Platform } from 'react-native';
 
 export const LEGAL_CONFIG = {
-  appName: 'Offline POS Cash Register',
+  appName: 'Cash Register: Offline POS',
   packageName: 'com.techflowstudio.shopkeeper',
   developerContact: 'techflow0500@gmail.com',
   privacyPolicyUrl: 'https://shopkeeper-a977a.web.app/privacy-policy.html',
   termsOfServiceUrl: 'https://shopkeeper-a977a.web.app/terms.html',
   accountDeletionUrl: 'https://shopkeeper-a977a.web.app/delete-account.html',
-  appVersion: '1.5.0',
+  appVersion: '1.6.0',
 };
 
 /**

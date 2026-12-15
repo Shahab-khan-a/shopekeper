@@ -50,7 +50,7 @@ export const BarcodeModal: React.FC<BarcodeModalProps> = ({
   onClose,
   onSelectProduct,
 }) => {
-  const { products, settings, t, setIsAddProductOpen } = useShop();
+  const { products, settings, t, setIsAddProductOpen, setEditingProduct } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
   const [permission, requestPermission] = useCameraPermissions();
@@ -350,6 +350,17 @@ export const BarcodeModal: React.FC<BarcodeModalProps> = ({
                 </View>
                 <Pressable
                   onPress={() => {
+                    setEditingProduct({
+                      id: '',
+                      name: '',
+                      price: 0,
+                      stock: 50,
+                      category: 'Others',
+                      unit: 'piece',
+                      barcode: notFoundCode,
+                      createdAt: Date.now(),
+                      updatedAt: Date.now(),
+                    });
                     onClose();
                     setIsAddProductOpen(true);
                   }}

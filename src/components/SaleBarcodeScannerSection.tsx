@@ -24,6 +24,7 @@ import { CartItem, Product } from '@/types';
 import { ProductImage } from '@/components/ProductImage';
 import { productIconFor } from '@/utils/productIcon';
 import { playCashRegisterChime } from '@/utils/soundbox';
+import { trackEvent } from '@/services/telemetryService';
 
 interface SaleBarcodeScannerSectionProps {
   onClose: () => void;
@@ -73,7 +74,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
   onClearCart,
   onAddNewProductWithBarcode,
 }) => {
-  const { settings, language, t, products, showAlert } = useShop();
+  const { settings, language, t, products, isAddProductOpen, showAlert } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
   const insets = useSafeAreaInsets();
@@ -98,6 +99,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
       const found = products.find(
         (p) => p.barcode && p.barcode.trim().toLowerCase() === code.toLowerCase()
       );
+      trackEvent('barcode_scanned', { context: 'sale', found: Boolean(found) });
 
       if (found) {
         // Haptic feedback & cash chime
@@ -342,7 +344,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               facing="back"
               enableTorch={torchOn}
               barcodeScannerSettings={{ barcodeTypes: RETAIL_BARCODE_TYPES }}
-              onBarcodeScanned={cameraReady ? handleBarcodeScanned : undefined}
+              onBarcodeScanned={cameraReady && !isAddProductOpen ? handleBarcodeScanned : undefined}
             />
 
             {/* Targeting Frame with Green Corners */}
@@ -406,7 +408,16 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               </View>
               {onAddNewProductWithBarcode && (
                 <Pressable
-                  onPress={() => onAddNewProductWithBarcode(lastFeedback.code)}
+                  onPress={() => {
+                    const codeToCreate = lastFeedback.code;
+                    if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
+                    setLastFeedback(null);
+                    lastScannedCodeRef.current = null;
+                    lastScannedTimeRef.current = 0;
+                    scannedLockRef.current = false;
+                    trackEvent('barcode_unregistered_add');
+                    onAddNewProductWithBarcode(codeToCreate);
+                  }}
                   style={[styles.addUnregisteredBtn, { backgroundColor: '#DC2626' }]}>
                   <Text style={styles.addUnregisteredBtnText}>
                     {t('scanCreateBtn')}

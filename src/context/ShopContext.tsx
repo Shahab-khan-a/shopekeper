@@ -23,6 +23,12 @@ import { getDatabase } from '@/storage/db';
 import { MigrationService } from '@/storage/migration/migrationService';
 import { NetworkService } from '@/services/networkService';
 import { SyncQueueService } from '@/services/syncQueueService';
+import {
+  setTelemetryUserId,
+  setTelemetryUserProperties,
+  trackEvent,
+  trackScreenView,
+} from '@/services/telemetryService';
 import { AlertModalButton, AlertModalType } from '@/components/ui/AlertModal';
 
 export interface AlertConfig {
@@ -66,6 +72,9 @@ interface ShopContextType {
   dayEndPending: boolean;
   requestDayEnd: () => void;
   clearDayEndRequest: () => void;
+  saleScannerPending: boolean;
+  requestSaleScanner: () => void;
+  clearSaleScannerRequest: () => void;
 
   // Products
   products: Product[];
@@ -182,15 +191,8 @@ interface ShopContextType {
   productsViewMode: 'grid' | 'list';
   setProductsViewMode: (mode: 'grid' | 'list') => void;
 
-  // Interactive Home Pointer & Live Tap Guide
-  showHomeTapGuide: boolean;
-  dismissHomeTapGuide: () => void;
+  // Interactive app guide replay
   replayHomeTapGuide: () => void;
-
-  // Counter 3-Step Guided Spotlight Tour
-  showCounterTour: boolean;
-  startCounterTour: () => void;
-  dismissCounterTour: () => void;
 
   // Interactive teaching (CoachMark missions): each runs once, ever —
   // 'pending' until the user finishes it ('done') or skips it ('skipped').
@@ -198,6 +200,7 @@ interface ShopContextType {
   teaching: { bill: TeachStatus; item: TeachStatus; hints: Record<HintKey, boolean> };
   setTeachingStatus: (kind: 'bill' | 'item', status: TeachStatus) => void;
   markHintSeen: (key: HintKey) => void;
+  resetTeaching: () => Promise<void>;
 }
 
 export type TeachStatus = 'pending' | 'done' | 'skipped';
@@ -227,6 +230,7 @@ const ShopContext = createContext<ShopContextType | undefined>(undefined);
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [dayEndPending, setDayEndPending] = useState(false);
+  const [saleScannerPending, setSaleScannerPending] = useState(false);
   const [saleViewMode, setSaleViewModeState] = useState<'grid' | 'list'>(cachedSaleViewMode);
   const [productsViewMode, setProductsViewModeState] = useState<'grid' | 'list'>(cachedProductsViewMode);
   const [products, setProducts] = useState<Product[]>([]);
@@ -252,26 +256,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isEditShopOpen, setIsEditShopOpen] = useState(false);
   const [alertConfig, setAlertConfig] = useState<AlertConfig | null>(null);
-
-  // Interactive Home Pointer & Live Tap Guide state
-  const [showHomeTapGuide, setShowHomeTapGuide] = useState(false);
-
-  const dismissHomeTapGuide = useCallback(async () => {
-    setShowHomeTapGuide(false);
-    await AsyncStorage.setItem('@shopkeeper_home_tap_guide_seen', '1').catch(() => {});
-  }, []);
-
-  // Counter 3-Step Guided Spotlight Tour state
-  const [showCounterTour, setShowCounterTour] = useState(false);
-
-  const startCounterTour = useCallback(() => {
-    setShowCounterTour(true);
-  }, []);
-
-  const dismissCounterTour = useCallback(async () => {
-    setShowCounterTour(false);
-    await AsyncStorage.setItem('@shopkeeper_counter_tour_seen', '1').catch(() => {});
-  }, []);
 
   // Interactive teaching state (first-bill mission + new-item tour),
   // persisted so each lesson runs exactly once unless replayed later.
@@ -323,24 +307,39 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       persistTeaching(next);
       return next;
     });
+    if (status === 'done' || status === 'skipped') {
+      trackEvent(status === 'done' ? 'tour_completed' : 'tour_skipped', { tour: kind });
+    }
   }, []);
 
-  const markHintSeen = useCallback((key: HintKey) => {
-    setTeaching((prev) => {
-      if (prev.hints[key]) return prev;
-      const next = { ...prev, hints: { ...prev.hints, [key]: true } };
-      persistTeaching(next);
-      return next;
-    });
+  const markHintSeen = useCallback(
+    (key: HintKey) => {
+      if (teaching.hints[key]) return;
+      trackEvent('screen_hint_seen', { screen: key });
+      setTeaching((prev) => {
+        if (prev.hints[key]) return prev;
+        const next = { ...prev, hints: { ...prev.hints, [key]: true } };
+        persistTeaching(next);
+        return next;
+      });
+    },
+    [teaching.hints]
+  );
+
+  const resetTeaching = useCallback(async () => {
+    const fresh = {
+      bill: 'pending' as TeachStatus,
+      item: 'pending' as TeachStatus,
+      hints: { home: false, products: false, khata: false, history: false, dayend: false },
+    };
+    setTeaching(fresh);
+    await AsyncStorage.removeItem(TEACHING_KEY).catch(() => {});
   }, []);
 
   const replayHomeTapGuide = useCallback(async () => {
-    await AsyncStorage.removeItem('@shopkeeper_home_tap_guide_seen').catch(() => {});
-    await AsyncStorage.removeItem('@shopkeeper_counter_tour_seen').catch(() => {});
+    await resetTeaching();
     setActiveTab('dashboard');
-    setShowHomeTapGuide(true);
-    setShowCounterTour(false);
-  }, []);
+  }, [resetTeaching]);
 
   const showAlert = useCallback((config: AlertConfig) => {
     setAlertConfig(config);
@@ -354,7 +353,22 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveTab('dashboard');
     setIsGuestMode(true);
     await SettingsRepository.setGuestMode(true).catch(() => {});
+    trackEvent('auth_login', { method: 'guest' });
   }, []);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    trackScreenView(activeTab);
+  }, [activeTab, isLoaded]);
+
+  useEffect(() => {
+    setTelemetryUserId(user?.uid ?? null);
+    setTelemetryUserProperties({
+      app_language: settings.language,
+      theme_mode: settings.darkMode ? 'dark' : 'light',
+      auth_mode: user ? 'google' : isGuestMode ? 'guest' : 'offline',
+    });
+  }, [settings.language, settings.darkMode, user, isGuestMode]);
 
   // Helpers to refresh state from SQLite/IndexedDB
   const refreshProducts = useCallback(async () => {
@@ -510,12 +524,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPendingSyncCount(pCount);
         // Restore guest mode if user previously chose to continue as guest
         setIsGuestMode(savedGuest);
-
-        // Check if first-launch home tap guide should be enabled
-        const guideSeen = await AsyncStorage.getItem('@shopkeeper_home_tap_guide_seen');
-        if (!guideSeen) {
-          setShowHomeTapGuide(true);
-        }
 
         const initialOnline = NetworkService.isCurrentlyOnline();
         if (!initialOnline) {
@@ -810,6 +818,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setActiveReceipt(null); // W1-3: Do NOT auto-show receipt; let SaleScreen success toast handle it on explicit user tap
 
+        const paid = result.sale.amountPaid ?? 0;
+        const isSplit = paid > 0 && paid < result.sale.grandTotal;
+        trackEvent('sale_completed', {
+          payment_method: isSplit ? 'split' : result.sale.paymentMethod,
+          item_count: input.items.length,
+          has_discount: Boolean(input.discount && input.discount > 0),
+        });
+
         // Upload individual bill receipt to Google Drive in background (silent & non-blocking)
         googleDriveService
           .uploadBillToDrive(result.sale, settings)
@@ -837,6 +853,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const result = await SaleRepository.refundSaleTransaction(saleId, reason || 'Customer Return');
 
       if (result.success && result.refundedSale) {
+        trackEvent('sale_refunded');
         await Promise.all([
           refreshProducts(),
           refreshSales(),
@@ -900,6 +917,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await refreshKhata();
       await refreshPendingCount();
+      trackEvent('khata_payment_recorded');
 
       if (user && isOnline) {
         SyncQueueService.processQueue(user.uid).then(refreshPendingCount).catch(console.warn);
@@ -953,6 +971,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await refreshKhata();
       await refreshPendingCount();
+      trackEvent('khata_payment_recorded');
 
       if (user && isOnline) {
         SyncQueueService.processQueue(user.uid).then(refreshPendingCount).catch(console.warn);
@@ -994,6 +1013,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await refreshKhata();
       await refreshPendingCount();
+      trackEvent('khata_payment_recorded');
 
       if (user && isOnline) {
         SyncQueueService.processQueue(user.uid).then(refreshPendingCount).catch(console.warn);
@@ -1100,6 +1120,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await MergeService.mergeGuestDataWithAccount(gUser.uid);
       await Promise.all([refreshProducts(), refreshSales(), refreshKhata(), refreshSettings(), refreshPendingCount()]);
       setSyncStatus('synced');
+      trackEvent('auth_login', { method: 'google' });
     }
     return result;
   }, [refreshProducts, refreshSales, refreshKhata, refreshSettings, refreshPendingCount]);
@@ -1134,6 +1155,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const result = await SyncQueueService.processQueue(user.uid);
     await refreshPendingCount();
     setSyncStatus(result.errors > 0 ? 'error' : 'synced');
+    if (result.errors === 0) {
+      trackEvent('cloud_backup_synced');
+    }
 
     return {
       success: result.errors === 0,
@@ -1157,6 +1181,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await AsyncStorage.setItem('@shopkeeper_sidebar_starter_seeded_v1', '1').catch(() => {});
     await AsyncStorage.removeItem('@shopkeeper_active_cart').catch(() => {});
     await AsyncStorage.removeItem('@shopkeeper_held_carts').catch(() => {});
+    await resetTeaching();
     await SettingsRepository.setInvoiceCounter(1001);
     await Promise.all([
       refreshProducts(),
@@ -1164,7 +1189,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshKhata(),
       refreshPendingCount(),
     ]);
-  }, [refreshProducts, refreshSales, refreshKhata, refreshPendingCount]);
+  }, [refreshProducts, refreshSales, refreshKhata, refreshPendingCount, resetTeaching]);
 
   const deleteAccount = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
     const currentUid = user?.uid;
@@ -1641,6 +1666,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dayEndPending,
       requestDayEnd: () => setDayEndPending(true),
       clearDayEndRequest: () => setDayEndPending(false),
+      saleScannerPending,
+      requestSaleScanner: () => setSaleScannerPending(true),
+      clearSaleScannerRequest: () => setSaleScannerPending(false),
       products,
       isProductsLoading,
       addProduct,
@@ -1721,19 +1749,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSaleViewMode,
       productsViewMode,
       setProductsViewMode,
-      showHomeTapGuide,
-      dismissHomeTapGuide,
       replayHomeTapGuide,
-      showCounterTour,
-      startCounterTour,
-      dismissCounterTour,
       teaching,
       setTeachingStatus,
       markHintSeen,
+      resetTeaching,
     }),
     [
       activeTab,
       dayEndPending,
+      saleScannerPending,
       products,
       isProductsLoading,
       addProduct,
@@ -1803,15 +1828,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSaleViewMode,
       productsViewMode,
       setProductsViewMode,
-      showHomeTapGuide,
-      dismissHomeTapGuide,
       replayHomeTapGuide,
-      showCounterTour,
-      startCounterTour,
-      dismissCounterTour,
       teaching,
       setTeachingStatus,
       markHintSeen,
+      resetTeaching,
     ]
   );
 

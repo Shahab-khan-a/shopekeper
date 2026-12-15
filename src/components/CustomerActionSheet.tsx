@@ -4,6 +4,7 @@ import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import { CustomerKhata, KhataTransaction } from '@/types';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { openWhatsAppWithMessage } from '@/utils/whatsapp';
+import { trackEvent } from '@/services/telemetryService';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -332,6 +333,7 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
       : `Dear ${customerDisplayName},\nYour outstanding balance at ${shopHeader} is ${formattedAmount}. Please settle your due amount at your earliest convenience. Thank you!${breakdownEn}`;
 
     openWhatsAppWithMessage(customer.phone, customMsg);
+    trackEvent('khata_reminder_whatsapp');
   };
 
   // Sheet height: keeps sheet bounded between top safe area and keyboard without overflow

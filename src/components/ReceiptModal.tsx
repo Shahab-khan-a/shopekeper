@@ -1,6 +1,7 @@
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { googleDriveService } from '@/services/googleDriveService';
+import { trackEvent } from '@/services/telemetryService';
 import { Sale } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
@@ -1140,6 +1141,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
       } else {
         await Print.printAsync({ html });
       }
+      trackEvent('receipt_shared', { channel: 'print' });
     } catch (e) {
       console.warn('Print error:', e);
     }
@@ -1162,6 +1164,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
       } else {
         await Print.printAsync({ html });
       }
+      trackEvent('receipt_shared', { channel: 'print_thermal' });
     } catch (e) {
       console.warn('Thermal print error:', e);
     }
@@ -1215,6 +1218,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
           mimeType: 'application/pdf',
           dialogTitle: `${t('rcptShareBillPre')}${sale.billNumber}${t('rcptShareBillPost')}`,
         });
+        trackEvent('receipt_shared', { channel: 'pdf' });
       } else {
         Alert.alert(t('billReceipt'), `${t('rcptPdfCreatedPre')}${uri}`);
       }
@@ -1228,6 +1232,7 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
 
   // Fallback text share for WhatsApp
   const handleShareWhatsAppText = () => {
+    trackEvent('receipt_shared', { channel: 'whatsapp' });
     const waUrl = getWhatsAppUrl();
     if (Platform.OS === 'web') {
       window.open(waUrl, '_blank');
