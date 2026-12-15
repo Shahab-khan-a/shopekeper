@@ -527,7 +527,19 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // Cart totals
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.total, 0), [cart]);
   const totalItemsCount = useMemo(
-    () => cart.reduce((sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1), 0),
+    () =>
+      cart.reduce(
+        (sum, item) =>
+          sum +
+          // Loose (by-weight) lines always count as ONE item (v24 mockup);
+          // the old integer check counted a 2kg line as 2 items.
+          (item.product.unit === 'kg'
+            ? 1
+            : Number.isInteger(item.quantity)
+              ? item.quantity
+              : 1),
+        0
+      ),
     [cart]
   );
   const parsedDiscount = parseFloat(discount) || 0;
@@ -2343,7 +2355,9 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           }}
           onCharge={() => {
             setNbBillSheetOpen(false);
-            openCheckoutDrawer();
+            // Let the sheet finish dismissing before presenting the
+            // checkout modal (two live Modals can clash on iOS).
+            setTimeout(openCheckoutDrawer, 300);
           }}
           getProductName={getProductName}
           t={t}

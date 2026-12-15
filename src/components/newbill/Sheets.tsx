@@ -439,7 +439,12 @@ export const QtySheet: React.FC<QtySheetProps> = ({
   return (
     <NbBottomSheet visible={!!product} onClose={onClose} backgroundColor={pal.sheetBg}>
       <View style={styles.sheetBody}>
-        <Text style={[styles.sheetTitle, { color: pal.sheetTitle }]}>{displayName}</Text>
+        <Text style={[styles.sheetTitle, { color: pal.sheetTitle }]}>
+          {displayName ||
+            (language === 'ur' && sheetProduct.nameUrdu
+              ? sheetProduct.nameUrdu
+              : sheetProduct.name)}
+        </Text>
         <Text style={[styles.sheetSub, { color: pal.sheetSub }]}>
           {fmtMoney(currencySymbol, sheetProduct.price)}/{unitShort(sheetProduct.unit, language)}
           {loose ? ` · ${t('nbLooseByWeight')}` : ''}
