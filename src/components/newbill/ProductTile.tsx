@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { Product } from '@/types';
+import { getProductLocalAsset } from '@/constants/productAssets';
 import {
   NB,
   categoryTint,
@@ -86,8 +87,9 @@ export const ProductTile: React.FC<Props> = ({
   const selected = qty > 0;
   const loose = isLoose(product);
   const photoUri = realImageUri(product);
+  const localAsset = getProductLocalAsset(product.image) || getProductLocalAsset(product.imageUri) || getProductLocalAsset(product.id);
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  const showPhoto = !!photoUri && failedUri !== photoUri;
+  const showPhoto = !!localAsset || (!!photoUri && failedUri !== photoUri);
   const tint = categoryTint(product.category, pal.dark);
   const initial = (displayName.trim().charAt(0) || '?').toUpperCase();
   const isUrdu = language === 'ur';
@@ -316,7 +318,7 @@ export const ProductTile: React.FC<Props> = ({
       ]}>
       {showPhoto ? (
         <Image
-          source={{ uri: photoUri }}
+          source={localAsset ?? { uri: photoUri }}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
           onError={() => setFailedUri(photoUri ?? null)}
