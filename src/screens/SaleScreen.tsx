@@ -2,20 +2,21 @@ import { SaleBarcodeScannerSection } from '@/components/SaleBarcodeScannerSectio
 import { HeldCart, HeldCartsModal } from '@/components/HeldCartsModal';
 import { LooseWeightModal } from '@/components/LooseWeightModal';
 import { QuickItemModal } from '@/components/QuickItemModal';
-import { ProductImage } from '@/components/ProductImage';
 import { QuickBillPad } from '@/components/QuickBillPad';
 import { UdhaarConfirmPayload, UdhaarQuickSheet } from '@/components/UdhaarQuickSheet';
 import { ItemsSidebarDrawer } from '@/components/ItemsSidebarDrawer';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { SearchBar } from '@/components/ui/SearchBar';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { CartItem, CustomerKhata, PaymentMethod, Product, ProductCategory } from '@/types';
 import { formatCompactPrice } from '@/utils/formatters';
-import { productIconFor } from '@/utils/productIcon';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
 import { BillSavedSheet } from '@/components/BillSavedSheet';
+import { DashedTile, FlyClone, ProductTile, type NbFlyData, type TileRect } from '@/components/newbill/ProductTile';
+import { BillSheet, CustomSheet, CustomerPickerSheet, QtySheet } from '@/components/newbill/Sheets';
+import { NB, categoryTint, fmtMoney, isLoose, nbPalette, stepOf } from '@/components/newbill/palette';
+import { PRODUCT_CATEGORIES, getCategoryLabel } from '@/constants/categories';
 import { CoachMark } from '@/components/CoachMark';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
@@ -24,6 +25,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   Easing,
@@ -124,6 +126,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     user,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
+  const nbPal = nbPalette(settings.darkMode);
   const softBorder = settings.darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(148,163,184,0.35)';
   const cardBg = settings.darkMode ? theme.card : '#FFFFFF';
 
@@ -212,6 +215,62 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // FLAGGED for permanent removal later, pending the user's decision.
   const SHOW_PAD_TOGGLE = false;
   const [saleSearch, setSaleSearch] = useState('');
+
+  // ——— New Bill v24 shell state (mockup: newbill-colour-tiles.html) ———
+  const [nbCategory, setNbCategory] = useState<'Frequent' | ProductCategory>('Frequent');
+  const [nbActiveId, setNbActiveId] = useState<string | null>(null);
+  const [nbBillSheetOpen, setNbBillSheetOpen] = useState(false);
+  const [nbQtyProduct, setNbQtyProduct] = useState<Product | null>(null);
+  const [nbCustomOpen, setNbCustomOpen] = useState(false);
+  const [nbCustomerOpen, setNbCustomerOpen] = useState(false);
+  const [nbUndoSnapshot, setNbUndoSnapshot] = useState<{
+    cart: CartItem[];
+    discount: string;
+    discountType: 'fixed' | 'percent';
+    customerName: string;
+    customerPhone: string;
+    selectedKhataCustomer: CustomerKhata | null;
+    paymentMethod: PaymentMethod;
+    tenderedCash: string;
+    activeId: string | null;
+  } | null>(null);
+  const [nbCoachText, setNbCoachText] = useState<string | null>(null);
+  const [nbGridWidth, setNbGridWidth] = useState(0);
+  const [nbSearchFocused, setNbSearchFocused] = useState(false);
+  const [nbReducedMotion, setNbReducedMotion] = useState(false);
+  const [nbFlies, setNbFlies] = useState<NbFlyData[]>([]);
+  const nbRootRef = useRef<View>(null);
+  const nbBillIconRef = useRef<View>(null);
+  const nbUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nbCoachTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nbCoachSeenRef = useRef(true); // assume seen until storage says otherwise
+  const nbFlyIdRef = useRef(0);
+  const nbPillPulseAnim = useRef(new Animated.Value(0)).current;
+  const nbPillSquashAnim = useRef(new Animated.Value(0)).current;
+  const nbBadgePopAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((v) => {
+        if (alive) setNbReducedMotion(v);
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) =>
+      setNbReducedMotion(v)
+    );
+    AsyncStorage.getItem('@shopkeeper_nb_loose_coach_seen')
+      .then((v) => {
+        nbCoachSeenRef.current = v === '1';
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      sub.remove();
+      if (nbUndoTimerRef.current) clearTimeout(nbUndoTimerRef.current);
+      if (nbCoachTimerRef.current) clearTimeout(nbCoachTimerRef.current);
+    };
+  }, []);
 
   // Rush-Hour Counter: Loose Goods Weight Modal
   const [looseModalProduct, setLooseModalProduct] = useState<Product | null>(null);
@@ -485,7 +544,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // 7 tap Confirm. Every step advances by the user DOING the real action;
   // the mission state is derived from the real cart / drawer / payment
   // state below, never from tour-only buttons.
-  const billCardRef = useRef<View>(null);
+  const billCardRef = useRef<any>(null);
   const firstTileRef = useRef<any>(null);
   const chargeBtnRef = useRef<any>(null);
   const emptyAddRef = useRef<any>(null);
@@ -517,7 +576,11 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     !isLooseModalOpen &&
     !isUdhaarSheetOpen &&
     !isHeldCartsModalOpen &&
-    !isAddProductOpen;
+    !isAddProductOpen &&
+    !nbBillSheetOpen &&
+    !nbQtyProduct &&
+    !nbCustomOpen &&
+    !nbCustomerOpen;
 
   // Start (or restart after a tab switch unmounted this screen) from
   // wherever the real state says the user is.
@@ -686,13 +749,24 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         };
         setCart(updated);
       } else {
+        if (product.stock > 0 && delta > product.stock) {
+          showAlert({
+            type: 'warning',
+            title: t('warningAlert'),
+            message: `${t('stockExceededWarn')} (${t('saleAvailableWord')}: ${product.stock} ${product.unit})`,
+          });
+          return;
+        }
+        // BUG FIX (v24): a new line must honour delta — the old code
+        // hardcoded quantity 1, so a loose item's first +500g tap
+        // silently became a full 1kg.
         setCart([
           ...cart,
           {
             product,
-            quantity: 1,
+            quantity: delta,
             unitPrice: product.price,
-            total: product.price,
+            total: product.price * delta,
           },
         ]);
       }
@@ -728,16 +802,21 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
   // Micro-Friction Eraser (MF-02): Instant Barcode Scanner & Enter Key Auto-Add
   const handleSearchSubmit = () => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = saleSearch.trim().toLowerCase();
     if (!q) return;
+
+    const addAndClear = (p: Product) => {
+      addToCart(p, stepOf(p));
+      setNbActiveId(p.id);
+      setSaleSearch('');
+    };
 
     // 1. Check exact barcode match first
     const exactBarcodeMatch = products.find(
       (p) => p.barcode && p.barcode.toLowerCase() === q
     );
     if (exactBarcodeMatch) {
-      addToCart(exactBarcodeMatch);
-      setSearchQuery('');
+      addAndClear(exactBarcodeMatch);
       return;
     }
 
@@ -746,16 +825,19 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       (p) => p.name.toLowerCase() === q || (p.nameUrdu && p.nameUrdu.toLowerCase() === q)
     );
     if (exactNameMatch) {
-      addToCart(exactNameMatch);
-      setSearchQuery('');
+      addAndClear(exactNameMatch);
       return;
     }
 
-    // 3. If filtered list has exactly 1 item, auto-add it!
-    if (filteredProducts.length === 1) {
-      addToCart(filteredProducts[0]);
-      setSearchQuery('');
-      return;
+    // 3. If the search shows exactly 1 item, auto-add it!
+    const matches = products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.nameUrdu ?? '').toLowerCase().includes(q) ||
+        (p.barcode ?? '').toLowerCase().includes(q)
+    );
+    if (matches.length === 1) {
+      addAndClear(matches[0]);
     }
   };
 
@@ -806,6 +888,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setIsAddingNewCustomer(false);
     setIsCheckoutDrawerOpen(false);
     setIsUdhaarSheetOpen(false);
+    setNbActiveId(null);
+    setNbBillSheetOpen(false);
     AsyncStorage.setItem(ACTIVE_CART_STORAGE_KEY, JSON.stringify([])).catch(console.error);
   };
 
@@ -1490,266 +1574,670 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     }
   };
 
-  // ---------------- Render Checkout Content ----------------
-  // ================= Concept 3: Bill Always Visible shell =================
-  // Two fixed zones that scroll INTERNALLY (user lock 2026-12-04): the bill card
-  // (lines scroll, total pinned) and the items grid (scrolls in its own zone),
-  // plus a sticky Total + Charge bar on phone widths. No Hold/Held here.
-  const renderBillShell = () => {
-    const q = saleSearch.trim().toLowerCase();
-    const visibleProducts = q
-      ? products.filter(
-          (p) =>
-            p.name.toLowerCase().includes(q) ||
-            (p.nameUrdu ?? '').toLowerCase().includes(q) ||
-            (p.barcode ?? '').toLowerCase().includes(q)
+  // ================= New Bill v24 shell =================
+  // Pixel implementation of shopkeeper-html/newbill-colour-tiles.html.
+  // Cart / checkout / teaching state above is untouched; this section only
+  // adds presentation + the mockup's counter-speed behaviours on top of it.
+  const nbRect = viewMode === 'list';
+
+  // Frequent: line-occurrence count across sales (refunded + custom lines
+  // excluded), top 12; catalogue order fallback when there is no history.
+  const nbFrequentProducts = useMemo(() => {
+    const counts = new Map<string, number>();
+    sales.forEach((sale) => {
+      if (sale.refundedAt || sale.status === 'refunded' || sale.status === 'cancelled') return;
+      (sale.items || []).forEach((item) => {
+        const id = item.product?.id;
+        if (!id || id.startsWith('custom-')) return;
+        counts.set(id, (counts.get(id) || 0) + 1);
+      });
+    });
+    return products
+      .map((p, idx) => ({ p, idx, count: counts.get(p.id) || 0 }))
+      .sort((a, b) => b.count - a.count || a.idx - b.idx)
+      .slice(0, 12)
+      .map((e) => e.p);
+  }, [products, sales]);
+
+  const nbQuery = saleSearch.trim().toLowerCase();
+  const nbVisibleProducts = useMemo(() => {
+    // Counter-speed deviation from the mockup: a non-empty search looks
+    // across ALL products, ignoring the selected category.
+    if (nbQuery) {
+      return products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(nbQuery) ||
+          (p.nameUrdu ?? '').toLowerCase().includes(nbQuery) ||
+          (p.barcode ?? '').toLowerCase().includes(nbQuery)
+      );
+    }
+    if (nbCategory === 'Frequent') return nbFrequentProducts;
+    if (nbCategory === 'All') return products;
+    return products.filter((p) => p.category === nbCategory);
+  }, [products, nbQuery, nbCategory, nbFrequentProducts]);
+
+  const nbShowDashedTiles = !nbQuery && (nbCategory === 'Frequent' || nbCategory === 'All');
+  const nbCartQtyById = useMemo(() => {
+    const map = new Map<string, number>();
+    cart.forEach((item) => map.set(item.product.id, item.quantity));
+    return map;
+  }, [cart]);
+
+  const nbMaybeShowCoach = (product: Product) => {
+    if (nbCoachSeenRef.current) return;
+    nbCoachSeenRef.current = true;
+    AsyncStorage.setItem('@shopkeeper_nb_loose_coach_seen', '1').catch(() => {});
+    setNbCoachText(t('nbCoachLoose').replace('{name}', getProductName(product)));
+    if (nbCoachTimerRef.current) clearTimeout(nbCoachTimerRef.current);
+    nbCoachTimerRef.current = setTimeout(() => setNbCoachText(null), 6000);
+  };
+
+  const nbLandOnPill = () => {
+    if (nbReducedMotion) return;
+    nbPillSquashAnim.setValue(0);
+    Animated.timing(nbPillSquashAnim, {
+      toValue: 1,
+      duration: 400,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+    nbBadgePopAnim.setValue(1);
+    Animated.sequence([
+      Animated.timing(nbBadgePopAnim, {
+        toValue: 1.5,
+        duration: 162,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+      Animated.timing(nbBadgePopAnim, {
+        toValue: 1,
+        duration: 198,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const nbFlyToBill = (product: Product, from: TileRect) => {
+    if (nbReducedMotion || isWideScreen) return;
+    if (nbFlies.length >= 6) {
+      nbLandOnPill();
+      return;
+    }
+    nbRootRef.current?.measureInWindow((rootX, rootY) => {
+      nbBillIconRef.current?.measureInWindow((iconX, iconY, iconW, iconH) => {
+        const tint = categoryTint(product.category, settings.darkMode);
+        const dx = iconX + iconW / 2 - (from.x + from.width / 2);
+        const dy = iconY + iconH / 2 - (from.y + from.height / 2);
+        const id = ++nbFlyIdRef.current;
+        setNbFlies((prev) =>
+          prev.length >= 6
+            ? prev
+            : [
+                ...prev,
+                {
+                  id,
+                  x: from.x - rootX,
+                  y: from.y - rootY,
+                  width: from.width,
+                  height: from.height,
+                  dx,
+                  dy,
+                  initial: (getProductName(product).trim().charAt(0) || '?').toUpperCase(),
+                  tintBg: tint.bg,
+                  tintFg: tint.fg,
+                  imageUri: product.image || product.imageUri,
+                },
+              ]
+        );
+      });
+    });
+  };
+
+  const nbFlyDone = (id: number) => {
+    setNbFlies((prev) => prev.filter((f) => f.id !== id));
+    nbLandOnPill();
+  };
+
+  // Bill-pill pulse whenever the bill changes (mockup update()).
+  const nbPulseBaselineRef = useRef<{ count: number; total: number } | null>(null);
+  useEffect(() => {
+    if (nbPulseBaselineRef.current === null) {
+      nbPulseBaselineRef.current = { count: totalItemsCount, total: grandTotal };
+      return;
+    }
+    if (
+      nbPulseBaselineRef.current.count === totalItemsCount &&
+      nbPulseBaselineRef.current.total === grandTotal
+    ) {
+      return;
+    }
+    nbPulseBaselineRef.current = { count: totalItemsCount, total: grandTotal };
+    if (nbReducedMotion) return;
+    nbPillPulseAnim.setValue(0);
+    Animated.sequence([
+      Animated.timing(nbPillPulseAnim, {
+        toValue: 1,
+        duration: 225,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: false,
+      }),
+      Animated.timing(nbPillPulseAnim, {
+        toValue: 0,
+        duration: 225,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: false,
+      }),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totalItemsCount, grandTotal]);
+
+  const nbTapProduct = (product: Product) => {
+    const step = stepOf(product);
+    if (nbCartQtyById.has(product.id)) {
+      updateQuantity(product.id, step);
+    } else {
+      addToCart(product, step);
+    }
+    setNbActiveId(product.id);
+    if (isLoose(product)) nbMaybeShowCoach(product);
+  };
+
+  const nbMinusProduct = (product: Product) => {
+    const step = stepOf(product);
+    const current = nbCartQtyById.get(product.id) || 0;
+    updateQuantity(product.id, -step);
+    if (current - step <= 0) setNbActiveId(null);
+  };
+
+  const nbSetQtyExact = (product: Product, qty: number): boolean => {
+    if (qty > 0 && product.stock > 0 && qty > product.stock) {
+      showAlert({
+        type: 'warning',
+        title: t('warningAlert'),
+        message: `${t('stockExceededWarn')} (${t('saleAvailableWord')}: ${product.stock} ${product.unit})`,
+      });
+      return false;
+    }
+    if (qty <= 0) {
+      removeFromCart(product.id);
+      if (nbActiveId === product.id) setNbActiveId(null);
+      return true;
+    }
+    const existing = cart.find((item) => item.product.id === product.id);
+    if (existing) {
+      setCart(
+        cart.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: qty, total: qty * item.unitPrice }
+            : item
         )
-      : products;
+      );
+    } else {
+      setCart([
+        ...cart,
+        { product, quantity: qty, unitPrice: product.price, total: qty * product.price },
+      ]);
+    }
+    setNbActiveId(product.id);
+    return true;
+  };
+
+  const nbAddCustom = (amount: number, name: string) => {
+    const item = buildCounterCartItem(amount, {
+      en: name || 'Custom item',
+      ur: name || 'کسٹم آئٹم',
+    });
+    setCart((prev) => [...prev, item]);
+  };
+
+  const nbClearWithUndo = () => {
+    if (cart.length === 0) return;
+    setNbUndoSnapshot({
+      cart,
+      discount,
+      discountType,
+      customerName,
+      customerPhone,
+      selectedKhataCustomer,
+      paymentMethod,
+      tenderedCash,
+      activeId: nbActiveId,
+    });
+    clearCart();
+    if (nbUndoTimerRef.current) clearTimeout(nbUndoTimerRef.current);
+    nbUndoTimerRef.current = setTimeout(() => setNbUndoSnapshot(null), 5000);
+  };
+
+  const nbUndoClear = () => {
+    if (!nbUndoSnapshot) return;
+    const snap = nbUndoSnapshot;
+    setNbUndoSnapshot(null);
+    if (nbUndoTimerRef.current) clearTimeout(nbUndoTimerRef.current);
+    setCart(snap.cart);
+    setDiscount(snap.discount);
+    setDiscountType(snap.discountType);
+    setCustomerName(snap.customerName);
+    setCustomerPhone(snap.customerPhone);
+    setSelectedKhataCustomer(snap.selectedKhataCustomer);
+    setPaymentMethod(snap.paymentMethod);
+    setTenderedCash(snap.tenderedCash);
+    setNbActiveId(snap.activeId);
+  };
+
+  const nbDiscountChip = (value: number) => {
+    const capped = Math.min(value, Math.floor(subtotal));
+    if (discountType === 'fixed' && parsedDiscount > 0 && parsedDiscount === capped) {
+      setDiscount('');
+      return;
+    }
+    setDiscountType('fixed');
+    setDiscount(capped > 0 ? String(capped) : '');
+  };
+
+  const nbDiscountCustom = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, '');
+    if (!digits) {
+      setDiscount('');
+      return;
+    }
+    const capped = Math.min(parseInt(digits, 10), Math.floor(subtotal));
+    setDiscountType('fixed');
+    setDiscount(capped > 0 ? String(capped) : '');
+  };
+
+  const renderBillShell = () => {
+    const pal = nbPal;
+    const containerW = nbGridWidth > 0 ? nbGridWidth : catalogWidth;
+    const tileW = nbRect ? (containerW - 40 - 8) / 2 : (containerW - 40 - 28) / 3;
+    const customerLabel = selectedKhataCustomer
+      ? selectedKhataCustomer.name
+      : customerName.trim();
+    const customerSet = customerLabel.length > 0;
+    const chipCategories: ('Frequent' | ProductCategory)[] = [
+      'Frequent',
+      'All',
+      ...PRODUCT_CATEGORIES,
+    ];
+    const shopDisplayName =
+      language === 'ur' && settings.shopNameUrdu
+        ? settings.shopNameUrdu
+        : settings.shopName || t('appTitle');
+    const shopSub = [settings.address, settings.phone].filter(Boolean).join(' · ');
+
     return (
-      <View style={styles.shellRoot}>
-        {/* ---- Zone 1: the bill, always visible ---- */}
-        <View
-          ref={billCardRef}
-          style={[
-            styles.shellBillCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}>
-          <View style={styles.shellBillHead}>
-            <Text style={[styles.shellBillTitle, { color: theme.text }]}>
-              {t('cart')}
-              {totalItemsCount > 0 ? ` · ${totalItemsCount}` : ''}
-            </Text>
-            {cart.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  showAlert({
-                    type: 'warning',
-                    title: t('clearCart'),
-                    message: t('clearCartConfirm'),
-                    buttons: [
-                      { text: t('clearAll'), style: 'destructive', icon: 'trash-outline', onPress: clearCart },
-                      { text: t('cancel'), style: 'cancel' },
-                    ],
-                  });
-                }}
-                accessibilityLabel={t('clearCart')}
-                accessibilityRole="button"
-                style={styles.clearBtn}>
-                <Text style={[styles.clearBtnText, { color: theme.danger }]}>{t('clearAll')}</Text>
-              </Pressable>
-            )}
-          </View>
-          {cart.length === 0 ? (
-            <Text style={[styles.shellEmptyText, { color: theme.textMuted }]}>
-              {t('saleBillEmptyTap')}
-            </Text>
-          ) : (
-            <ScrollView
-              style={styles.shellBillScroll}
-              nestedScrollEnabled
-              showsVerticalScrollIndicator
-              keyboardShouldPersistTaps="handled">
-              {cart.map((item, index) => (
-                <View
-                  key={item.product.id}
-                  style={[
-                    styles.cartItemRow,
-                    index < cart.length - 1 && {
-                      borderBottomColor: theme.border,
-                      borderBottomWidth: 1,
-                    },
-                  ]}>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={[styles.cartItemName, { color: theme.text }]} numberOfLines={1}>
-                      {getProductName(item.product)}
-                    </Text>
-                    <Text style={[styles.cartItemPriceInfo, { color: theme.textSecondary }]}>
-                      {settings.currencySymbol}
-                      {item.unitPrice} × {item.quantity} {item.product.unit || ''} ={' '}
-                      <Text style={{ fontWeight: '700', color: theme.text }}>
-                        {settings.currencySymbol}
-                        {item.total}
-                      </Text>
-                    </Text>
-                  </View>
-                  <View style={styles.itemStepperWrap}>
-                    <Pressable
-                      onPress={() => updateQuantity(item.product.id, -1)}
-                      accessibilityLabel={
-                        item.quantity === 1
-                          ? `${t('saleA11yRemoveFromBill')} ${item.product.name}`
-                          : `${t('saleA11yDecreaseQty')} ${item.product.name}`
-                      }
-                      accessibilityRole="button"
-                      style={[
-                        styles.smallStepBtn,
-                        { backgroundColor: theme.card, borderColor: theme.border },
-                      ]}>
-                      <Ionicons
-                        name={item.quantity === 1 ? 'trash-outline' : 'remove'}
-                        size={item.quantity === 1 ? 14 : 16}
-                        color={item.quantity === 1 ? theme.danger : theme.text}
-                      />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => openLooseWeightModal(item.product, item.quantity)}
-                      accessibilityLabel={`${t('saleA11yChangeQty')} ${item.product.name}`}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        styles.smallStepQtyBox,
-                        {
-                          backgroundColor: settings.darkMode ? theme.card : '#FFFFFF',
-                          borderColor: settings.darkMode ? 'rgba(255,255,255,0.18)' : '#CBD5E1',
-                        },
-                        pressed && { opacity: 0.7 },
-                      ]}>
-                      <Text style={[styles.smallStepQty, { color: theme.text }]}>{item.quantity}</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => updateQuantity(item.product.id, 1)}
-                      accessibilityLabel={`${t('saleA11yIncreaseQty')} ${item.product.name}`}
-                      accessibilityRole="button"
-                      style={[
-                        styles.smallStepBtn,
-                        { backgroundColor: theme.card, borderColor: theme.border },
-                      ]}>
-                      <Ionicons name="add" size={16} color={theme.text} />
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
+      <View
+        ref={nbRootRef}
+        style={[nbStyles.root, { backgroundColor: pal.bg }]}
+        onLayout={(e) => setNbGridWidth(e.nativeEvent.layout.width)}>
+        {/* ---- compact header (mockup v14/v16/v24) ---- */}
+        <View style={nbStyles.header}>
+          {!isModal && (
+            <Pressable
+              onPress={() => setActiveTab('dashboard')}
+              accessibilityRole="button"
+              accessibilityLabel={t('home')}
+              style={nbStyles.backBtn}>
+              <Text style={[nbStyles.backText, { color: pal.back }]}>‹</Text>
+            </Pressable>
           )}
-          <View style={[styles.shellTotalRow, { borderTopColor: theme.border }]}>
-            <Text style={[styles.shellTotalLabel, { color: theme.textMuted }]}>
-              {t('saleTotalCaps')} · {totalItemsCount}{' '}
-              {totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}
+          <Text
+            style={[
+              nbStyles.headerTitle,
+              { color: pal.title },
+              language === 'ur' && nbStyles.headerTitleUrdu,
+            ]}
+            numberOfLines={1}>
+            {t('saleNewBillTitle')}
+          </Text>
+          <Pressable
+            onPress={() => setNbCustomerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('nbCustomerPickerTitle')}
+            style={[
+              nbStyles.customerChip,
+              customerSet
+                ? {
+                    backgroundColor: pal.customerSetBg,
+                    borderColor: pal.customerSetBorder,
+                  }
+                : { backgroundColor: pal.chipBg, borderColor: pal.chipBorder },
+            ]}>
+            <Text
+              style={[
+                nbStyles.customerChipText,
+                { color: customerSet ? pal.customerSetText : pal.chipText },
+                language === 'ur' && nbStyles.customerChipTextUrdu,
+              ]}
+              numberOfLines={1}>
+              {customerSet
+                ? `👤 ${customerLabel.split(/\s+/)[0]} · ${t('saleUdhaarWord')}`
+                : `👤 ${t('saleCustomerFallback')}`}
             </Text>
-            <Text style={[styles.shellTotalValue, { color: theme.text }]}>
-              {settings.currencySymbol} {grandTotal.toLocaleString()}
-            </Text>
-          </View>
+          </Pressable>
+          <Pressable
+            onPress={nbClearWithUndo}
+            disabled={cart.length === 0}
+            accessibilityRole="button"
+            accessibilityLabel={t('nbClear')}
+            style={[nbStyles.clearBtn, cart.length === 0 && { opacity: 0.3 }]}>
+            <Text style={[nbStyles.clearText, { color: pal.clear }]}>{t('nbClear')}</Text>
+          </Pressable>
         </View>
 
-        {/* ---- Zone 2: items, scrolling in their own zone ---- */}
-        <View style={styles.shellItemsHead}>
-          <View style={{ flex: 1 }}>
-            <SearchBar
+        {/* ---- search + scan + view toggle ---- */}
+        <View style={nbStyles.searchRow}>
+          <View style={nbStyles.searchWrap}>
+            <Ionicons
+              name="search"
+              size={20}
+              color={pal.searchIcon}
+              style={nbStyles.searchIcon}
+            />
+            <TextInput
+              style={[
+                nbStyles.searchInput,
+                {
+                  backgroundColor: nbSearchFocused ? pal.searchBgFocus : pal.searchBg,
+                  borderColor: nbSearchFocused ? NB.emerald : 'transparent',
+                  color: pal.searchText,
+                },
+              ]}
               value={saleSearch}
               onChangeText={setSaleSearch}
-              placeholder={t('saleSearchItemsPh')}
-              height={44}
+              onFocus={() => setNbSearchFocused(true)}
+              onBlur={() => setNbSearchFocused(false)}
+              onSubmitEditing={handleSearchSubmit}
+              placeholder={t('nbSearchItemPh')}
+              placeholderTextColor={pal.searchPlaceholder}
+              returnKeyType="search"
+              autoCorrect={false}
             />
+            {saleSearch.length > 0 && (
+              <Pressable
+                onPress={() => setSaleSearch('')}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('nbClear')}
+                style={nbStyles.searchClear}>
+                <Ionicons name="close-circle" size={18} color={pal.searchIcon} />
+              </Pressable>
+            )}
           </View>
           <Pressable
             onPress={() => setIsBarcodeScannerActive(true)}
             accessibilityRole="button"
             accessibilityLabel={t('saleScanBarcode')}
-            style={({ pressed }) => [styles.shellScanBtn, pressed && { opacity: 0.85 }]}>
-            <Ionicons name="barcode-outline" size={22} color="#FFFFFF" />
+            style={({ pressed }) => [
+              nbStyles.scanBtn,
+              pressed && { opacity: 0.85, transform: [{ scale: 0.95 }] },
+            ]}>
+            <Ionicons name="barcode-outline" size={24} color="#FFFFFF" />
           </Pressable>
-        </View>
-        <ScrollView
-          style={styles.shellItemsScroll}
-          contentContainerStyle={styles.shellItemsContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator>
-          {products.length === 0 ? (
+          <View style={[nbStyles.viewToggle, { backgroundColor: pal.toggleBg }]}>
             <Pressable
-              ref={emptyAddRef}
-              onPress={() => {
-                setEditingProduct(null);
-                setIsAddProductOpen(true);
-              }}
+              onPress={() => setSaleViewMode('grid')}
               accessibilityRole="button"
-              accessibilityLabel={t('saleAddNewItemA11y')}
-              style={({ pressed }) => [styles.shellAddWrap, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
-              <View style={styles.shellAddCircle}>
-                <Ionicons name="add" size={46} color="#059669" />
+              accessibilityLabel={t('nbGridView')}
+              style={[
+                nbStyles.viewToggleBtn,
+                !nbRect && {
+                  backgroundColor: pal.toggleActiveBg,
+                  shadowColor: '#0F172A',
+                  shadowOpacity: 0.3,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 4 },
+                  elevation: 4,
+                },
+              ]}>
+              <View style={nbStyles.toggleGridIcon}>
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      nbStyles.toggleGridCell,
+                      { backgroundColor: !nbRect ? pal.toggleActiveText : pal.toggleText },
+                    ]}
+                  />
+                ))}
               </View>
-              <Text style={[styles.shellAddTitle, { color: theme.text }]}>
-                {t('saleNoItemsYet')}
-              </Text>
-              <Text style={[styles.shellAddSub, { color: theme.textMuted }]}>
-                {t('saleTapPlusFirst')}
-              </Text>
             </Pressable>
-          ) : visibleProducts.length === 0 ? (
-            <Text style={[styles.shellEmptyText, { color: theme.textMuted, paddingTop: 16 }]}>
-              {t('saleNoItemsMatch')}
+            <Pressable
+              onPress={() => setSaleViewMode('list')}
+              accessibilityRole="button"
+              accessibilityLabel={t('nbRectView')}
+              style={[
+                nbStyles.viewToggleBtn,
+                nbRect && {
+                  backgroundColor: pal.toggleActiveBg,
+                  shadowColor: '#0F172A',
+                  shadowOpacity: 0.3,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 4 },
+                  elevation: 4,
+                },
+              ]}>
+              <View style={nbStyles.toggleRectIcon}>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      nbStyles.toggleRectCell,
+                      { backgroundColor: nbRect ? pal.toggleActiveText : pal.toggleText },
+                    ]}
+                  />
+                ))}
+              </View>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* ---- category chips ---- */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={nbStyles.chipsScroll}
+          contentContainerStyle={nbStyles.chipsContent}>
+          {chipCategories.map((cat) => {
+            const active = nbCategory === cat;
+            const label =
+              cat === 'Frequent' ? t('nbFrequent') : getCategoryLabel(cat, language);
+            return (
+              <Pressable
+                key={cat}
+                onPress={() => setNbCategory(cat)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  nbStyles.chip,
+                  {
+                    backgroundColor: active ? pal.chipActiveBg : pal.chipBg,
+                    borderColor: active ? pal.chipActiveBg : pal.chipBorder,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    nbStyles.chipText,
+                    { color: active ? pal.chipActiveText : pal.chipText },
+                    language === 'ur' && nbStyles.chipTextUrdu,
+                  ]}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* ---- items grid ---- */}
+        <ScrollView
+          style={nbStyles.gridScroll}
+          contentContainerStyle={nbStyles.gridContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          {products.length === 0 ? (
+            <View style={nbStyles.emptyShopWrap}>
+              <Pressable
+                ref={emptyAddRef}
+                onPress={() => {
+                  setEditingProduct(null);
+                  setIsAddProductOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('saleAddNewItemA11y')}
+                style={({ pressed }) => [
+                  nbStyles.emptyAdd,
+                  pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+                ]}>
+                <View style={nbStyles.emptyAddCircle}>
+                  <Ionicons name="add" size={46} color={NB.emerald} />
+                </View>
+                <Text style={[nbStyles.emptyAddTitle, { color: pal.title }]}>
+                  {t('saleNoItemsYet')}
+                </Text>
+                <Text style={[nbStyles.emptyAddSub, { color: pal.emptyText }]}>
+                  {t('saleTapPlusFirst')}
+                </Text>
+              </Pressable>
+              <View style={{ width: Math.max(tileW, 140), marginTop: 18 }}>
+                <DashedTile
+                  rect={false}
+                  width={Math.max(tileW, 140)}
+                  palette={pal}
+                  title={t('nbCustom')}
+                  sub={t('nbCustomSub')}
+                  onPress={() => setNbCustomOpen(true)}
+                  accessibilityLabel={t('nbCustomAmountTitle')}
+                />
+              </View>
+            </View>
+          ) : nbVisibleProducts.length === 0 && !nbShowDashedTiles ? (
+            <Text style={[nbStyles.emptyText, { color: pal.emptyText }]}>
+              {t('nbNoItemFound')}
             </Text>
           ) : (
-            <View style={styles.shellGrid}>
-              {visibleProducts.map((p, idx) => {
-                const inCart = cart.find((i) => i.product.id === p.id);
-                const price = p.sellingPrice || p.price;
+            <View style={[nbStyles.grid, nbRect && nbStyles.gridRect]}>
+              {nbShowDashedTiles && (
+                <>
+                  <DashedTile
+                    rect={nbRect}
+                    width={tileW}
+                    palette={pal}
+                    title={t('nbCustom')}
+                    sub={t('nbCustomSub')}
+                    onPress={() => setNbCustomOpen(true)}
+                    accessibilityLabel={t('nbCustomAmountTitle')}
+                  />
+                  <DashedTile
+                    rect={nbRect}
+                    width={tileW}
+                    palette={pal}
+                    title={t('saleNewItem')}
+                    sub={t('nbNewItemSub')}
+                    onPress={() => {
+                      setEditingProduct(null);
+                      setIsAddProductOpen(true);
+                    }}
+                    accessibilityLabel={t('saleAddNewItemA11y')}
+                  />
+                </>
+              )}
+              {nbVisibleProducts.map((p, idx) => {
+                const qty = nbCartQtyById.get(p.id) || 0;
                 return (
-                  <View key={p.id} style={styles.shellTileWrap}>
-                    <Pressable
-                      ref={
-                        idx ===
-                        Math.max(0, visibleProducts.findIndex((q) => q.stock > 0))
-                          ? firstTileRef
-                          : undefined
-                      }
-                      onPress={() => addToCart(p, 1)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t('saleA11yAddToBill')} ${p.name}`}
-                      style={({ pressed }) => [
-                        styles.shellTile,
-                        { backgroundColor: theme.surface, borderColor: theme.border },
-                        pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
-                      ]}>
-                      <View
-                        style={[
-                          styles.shellTileImgWrap,
-                          { backgroundColor: settings.darkMode ? '#1E293B' : '#F8F7F1' },
-                        ]}>
-                        <ProductImage
-                          uri={p.image || p.imageUri}
-                          productId={p.id}
-                          style={styles.shellTileImg}
-                          resizeMode="cover"
-                          fallbackColor={theme.primary}
-                          fallbackSize={20}
-                          iconName={productIconFor(p.name, p.category)}
-                        />
-                        {inCart && (
-                          <View style={styles.shellTileBadge}>
-                            <Text style={styles.shellTileBadgeText}>×{inCart.quantity}</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={[styles.shellTileName, { color: theme.text }]} numberOfLines={2}>
-                        {getProductName(p)}
-                      </Text>
-                      <Text style={[styles.shellTilePrice, { color: theme.primary }]}>
-                        {settings.currencySymbol} {price.toLocaleString()}
-                      </Text>
-                    </Pressable>
-                  </View>
+                  <ProductTile
+                    key={p.id}
+                    product={p}
+                    displayName={getProductName(p)}
+                    qty={qty}
+                    active={nbActiveId === p.id && qty > 0}
+                    rect={nbRect}
+                    width={tileW}
+                    palette={pal}
+                    currencySymbol={settings.currencySymbol}
+                    language={language}
+                    reducedMotion={nbReducedMotion}
+                    tileRef={idx === 0 ? firstTileRef : undefined}
+                    onTap={nbTapProduct}
+                    onFly={nbFlyToBill}
+                    onMinus={nbMinusProduct}
+                    onPlus={nbTapProduct}
+                    onQtyPress={(prod) => setNbQtyProduct(prod)}
+                    onLongPress={(prod) => setNbQtyProduct(prod)}
+                    addLabel={t('saleA11yAddToBill')}
+                    decreaseLabel={t('saleA11yDecreaseQty')}
+                    increaseLabel={t('saleA11yIncreaseQty')}
+                    changeQtyLabel={t('saleA11yChangeQty')}
+                  />
                 );
               })}
+              {nbVisibleProducts.length === 0 && (
+                <Text style={[nbStyles.emptyText, { color: pal.emptyText }]}>
+                  {t('nbNoItemFound')}
+                </Text>
+              )}
             </View>
           )}
         </ScrollView>
 
-        {/* ---- Sticky bar (phone widths; wide screens use the side checkout panel) ---- */}
+        {/* ---- footer: bill pill + Charge (wide screens use the side panel) ---- */}
         {!isWideScreen && (
-          <View
-            style={[
-              styles.shellChargeBar,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}>
-            <View style={styles.shellBarTotal}>
-              <Text style={[styles.shellBarTotalLabel, { color: theme.textMuted }]}>
-                {totalItemsCount} {totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')} ·{' '}
-                {t('saleTotalCaps')}
-              </Text>
-              <Text style={[styles.shellBarTotalValue, { color: theme.text }]}>
-                {settings.currencySymbol} {grandTotal.toLocaleString()}
-              </Text>
-            </View>
+          <View style={nbStyles.footer}>
+            <Animated.View
+              style={[
+                nbStyles.billPillShadow,
+                {
+                  shadowColor: nbPillPulseAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['rgba(15,23,42,0.35)', 'rgba(5,150,105,0.7)'],
+                  }),
+                  shadowRadius: nbPillPulseAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [15, 19],
+                  }),
+                  transform: [
+                    {
+                      scaleX: nbPillSquashAnim.interpolate({
+                        inputRange: [0, 0.35, 0.65, 1],
+                        outputRange: [1, 1.07, 0.98, 1],
+                      }),
+                    },
+                    {
+                      scaleY: nbPillSquashAnim.interpolate({
+                        inputRange: [0, 0.35, 0.65, 1],
+                        outputRange: [1, 0.9, 1.05, 1],
+                      }),
+                    },
+                  ],
+                },
+              ]}>
+              <Pressable
+                ref={billCardRef}
+                onPress={() => setNbBillSheetOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('nbViewBill')}
+                style={({ pressed }) => [
+                  nbStyles.billPill,
+                  pressed && { transform: [{ scale: 0.97 }] },
+                ]}>
+                <LinearGradient
+                  colors={NB.pillGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[StyleSheet.absoluteFill, { borderRadius: 999 }]}
+                />
+                <View ref={nbBillIconRef} style={nbStyles.billPillIconWrap}>
+                  <Text style={nbStyles.billPillIcon}>🧾</Text>
+                  <Animated.View
+                    style={[
+                      nbStyles.billPillBadge,
+                      { transform: [{ scale: nbBadgePopAnim }] },
+                    ]}>
+                    <Text style={nbStyles.billPillBadgeText}>{totalItemsCount}</Text>
+                  </Animated.View>
+                </View>
+                <Text style={nbStyles.billPillLabel}>{t('nbViewBill')}</Text>
+              </Pressable>
+            </Animated.View>
             <Pressable
               ref={chargeBtnRef}
               onPress={openCheckoutDrawer}
@@ -1757,18 +2245,152 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               accessibilityRole="button"
               accessibilityLabel={t('saleCharge')}
               style={({ pressed }) => [
-                styles.shellChargeBtn,
-                { backgroundColor: theme.primary },
-                cart.length === 0 && { opacity: 0.45 },
-                pressed && cart.length > 0 && { opacity: 0.88 },
+                nbStyles.chargeBtn,
+                cart.length === 0 && nbStyles.chargeBtnDisabled,
+                pressed && cart.length > 0 && { transform: [{ scale: 0.97 }] },
               ]}>
-              <Text style={styles.shellChargeText}>
-                {t('saleCharge')}
+              <Text
+                style={[
+                  nbStyles.chargeText,
+                  cart.length === 0 && nbStyles.chargeTextDisabled,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}>
+                {cart.length === 0
+                  ? t('saleCharge')
+                  : `${t('saleCharge')} · ${fmtMoney(settings.currencySymbol, grandTotal)}`}
               </Text>
-              <Ionicons name={language === 'ur' ? 'arrow-back' : 'arrow-forward'} size={17} color="#FFFFFF" />
             </Pressable>
           </View>
         )}
+
+        {/* ---- one-time loose coach hint ---- */}
+        {nbCoachText && (
+          <View
+            style={[
+              nbStyles.coachHint,
+              {
+                backgroundColor: pal.coachBg,
+                borderColor: pal.coachBorder,
+              },
+            ]}>
+            <Text style={[nbStyles.coachText, { color: pal.coachText }]}>{nbCoachText}</Text>
+            <Pressable
+              onPress={() => setNbCoachText(null)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('close')}
+              style={nbStyles.coachClose}>
+              <Text style={[nbStyles.coachCloseText, { color: pal.coachText }]}>✕</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* ---- Clear undo snackbar ---- */}
+        {nbUndoSnapshot && (
+          <View
+            style={[
+              nbStyles.snackbar,
+              {
+                backgroundColor: pal.snackbarBg,
+                borderColor: pal.snackbarBorder,
+                bottom: nbCoachText ? 164 : 92,
+              },
+            ]}>
+            <Text style={nbStyles.snackbarText}>{t('nbBillCleared')}</Text>
+            <Pressable
+              onPress={nbUndoClear}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('saleUndo')}
+              style={nbStyles.snackbarUndo}>
+              <Text style={nbStyles.snackbarUndoText}>{t('saleUndo')}</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* ---- fly-to-bill clones ---- */}
+        {nbFlies.length > 0 && (
+          <View style={nbStyles.flyOverlay} pointerEvents="none">
+            {nbFlies.map((fly) => (
+              <FlyClone key={fly.id} fly={fly} onDone={nbFlyDone} />
+            ))}
+          </View>
+        )}
+
+        {/* ---- sheets ---- */}
+        <BillSheet
+          visible={nbBillSheetOpen}
+          onClose={() => setNbBillSheetOpen(false)}
+          cart={cart}
+          subtotal={subtotal}
+          discountAmount={discountAmount}
+          grandTotal={grandTotal}
+          totalItemsCount={totalItemsCount}
+          currencySymbol={settings.currencySymbol}
+          shopName={shopDisplayName}
+          shopSub={shopSub}
+          customerName={customerSet ? customerLabel : null}
+          isUdhaar={customerSet}
+          discount={discount}
+          discountType={discountType}
+          onDiscountChip={nbDiscountChip}
+          onDiscountCustom={nbDiscountCustom}
+          onRemoveLine={(id) => {
+            removeFromCart(id);
+            if (nbActiveId === id) setNbActiveId(null);
+          }}
+          onCharge={() => {
+            setNbBillSheetOpen(false);
+            openCheckoutDrawer();
+          }}
+          getProductName={getProductName}
+          t={t}
+        />
+        <QtySheet
+          product={nbQtyProduct}
+          currentQty={nbQtyProduct ? nbCartQtyById.get(nbQtyProduct.id) || 0 : 0}
+          palette={pal}
+          currencySymbol={settings.currencySymbol}
+          language={language}
+          displayName={nbQtyProduct ? getProductName(nbQtyProduct) : ''}
+          onClose={() => setNbQtyProduct(null)}
+          onDone={nbSetQtyExact}
+          onRemove={(prod) => {
+            removeFromCart(prod.id);
+            if (nbActiveId === prod.id) setNbActiveId(null);
+          }}
+          t={t}
+        />
+        <CustomSheet
+          visible={nbCustomOpen}
+          palette={pal}
+          currencySymbol={settings.currencySymbol}
+          onClose={() => setNbCustomOpen(false)}
+          onAdd={nbAddCustom}
+          t={t}
+        />
+        <CustomerPickerSheet
+          visible={nbCustomerOpen}
+          palette={pal}
+          currencySymbol={settings.currencySymbol}
+          selected={selectedKhataCustomer}
+          customerName={customerName}
+          customerPhone={customerPhone}
+          isAddingNew={isAddingNewCustomer}
+          searchQuery={customerSearchQuery}
+          matching={matchingKhataCustomers}
+          recent={recentKhataCustomers}
+          onClose={() => setNbCustomerOpen(false)}
+          onSearchChange={setCustomerSearchQuery}
+          onSelect={handleSelectKhataCustomer}
+          onClear={handleClearSelectedCustomer}
+          onStartNew={handleStartNewCustomer}
+          onNameChange={setCustomerName}
+          onPhoneChange={setCustomerPhone}
+          t={t}
+        />
       </View>
     );
   };
@@ -2645,9 +3267,15 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: theme.background }]}
+      style={[
+        styles.container,
+        {
+          backgroundColor:
+            shellMode === 'bill' && !isBarcodeScannerActive ? nbPal.bg : theme.background,
+        },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {!isModal && !isBarcodeScannerActive && (
+      {!isModal && !isBarcodeScannerActive && shellMode !== 'bill' && (
         <SubScreenHeader
           title={t('saleNewBillTitle')}
           subtitle={`${products.length} ${products.length === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
@@ -5118,5 +5746,248 @@ const styles = StyleSheet.create({
   usualItemChipText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+});
+
+// ——— New Bill v24 shell styles (values from newbill-colour-tiles.html) ———
+const nbStyles = StyleSheet.create({
+  root: { flex: 1, minHeight: 0, position: 'relative' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 12,
+    paddingHorizontal: 14,
+    paddingBottom: 4,
+  },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  backText: { fontSize: 26, lineHeight: 30 },
+  headerTitle: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    lineHeight: 25,
+  },
+  headerTitleUrdu: { lineHeight: 34 },
+  customerChip: {
+    maxWidth: 158,
+    borderWidth: 1.5,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  customerChipText: { fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  customerChipTextUrdu: { lineHeight: 24 },
+  clearBtn: { paddingVertical: 10, paddingHorizontal: 6 },
+  clearText: { fontSize: 14, fontWeight: '700', lineHeight: 18 },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingRight: 20,
+  },
+  searchWrap: { flex: 1, paddingLeft: 20, paddingTop: 8, paddingBottom: 4, position: 'relative' },
+  searchIcon: { position: 'absolute', left: 38, top: 23, zIndex: 1 },
+  searchInput: {
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 2,
+    paddingLeft: 48,
+    paddingRight: 36,
+    fontSize: 16,
+  },
+  searchClear: { position: 'absolute', right: 14, top: 24, zIndex: 1 },
+  scanBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: NB.emerald,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  viewToggle: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 3,
+    gap: 2,
+    marginTop: 4,
+  },
+  viewToggleBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleGridIcon: {
+    width: 18,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 1.5,
+  },
+  toggleGridCell: { width: 5, height: 5, borderRadius: 1.2 },
+  toggleRectIcon: {
+    width: 18.5,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 1,
+  },
+  toggleRectCell: { width: 8.5, height: 5, borderRadius: 1 },
+  chipsScroll: { flexGrow: 0 },
+  chipsContent: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  chip: {
+    borderWidth: 1.5,
+    borderRadius: 999,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+  },
+  chipText: { fontSize: 14, fontWeight: '700', lineHeight: 18 },
+  chipTextUrdu: { lineHeight: 26 },
+  gridScroll: { flex: 1 },
+  gridContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 18 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  gridRect: { gap: 8 },
+  emptyText: {
+    width: '100%',
+    textAlign: 'center',
+    fontSize: 15,
+    paddingVertical: 48,
+  },
+  emptyShopWrap: { alignItems: 'center', paddingTop: 24 },
+  emptyAdd: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
+  emptyAddCircle: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#8A7D5C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyAddTitle: { fontSize: 18, fontWeight: '800', lineHeight: 24 },
+  emptyAddSub: { fontSize: 14, marginTop: 4, lineHeight: 19 },
+  footer: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'stretch',
+    paddingTop: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
+  },
+  billPillShadow: {
+    backgroundColor: '#0F172A',
+    borderRadius: 999,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 1,
+    elevation: 10,
+  },
+  billPill: {
+    height: 62,
+    borderRadius: 999,
+    paddingHorizontal: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    overflow: 'visible',
+  },
+  billPillIconWrap: { position: 'relative' },
+  billPillIcon: { fontSize: 25, lineHeight: 30 },
+  billPillBadge: {
+    position: 'absolute',
+    top: -12,
+    right: -15,
+    backgroundColor: NB.emerald,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: NB.emerald,
+    shadowOpacity: 0.5,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
+  billPillBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', lineHeight: 15 },
+  billPillLabel: { fontSize: 15.5, fontWeight: '700', color: '#FFFFFF', lineHeight: 19 },
+  chargeBtn: {
+    flex: 1.5,
+    height: 62,
+    borderRadius: 999,
+    backgroundColor: NB.emerald,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.22,
+    shadowRadius: 13,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 8,
+  },
+  chargeBtnDisabled: { backgroundColor: NB.chargeDisabledBg, shadowOpacity: 0, elevation: 0 },
+  chargeText: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', lineHeight: 25 },
+  chargeTextDisabled: { color: NB.chargeDisabledText },
+  coachHint: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    bottom: 92,
+    zIndex: 19,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.25,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 12,
+  },
+  coachText: { flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: '700', lineHeight: 20 },
+  coachClose: { padding: 6 },
+  coachCloseText: { fontSize: 17, fontWeight: '800' },
+  snackbar: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    zIndex: 20,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 14,
+  },
+  snackbarText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', lineHeight: 19 },
+  snackbarUndo: { paddingVertical: 6, paddingHorizontal: 4 },
+  snackbarUndoText: { color: '#6EE7B7', fontSize: 15, fontWeight: '800', lineHeight: 19 },
+  flyOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 60,
   },
 });
