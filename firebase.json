@@ -8,7 +8,7 @@
   },
   "hosting": {
     "site": "shopkeeper-a977a",
-    "public": "public",
+    "public": "hosting",
     "ignore": [
       "firebase.json",
       "**/.*",

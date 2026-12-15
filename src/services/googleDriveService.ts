@@ -537,7 +537,7 @@ class GoogleDriveService {
         discount: sale.discount || 0,
         grandTotal: sale.grandTotal ?? sale.total,
         paymentMethod: sale.paymentMethod || 'cash',
-        shopName: shopSettings?.shopName || 'Offline POS Cash Register',
+        shopName: shopSettings?.shopName || 'Cash Register: Offline POS',
         shopPhone: shopSettings?.phone || '',
         shopAddress: shopSettings?.address || '',
         syncedAt: new Date().toISOString(),

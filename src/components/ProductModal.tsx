@@ -6,6 +6,7 @@ import { UNIT_OPTIONS } from '@/constants/categories';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { googleDriveService } from '@/services/googleDriveService';
+import { trackEvent } from '@/services/telemetryService';
 import { Product, ProductCategory, ProductUnit } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -42,7 +43,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onClose,
   productToEdit,
 }) => {
-  const { addProduct, updateProduct, settings, t, language, showAlert, teaching, setTeachingStatus } = useShop();
+  const { products, addProduct, updateProduct, settings, t, language, showAlert, teaching, setTeachingStatus } = useShop();
+
+  // Distinguish genuine edits of an existing DB item from "add new product
+  // with pre-filled barcode" (passed via setEditingProduct from scanner).
+  const isAddMode =
+    !productToEdit ||
+    !productToEdit.id ||
+    (!productToEdit.name && !!productToEdit.barcode) ||
+    !products.some((p) => p.id === productToEdit.id);
   const insets = useSafeAreaInsets();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -263,11 +272,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       // updateProduct on it matches no row and silently saves nothing, so
       // the item and its barcode never exist and every rescan reports the
       // code as unregistered. Scan stubs must be created, not updated.
+      // isAddMode (above) already covers the stub case plus empty-id and
+      // not-in-DB targets; both guards are kept so neither fix can regress
+      // if the other definition changes.
       const isScanStub = !!productToEdit && !productToEdit.name && !!productToEdit.barcode;
-      if (productToEdit && !isScanStub) {
+      if (productToEdit && !isAddMode && !isScanStub) {
         await updateProduct(productToEdit.id, payload);
       } else {
         await addProduct(payload);
+        trackEvent('product_created', {
+          has_barcode: Boolean(payload.barcode),
+          has_photo: Boolean(payload.image),
+          unit: payload.unit,
+        });
       }
       // Teaching: saving from the new-item tour completes it.
       if (isAddMode && teaching.item === 'pending') {
@@ -306,7 +323,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   // first keystroke, never mid-typing); the two pure-information steps
   // (photo, unit) use Next. Optional fields (cost, barcode) can also be
   // left behind on a quiet dwell, so nobody is ever trapped.
-  const isAddMode = !productToEdit || (!productToEdit.name && !!productToEdit.barcode);
+  // Reset tour step on open when adding a new item
   const tourActive =
     visible && isAddMode && teaching.item === 'pending' &&
     !isPhotoMenuOpen && !isCameraOpen && !isBarcodeScannerOpen;

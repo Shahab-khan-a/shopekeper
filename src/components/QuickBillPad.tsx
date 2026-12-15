@@ -1,4 +1,3 @@
-import { CounterSpotlightTour } from '@/components/CounterSpotlightTour';
 import { ProductImage } from '@/components/ProductImage';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { Colors, Spacing } from '@/constants/theme';
@@ -102,8 +101,6 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
     loadStapleProducts,
     pruneToFirstFourProducts,
     setIsAddProductOpen,
-    showCounterTour,
-    dismissCounterTour,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
   const isUrdu = language === 'ur';
@@ -380,17 +377,6 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
       pruneToFirstFourProducts();
     }
   }, [products.length, loadStapleProducts, pruneToFirstFourProducts]);
-
-  // Synchronize dynamic measurements whenever tour is active or cart updates
-  useEffect(() => {
-    if (showCounterTour) {
-      const timer = setTimeout(() => {
-        measureDock();
-        measureUdhaarBtn();
-      }, 60);
-      return () => clearTimeout(timer);
-    }
-  }, [showCounterTour, totalUnits]);
 
   // Filtered products list (Search only, strictly keeping first four items)
   const filteredProducts = useMemo(() => {
@@ -1050,8 +1036,8 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
           {
             width: TOTAL_DRAWER_WRAP_WIDTH,
             transform: [{ translateX }],
-            zIndex: showCounterTour && isDrawerOpen ? 10005 : 95,
-            elevation: showCounterTour && isDrawerOpen ? 10005 : 12,
+            zIndex: 95,
+            elevation: 12,
           },
         ]}>
         {/* Right/Left Reversible Blue Edge Tab */}
@@ -1293,30 +1279,6 @@ export const QuickBillPad: React.FC<QuickBillPadProps> = ({
         </View>
       )}
 
-      {/* ================= 10. COUNTER GUIDED SPOTLIGHT TOUR ================= */}
-      {showCounterTour && (
-        <CounterSpotlightTour
-          itemLayout={activeItemLayout}
-          topCardLayout={activeTopCardLayout}
-          sidebarTabLayout={activeSidebarTabLayout}
-          dockLayout={activeDockLayout}
-          udhaarLayout={activeUdhaarLayout}
-          firstProduct={firstProductForTour}
-          cartTotal={cartTotal}
-          totalItemsCount={totalUnits}
-          currencySymbol={settings.currencySymbol}
-          isUrdu={isUrdu}
-          darkMode={settings.darkMode}
-          onTapItem={(product) => {
-            handleTapProduct(product);
-          }}
-          onOpenDrawer={openDrawer}
-          onCloseDrawer={closeDrawer}
-          isDrawerOpen={isDrawerOpen}
-          drawerWidth={DRAWER_WIDTH}
-          onDismiss={dismissCounterTour}
-        />
-      )}
     </View>
   );
 };

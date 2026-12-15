@@ -23,6 +23,7 @@ import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp
 import { getPaymentBreakdown } from '@/utils/payment';
 import { Parchi } from '@/components/Parchi';
 import { CoachMark } from '@/components/CoachMark';
+import { trackEvent } from '@/services/telemetryService';
 
 export const DAILY_CLOSING_STORAGE_KEY = '@shopkeeper_daily_closings';
 
@@ -259,7 +260,7 @@ ${statusText}
 ${notesSummary || 'کوئی نقد رقم درج نہیں کی گئی'}
 ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
 ---------------------------------
-شکریہ! POS Cash Register System
+شکریہ! Cash Register: Offline POS
     `.trim();
   };
 
@@ -378,7 +379,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
           ${closingNotes ? `<div class="line"></div><div><strong>Notes:</strong> ${closingNotes}</div>` : ''}
 
           <div class="double-line"></div>
-          <div class="center" style="font-size: 11px;">POS Cash Register • Closed by: ${settings.ownerName || 'Cashier'}</div>
+          <div class="center" style="font-size: 11px;">Cash Register: Offline POS • Closed by: ${settings.ownerName || 'Cashier'}</div>
           <div style="height: 30px;"></div>
         </body>
       </html>
@@ -430,6 +431,9 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
       await AsyncStorage.setItem(DAILY_CLOSING_STORAGE_KEY, JSON.stringify(list.slice(0, 60)));
 
       setHasSaved(true);
+      trackEvent('day_end_closed', {
+        match_status: difference === 0 ? 'exact' : difference > 0 ? 'surplus' : 'shortage',
+      });
       showAlert({
         type: 'success',
         title: t('dayendSavedTitle'),

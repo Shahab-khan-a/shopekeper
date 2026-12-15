@@ -151,6 +151,7 @@ export const DashboardScreen: React.FC = () => {
     outOfStockProducts,
     settings,
     setActiveTab,
+    requestSaleScanner,
     dayEndPending,
     clearDayEndRequest,
     language,
@@ -413,7 +414,7 @@ export const DashboardScreen: React.FC = () => {
         </View>
 
         {/* Quick actions — neumorphic tiles, icon + name only, 3 x 2; New Bill first.
-            Day-End moved to Settings (2026-12-06); the 6th tile is Settings. */}
+            Day-End lives in Settings (header gear); the 6th tile is Barcode Scanner. */}
         <View style={[styles.btnRow, isUrdu && { flexDirection: 'row-reverse' }]}>
           <NeuActionButton
             icon="receipt"
@@ -464,13 +465,16 @@ export const DashboardScreen: React.FC = () => {
             onPress={() => setActiveTab('products')}
           />
           <NeuActionButton
-            icon="settings"
-            iconColor="#64748B"
-            label={t('settings')}
+            icon="barcode-outline"
+            iconColor="#0D9488"
+            label={t('dashScanBarcode')}
             paper={paper}
             dark={dark}
             ink={ink}
-            onPress={() => setActiveTab('settings')}
+            onPress={() => {
+              requestSaleScanner();
+              setActiveTab('sale');
+            }}
           />
         </View>
 

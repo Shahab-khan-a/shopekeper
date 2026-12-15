@@ -1,5 +1,6 @@
 import { Parchi } from '@/components/Parchi';
 import { useShop } from '@/context/ShopContext';
+import { trackEvent } from '@/services/telemetryService';
 import { Sale } from '@/types';
 import { getPaymentBreakdown } from '@/utils/payment';
 import { buildThermalReceiptHTML } from '@/utils/receiptHtml';
@@ -128,6 +129,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
     try {
       const html = buildThermalReceiptHTML(sale, settings, language, user?.displayName ?? undefined, '80mm');
       await Print.printAsync({ html });
+      trackEvent('receipt_shared', { channel: 'print' });
     } catch {
       // Print cancelled or unavailable — the sheet stays open, nothing breaks.
     } finally {
@@ -144,6 +146,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
       isUrdu,
     });
     openWhatsAppWithMessage(undefined, bohaniText);
+    trackEvent('receipt_shared', { channel: 'whatsapp_bohani' });
   };
 
   const renderItem = (it: (typeof items)[number], idx: number) => (
@@ -358,7 +361,10 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
-            onPress={() => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en')}
+            onPress={() => {
+              trackEvent('receipt_shared', { channel: 'whatsapp' });
+              openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en');
+            }}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 14 }}>
             <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
             <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{t('whatsapp')}</Text>
