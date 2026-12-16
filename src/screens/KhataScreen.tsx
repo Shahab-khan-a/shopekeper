@@ -7,16 +7,15 @@ import {
   Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CustomerKhata } from '@/types';
 import { useShop } from '@/context/ShopContext';
 import { KhataModal } from '@/components/KhataModal';
 import { CustomerActionSheet } from '@/components/CustomerActionSheet';
 import { CustomerModal, CustomerModalMode } from '@/components/CustomerModal';
 import { SubScreenHeader } from '@/components/SubScreenHeader';
-import { Parchi } from '@/components/Parchi';
+import { HeroStatsCard } from '@/components/HeroStatsCard';
 import { CoachMark } from '@/components/CoachMark';
-import { Colors, Shadows, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 
@@ -90,6 +89,9 @@ export const KhataScreen: React.FC = () => {
     markHintSeen,
   } = useShop();
   const theme = settings.darkMode ? Colors.dark : Colors.light;
+  const isDark = settings.darkMode;
+  const softBorder = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(148,163,184,0.28)';
+  const cardBg = isDark ? theme.card : '#FFFFFF';
   const isUrdu = language === 'ur';
   const sym = settings.currencySymbol;
 
@@ -213,12 +215,15 @@ export const KhataScreen: React.FC = () => {
     }
   };
 
-  const filterChips: { key: KhataFilter; label: string }[] = [
-    { key: 'all', label: `${t('khatFilterAll')} (${khata.length})` },
-    { key: 'pending', label: `${t('khatFilterDue')} (${pendingCount})` },
-    { key: 'overdue', label: `${t('khatFilterOverdue')} (${overdueCustomers.length})` },
-    { key: 'settled', label: `${t('khatFilterSettled')} (${settledCount})` },
+  const filterChips: { key: KhataFilter; label: string; dotColor: string }[] = [
+    { key: 'all', label: `${t('khatFilterAll')} (${khata.length})`, dotColor: '#059669' },
+    { key: 'pending', label: `${t('khatFilterDue')} (${pendingCount})`, dotColor: '#D97706' },
+    { key: 'overdue', label: `${t('khatFilterOverdue')} (${overdueCustomers.length})`, dotColor: '#DC2626' },
+    { key: 'settled', label: `${t('khatFilterSettled')} (${settledCount})`, dotColor: '#64748B' },
   ];
+
+  const oldestRaw = t('khatOldestLabel');
+  const oldestLabel = oldestRaw ? oldestRaw.charAt(0).toUpperCase() + oldestRaw.slice(1) : '';
 
   const renderCard = (customer: CustomerKhata, index?: number) => {
     const days = daysSince(getLastActivityDate(customer));
@@ -233,8 +238,8 @@ export const KhataScreen: React.FC = () => {
         style={({ pressed }) => [
           styles.card,
           {
-            backgroundColor: theme.card,
-            borderColor: theme.border,
+            backgroundColor: cardBg,
+            borderColor: softBorder,
             opacity: pressed ? 0.92 : 1,
             transform: [{ scale: pressed ? 0.99 : 1 }],
           },
@@ -259,7 +264,7 @@ export const KhataScreen: React.FC = () => {
             style={[
               styles.meterTrack,
               {
-                backgroundColor: settings.darkMode ? '#334155' : '#EDEAE0',
+                backgroundColor: isDark ? '#334155' : '#E2E8F0',
                 // RTL mirror (Khata cycle): the age fill must grow from the
                 // right in Urdu, matching reading direction (render QA fix).
                 flexDirection: 'row',
@@ -275,7 +280,7 @@ export const KhataScreen: React.FC = () => {
               styles.daysPill,
               {
                 backgroundColor: settled
-                  ? settings.darkMode
+                  ? isDark
                     ? '#334155'
                     : '#F1F5F9'
                   : band.pillBg,
@@ -300,82 +305,101 @@ export const KhataScreen: React.FC = () => {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <SubScreenHeader
         title={t('khatTitle')}
-        subtitle={`${khata.length} ${khata.length === 1 ? t('khatCustomerOne') : t('khatCustomerMany')}`}
+        subtitle={`${filteredCustomers.length} ${filteredCustomers.length === 1 ? t('khatCustomerOne') : t('khatCustomerMany')}`}
         onBack={() => setActiveTab('dashboard')}
-        rightElement={<Parchi mood="nod" size={40} animated />}
       />
+
+      {/* Sticky summary card pinned at the top while customer cards scroll */}
+      <View style={styles.stickyHeroWrap}>
+        <HeroStatsCard
+          bgImage={
+            isDark
+              ? require('../../assets/images/tile-bills-dark.jpg')
+              : require('../../assets/images/tile-bills-light.jpg')
+          }
+          isDark={isDark}
+          fallbackBg={isDark ? '#0B2E26' : '#ECFDF5'}
+          borderColor={isDark ? 'rgba(52,211,153,0.32)' : 'rgba(5,150,105,0.22)'}
+          dotColor={isDark ? '#34D399' : '#059669'}
+          eyebrow={t('khatTotalReceivable')}
+          eyebrowColor={isDark ? '#6EE7B7' : '#047857'}
+          pillText={`${pendingCount}${t('khatActiveSuffix')}`}
+          currencySymbol={sym}
+          currencyColor={isDark ? '#34D399' : '#059669'}
+          heroValue={totalUdhaarReceivable.toLocaleString()}
+          scrimColor={isDark ? 'rgba(6, 36, 29, 0.72)' : 'rgba(236, 253, 245, 0.76)'}
+          metrics={[
+            {
+              label: t('khatFilterDue'),
+              value: `${pendingCount}`,
+            },
+            {
+              label: t('khatFilterOverdue'),
+              value: `${overdueCustomers.length}`,
+              valueColor:
+                overdueCustomers.length > 0
+                  ? isDark
+                    ? '#FCA5A5'
+                    : '#DC2626'
+                  : undefined,
+            },
+            {
+              label: oldestLabel,
+              value: `${oldestDays} ${oldestDays === 1 ? t('khatDayOne') : t('khatDayMany')}`,
+              valueColor: isDark ? '#6EE7B7' : '#047857',
+            },
+          ]}
+        />
+      </View>
+
       <ScrollView
         style={styles.mainScroll}
-        stickyHeaderIndices={[1]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}>
-        {/* Index 0: emerald hero */}
-        <View style={styles.topSection}>
-          <LinearGradient
-            colors={['#065F46', '#059669']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}>
-            <Text style={styles.heroLabel}>
-              {t('khatTotalReceivable')}
-            </Text>
-            <Text style={styles.heroValue}>
-              {sym} {totalUdhaarReceivable.toLocaleString()}
-            </Text>
-            <View style={styles.heroSubRow}>
-              <Ionicons name="people-outline" size={14} color="rgba(255,255,255,0.85)" />
-              <Text style={styles.heroSub}>
-                {`${pendingCount} ${pendingCount === 1 ? t('khatCustomerOne') : t('khatCustomerMany')} · ${t('khatOldestLabel')} ${oldestDays} ${oldestDays === 1 ? t('khatDayOne') : t('khatDayMany')}`}
-              </Text>
-              <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
-            </View>
-          </LinearGradient>
-        </View>
+        contentContainerStyle={styles.contentWrap}>
+        {/* Search moved under the sticky card, with filter pills directly below it */}
+        <View style={styles.searchFiltersBlock}>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('khatSearchPlaceholder')}
+            height={42}
+          />
 
-        {/* Index 1: sticky search */}
-        <View style={[styles.stickySearchWrap, { backgroundColor: theme.background }]}>
-          <View style={styles.stickySearchInner}>
-            <SearchBar
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder={t('khatSearchPlaceholder')}
-              height={42}
-            />
-          </View>
-        </View>
-
-        {/* Index 2: section header + filter chips + cards */}
-        <View style={styles.contentWrap}>
-          <View style={styles.sectionRow}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              {t('khatCustomerCards')}
-            </Text>
-            <View style={styles.activePill}>
-              <Text style={styles.activePillText}>
-                {`${pendingCount}${t('khatActiveSuffix')}`}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.chipsRow}>
+          <View style={styles.filtersRow}>
             {filterChips.map((chip) => {
               const active = selectedFilter === chip.key;
               return (
                 <Pressable
                   key={chip.key}
                   onPress={() => setSelectedFilter(chip.key)}
-                  style={[
-                    styles.chip,
+                  style={({ pressed }) => [
+                    styles.filterPill,
                     {
-                      backgroundColor: active ? '#065F46' : theme.card,
-                      borderColor: active ? '#065F46' : theme.border,
+                      backgroundColor: active
+                        ? isDark
+                          ? 'rgba(52,211,153,0.16)'
+                          : '#ECFDF5'
+                        : cardBg,
+                      borderColor: active
+                        ? isDark
+                          ? 'rgba(52,211,153,0.45)'
+                          : 'rgba(5,150,105,0.38)'
+                        : softBorder,
                     },
+                    pressed && { opacity: 0.8 },
                   ]}>
+                  <View style={[styles.filterPillDot, { backgroundColor: chip.dotColor }]} />
                   <Text
                     style={[
-                      styles.chipText,
-                      { color: active ? '#FFFFFF' : theme.textSecondary },
+                      styles.filterPillText,
+                      {
+                        color: active
+                          ? isDark
+                            ? '#6EE7B7'
+                            : '#047857'
+                          : theme.text,
+                      },
                     ]}>
                     {chip.label}
                   </Text>
@@ -383,48 +407,54 @@ export const KhataScreen: React.FC = () => {
               );
             })}
           </View>
-
-          {filteredCustomers.length === 0 ? (
-            <EmptyState
-              mascotMood="present"
-              icon="people-outline"
-              title={t('noKhataFound')}
-              subtitle={
-                searchQuery
-                  ? t('khatSearchEmptySub')
-                  : t('khatFilterEmptySub')
-              }
-              actionLabel={
-                !searchQuery && selectedFilter === 'all'
-                  ? t('khatAddCustomerBtn')
-                  : undefined
-              }
-              onAction={
-                !searchQuery && selectedFilter === 'all' ? handleOpenAddCustomer : undefined
-              }
-            />
-          ) : (
-            <View style={styles.cardsList}>{filteredCustomers.map(renderCard)}</View>
-          )}
         </View>
+
+        {/* List header */}
+        <View style={styles.listHeader}>
+          <Text style={[styles.listTitle, { color: theme.text }]}>
+            {t('khatCustomerCards')}
+          </Text>
+          <Text style={[styles.listCount, { color: theme.textSecondary }]}>
+            {t('showingOf')} {filteredCustomers.length} {t('ofLabel')} {khata.length}
+          </Text>
+        </View>
+
+        {filteredCustomers.length === 0 ? (
+          <EmptyState
+            mascotMood="present"
+            icon="people-outline"
+            title={t('noKhataFound')}
+            subtitle={
+              searchQuery
+                ? t('khatSearchEmptySub')
+                : t('khatFilterEmptySub')
+            }
+            actionLabel={
+              !searchQuery && selectedFilter === 'all'
+                ? t('khatAddCustomerBtn')
+                : undefined
+            }
+            onAction={
+              !searchQuery && selectedFilter === 'all' ? handleOpenAddCustomer : undefined
+            }
+          />
+        ) : (
+          <View style={styles.cardsList}>{filteredCustomers.map(renderCard)}</View>
+        )}
       </ScrollView>
 
-      {/* Floating Add Customer — hidden while the empty state shows its own Add
-          button, so there is never more than one add path on screen */}
+      {/* Floating Add Customer — round + button matching Products tab */}
       {!(filteredCustomers.length === 0 && !searchQuery && selectedFilter === 'all') && (
       <Pressable
         onPress={handleOpenAddCustomer}
         accessibilityRole="button"
         accessibilityLabel={t('khatAddCustomerA11y')}
         style={({ pressed }) => [
-          styles.floatingAddCustomerBtn,
-          { [isUrdu ? 'left' : 'right']: 20 } as any,
-          pressed && { transform: [{ scale: 0.95 }] },
+          styles.fab,
+          { bottom: 16, [isUrdu ? 'left' : 'right']: 18 } as any,
+          pressed && { opacity: 0.88, transform: [{ scale: 0.94 }] },
         ]}>
-        <Ionicons name="add" size={18} color="#FFFFFF" />
-        <Text style={styles.floatingAddCustomerText}>
-          {t('khatAddCustomer')}
-        </Text>
+        <Ionicons name="add" size={30} color="#FFFFFF" />
       </Pressable>
       )}
 
@@ -483,154 +513,115 @@ const styles = StyleSheet.create({
   mainScroll: {
     flex: 1,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 92,
-  },
-  topSection: {
+  stickyHeroWrap: {
     paddingHorizontal: Spacing.lg,
     paddingTop: 8,
-    paddingBottom: 6,
-    maxWidth: 720,
-    marginHorizontal: 'auto',
-    width: '100%',
-  },
-  hero: {
-    borderRadius: 22,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    ...Shadows.sm,
-  },
-  heroLabel: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 2,
-  },
-  heroValue: {
-    color: '#FFFFFF',
-    fontSize: 40,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    marginTop: 4,
-  },
-  heroSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 6,
-  },
-  heroSub: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 12.5,
-    fontWeight: '600',
-    flex: 1,
-  },
-  stickySearchWrap: {
-    width: '100%',
-    zIndex: 10,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: 4,
     paddingBottom: 8,
-  },
-  stickySearchInner: {
-    width: '100%',
     maxWidth: 720,
     marginHorizontal: 'auto',
+    width: '100%',
   },
   contentWrap: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: Spacing.lg,
     paddingTop: 4,
+    paddingBottom: 120,
     maxWidth: 720,
     marginHorizontal: 'auto',
     width: '100%',
+    gap: Spacing.md,
   },
-  sectionRow: {
+  searchFiltersBlock: {
+    gap: 10,
+  },
+  filtersRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  activePill: {
-    backgroundColor: '#F59E0B',
-    borderRadius: 999,
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-  },
-  activePillText: {
-    color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  chipsRow: {
-    flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 12,
   },
-  chip: {
+  filterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
   },
-  chipText: {
+  filterPillDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  filterPillText: {
     fontSize: 12,
     fontWeight: '700',
   },
+  listHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  listTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  listCount: {
+    fontSize: 12.5,
+    fontWeight: '500',
+  },
   cardsList: {
-    gap: 12,
-    paddingBottom: 28,
+    gap: 9,
   },
   card: {
     borderWidth: 1,
     borderRadius: 18,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    borderCurve: 'continuous',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 11,
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     color: '#FFFFFF',
-    fontSize: 19,
+    fontSize: 15,
     fontWeight: '800',
   },
   cardName: {
     flex: 1,
-    fontSize: 16.5,
+    fontSize: 15,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
   cardAmount: {
-    fontSize: 19,
+    fontSize: 16,
     fontWeight: '800',
+    letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   },
   meterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 12,
-    paddingLeft: 66,
+    marginTop: 10,
+    paddingStart: 51,
   },
   meterTrack: {
     flex: 1,
-    height: 8,
+    height: 7,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -640,31 +631,26 @@ const styles = StyleSheet.create({
   },
   daysPill: {
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   daysPillText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  floatingAddCustomerBtn: {
-    position: 'absolute',
-    bottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#059669',
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-    ...Shadows.sm,
-    elevation: 3,
-    zIndex: 99,
-  },
-  floatingAddCustomerText: {
-    color: '#FFFFFF',
+    fontSize: 11.5,
     fontWeight: '700',
-    fontSize: 14,
-    letterSpacing: 0.1,
+  },
+  fab: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#065F46',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+    zIndex: 40,
   },
 });

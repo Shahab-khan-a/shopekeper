@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
+  Dimensions,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -211,6 +212,152 @@ const TOGGLE_PAD = 3;
 const SEG_W = 80;
 
 const LANG_LABELS: Record<Language, string> = { en: 'English', ur: 'اردو', roman: 'Roman Urdu' };
+
+const LangDropdown: React.FC<{
+  value: Language;
+  onChange: (l: Language) => void;
+  theme: ThemeColors;
+  langs?: Language[];
+}> = ({ value, onChange, theme, langs = ['en', 'ur', 'roman'] }) => {
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState({ top: 180, left: Spacing.md });
+  const triggerRef = useRef<View>(null);
+
+  const openMenu = () => {
+    const MENU_W = 175;
+    if (triggerRef.current) {
+      const { width: winW, height: winH } = Dimensions.get('window');
+      triggerRef.current.measureInWindow((px, py, pw, ph) => {
+        const menuHeight = langs.length * 46 + 12;
+        const openBelow = py + ph + 6 + menuHeight < winH - 24;
+        const top = openBelow ? py + ph + 6 : Math.max(24, py - menuHeight - 6);
+        const preferredLeft = px + pw - MENU_W;
+        const left = Math.max(Spacing.md, Math.min(preferredLeft, winW - MENU_W - Spacing.md));
+        setAnchor({ top, left });
+        setOpen(true);
+      });
+    } else {
+      setOpen(true);
+    }
+  };
+
+  return (
+    <>
+      <View ref={triggerRef} collapsable={false}>
+        <Pressable
+          onPress={openMenu}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            dropdownStyles.trigger,
+            { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+            pressed && { opacity: 0.78 },
+          ]}
+        >
+          <Text style={[dropdownStyles.triggerText, { color: theme.text }]} numberOfLines={1}>
+            {LANG_LABELS[value]}
+          </Text>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.textMuted} />
+        </Pressable>
+      </View>
+
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={dropdownStyles.backdropWrap}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <View
+            style={[
+              dropdownStyles.menu,
+              {
+                top: anchor.top,
+                left: anchor.left,
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            {langs.map((lang, idx) => {
+              const active = lang === value;
+              return (
+                <React.Fragment key={lang}>
+                  {idx > 0 && <View style={[dropdownStyles.divider, { backgroundColor: theme.border }]} />}
+                  <Pressable
+                    onPress={() => {
+                      setOpen(false);
+                      if (lang !== value) onChange(lang);
+                    }}
+                    style={({ pressed }) => [
+                      dropdownStyles.option,
+                      active && { backgroundColor: theme.primaryLight },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        dropdownStyles.optionText,
+                        { color: active ? theme.primary : theme.text },
+                        active && { fontWeight: '700' },
+                      ]}
+                    >
+                      {LANG_LABELS[lang]}
+                    </Text>
+                    {active && <Ionicons name="checkmark" size={16} color={theme.primary} />}
+                  </Pressable>
+                </React.Fragment>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+};
+
+const dropdownStyles = StyleSheet.create({
+  trigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    height: 36,
+    minWidth: 120,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  triggerText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  backdropWrap: {
+    flex: 1,
+  },
+  menu: {
+    position: 'absolute',
+    minWidth: 175,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    ...Shadows.md,
+    elevation: 8,
+  },
+  divider: {
+    height: 1,
+    marginHorizontal: 8,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  optionText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+});
 
 const LangToggle: React.FC<{
   value: Language;
@@ -1395,7 +1542,7 @@ export const SettingsScreen: React.FC = () => {
                           <Image
                             source={require('@/../assets/images/mainLogoImage.png')}
                             style={styles.avatarLogoImg}
-                            resizeMode="contain"
+                            resizeMode="cover"
                           />
                         </View>
                       }
@@ -1405,7 +1552,7 @@ export const SettingsScreen: React.FC = () => {
                       <Image
                         source={require('@/../assets/images/mainLogoImage.png')}
                         style={styles.avatarLogoImg}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       />
                     </View>
                   )}
@@ -1609,7 +1756,7 @@ export const SettingsScreen: React.FC = () => {
                 UI language. Every row carries its current value (U7). */}
             <Section title={t('setShopLangSection')} theme={theme}>
               <RowItem icon="language-outline" iconColor="#0284C7" iconBg="#E0F2FE" label="Language · اردو · Roman Urdu" theme={theme}>
-                <LangToggle value={language} onChange={setLanguage} theme={theme} />
+                <LangDropdown value={language} onChange={setLanguage} theme={theme} />
               </RowItem>
               <RowItem
                 icon="flag-outline"
@@ -2648,10 +2795,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowLabelWrap: { flex: 1 },
+  rowLabelWrap: { flex: 1, minWidth: 0 },
   rowLabel: { fontSize: 15, fontWeight: '500' },
   rowSub: { fontSize: 12, marginTop: 1 },
-  rowRight: { flex: 1, maxWidth: '65%', alignItems: 'flex-end' },
+  rowRight: { flexShrink: 0, alignItems: 'flex-end' },
   currencyValueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   currencyValueText: { fontSize: 14, fontWeight: '700' },
 

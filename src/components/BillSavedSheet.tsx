@@ -4,6 +4,7 @@ import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Sale } from '@/types';
 import { getPaymentBreakdown } from '@/utils/payment';
 import { buildThermalReceiptHTML } from '@/utils/receiptHtml';
+import { shareReceiptAsWhatsAppImage } from '@/utils/receiptImageShare';
 import {
   buildBohaniShareText,
   openWhatsAppReceipt,
@@ -13,9 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -41,13 +44,15 @@ const ITEM_ROW_H = 38;
 const ZIGZAG_POINTS = Array.from({ length: 21 }, (_, i) => `${i * 10},${i % 2 ? 9 : 0}`).join(' ');
 
 export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, onClose, onUndo }) => {
-  const { settings, language, user, t } = useShop();
+  const { settings, language, user, t, showAlert } = useShop();
   const sym = settings.currencySymbol;
   const isUrdu = language === 'ur';
 
+  const receiptCaptureRef = useRef<View>(null);
   const unfurl = useRef(new Animated.Value(0)).current;
   const stampAnim = useRef(new Animated.Value(0)).current;
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isSharingImage, setIsSharingImage] = useState(false);
   const [undoLeft, setUndoLeft] = useState(0);
 
   const breakdown = sale ? getPaymentBreakdown(sale) : { cleanPaid: 0, baki: 0, isSplit: false };
@@ -138,6 +143,39 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
     }
   };
 
+  const handleShareWhatsAppImage = async () => {
+    if (isSharingImage) return;
+    setIsSharingImage(true);
+    trackEvent('receipt_shared', { channel: 'whatsapp' });
+    try {
+      if (Platform.OS !== 'web') {
+        unfurl.setValue(1);
+        stampAnim.setValue(1);
+        await new Promise<void>((resolve) => setTimeout(resolve, 60));
+      }
+      await shareReceiptAsWhatsAppImage({
+        sale,
+        settings,
+        language,
+        userDisplayName: user?.displayName ?? undefined,
+        viewRef: receiptCaptureRef,
+        dialogTitle: `${t('rcptSendBillPre')}${sale.billNumber}${t('rcptSendBillPost')}`,
+        webShareText: `${t('rcptShareTextPre')}${shopName}`,
+        onWebNotice: () => {
+          showAlert({
+            type: 'info',
+            title: t('rcptImageSavedTitle'),
+            message: `${t('rcptImageSavedPre')}Bill-${sale.billNumber}.png${t('rcptImageSavedPost')}`,
+          });
+        },
+        onViewMissing: () => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en'),
+        onErrorFallback: () => openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en'),
+      });
+    } finally {
+      setIsSharingImage(false);
+    }
+  };
+
   const handleBohaniShare = () => {
     const bohaniText = buildBohaniShareText({
       shopName,
@@ -186,15 +224,21 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               </View>
             )}
             <View
+              ref={receiptCaptureRef}
+              collapsable={false}
               style={{
                 backgroundColor: '#FFFFFF',
                 borderTopLeftRadius: 12,
                 borderTopRightRadius: 12,
-                paddingHorizontal: 18,
-                paddingTop: sale.isBohani ? 0 : 16,
-                paddingBottom: 12,
                 overflow: 'hidden',
               }}>
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  paddingHorizontal: 18,
+                  paddingTop: sale.isBohani ? 0 : 16,
+                  paddingBottom: 12,
+                }}>
               {sale.isBohani && (
                 <View
                   style={{
@@ -243,8 +287,8 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
 
               <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#D8D2BC', marginVertical: 9 }} />
 
-              {/* Items — few: natural list. Many: only this area scrolls. */}
-              {manyItems ? (
+              {/* Items — few: natural list. Many: only this area scrolls (expands while capturing image). */}
+              {manyItems && !isSharingImage ? (
                 <View>
                   <ScrollView style={{ maxHeight: VISIBLE_ITEM_ROWS * ITEM_ROW_H }} showsVerticalScrollIndicator nestedScrollEnabled>
                     {items.map(renderItem)}
@@ -341,11 +385,12 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               <Text style={{ textAlign: 'center', fontSize: 10.5, color: '#9CA3AF', marginTop: 2 }}>
                 {settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
               </Text>
+              </View>
+              {/* Zigzag tear edge */}
+              <Svg width="100%" height={9} viewBox="0 0 200 9" preserveAspectRatio="none">
+                <Polygon points={ZIGZAG_POINTS} fill="#FFFFFF" />
+              </Svg>
             </View>
-            {/* Zigzag tear edge */}
-            <Svg width="100%" height={9} viewBox="0 0 200 9" preserveAspectRatio="none">
-              <Polygon points={ZIGZAG_POINTS} fill="#FFFFFF" />
-            </Svg>
           </View>
         </Animated.View>
 
@@ -362,13 +407,27 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
-            onPress={() => {
-              trackEvent('receipt_shared', { channel: 'whatsapp' });
-              openWhatsAppReceipt(sale, settings, language === 'ur' ? 'ur' : 'en');
-            }}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#25D366', borderRadius: 14, paddingVertical: 14 }}>
-            <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
-            <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{t('whatsapp')}</Text>
+            onPress={handleShareWhatsAppImage}
+            disabled={isSharingImage}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 7,
+              backgroundColor: '#25D366',
+              borderRadius: 14,
+              paddingVertical: 14,
+              opacity: isSharingImage ? 0.78 : 1,
+            }}>
+            {isSharingImage ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{t('whatsapp')}</Text>
+              </>
+            )}
           </Pressable>
           <Pressable
             onPress={handlePrint}

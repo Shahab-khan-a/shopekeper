@@ -13,7 +13,7 @@ import { ONBOARDING_FLAG } from '@/utils/onboardingGate';
 import { setTelemetryUserProperties, trackEvent, trackScreenView } from '@/services/telemetryService';
 import type { Language } from '@/constants/translations';
 
-const HERO_AVATAR_3D = require('../../assets/images/parchi-hero-3d.png');
+const HERO_WELCOME_IMAGE = require('../../assets/images/welcome-pos-hero.png');
 
 /** Redesign palette (Emotional × Premium board, approved 2026-12-02). */
 const C = {
@@ -247,7 +247,7 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
                   <View style={[styles.heroCoin, { bottom: 130, left: 56, width: 8, height: 8 }]} />
                   <View style={styles.heroGlow} />
                   <Animated.Image
-                    source={HERO_AVATAR_3D}
+                    source={HERO_WELCOME_IMAGE}
                     resizeMode="contain"
                     style={[styles.heroAvatarImg, { transform: [{ translateY: heroFloat }] }]}
                   />

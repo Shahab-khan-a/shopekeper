@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, StatusBar, ActivityIndicator, Text, Image, Platform, BackHandler } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShop } from '@/context/ShopContext';
 import { ShopHeader } from '@/components/ShopHeader';
@@ -14,6 +15,8 @@ import { ProductsScreen } from '@/screens/ProductsScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
+import { OnboardingScreen } from '@/screens/OnboardingScreen';
+import { ONBOARDING_FLAG } from '@/utils/onboardingGate';
 import { Colors, Shadows } from '@/constants/theme';
 import { AlertModal } from '@/components/ui';
 import { trackEvent, trackScreenView } from '@/services/telemetryService';
@@ -47,19 +50,26 @@ export default function App() {
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
   const snapshotTrackedRef = useRef(false);
 
-  // First-run onboarding is temporarily disabled while we polish it;
-  // track tab screen views directly once store data loads.
+  // Restore first-run language/welcome screen while keeping in-app CoachMark tours disabled.
   useEffect(() => {
-    if (!isLoaded) return;
+    AsyncStorage.getItem(ONBOARDING_FLAG)
+      .then((v) => setOnboarded(v === '1'))
+      .catch(() => setOnboarded(true));
+  }, []);
+
+  // Track tab screen views once store data and first-run flow are complete.
+  useEffect(() => {
+    if (!isLoaded || !onboarded) return;
     trackScreenView(activeTab);
-  }, [activeTab, isLoaded]);
+  }, [activeTab, isLoaded, onboarded]);
 
   // Capture a once-per-session anonymized store readiness snapshot so churn
   // analysis separates empty-store bounces from active shopkeepers.
   useEffect(() => {
-    if (!isLoaded || snapshotTrackedRef.current) return;
+    if (!isLoaded || !onboarded || snapshotTrackedRef.current) return;
     snapshotTrackedRef.current = true;
     trackEvent('session_store_snapshot', {
       products_bucket: bucketCount(products.length),
@@ -67,7 +77,7 @@ export default function App() {
       customers_bucket: bucketCount(khata.length),
       is_empty_store: products.length === 0 && sales.length === 0,
     });
-  }, [isLoaded, products.length, sales.length, khata.length]);
+  }, [isLoaded, onboarded, products.length, sales.length, khata.length]);
 
   // Global Android Hardware Back Button Stack Management
   useEffect(() => {
@@ -150,7 +160,7 @@ export default function App() {
 
   const renderContent = () => {
     // 1. Initial Local Database Loading Splash (only waits for local SQLite/IndexedDB, <100ms)
-    if (!isLoaded) {
+    if (!isLoaded || onboarded === null) {
       return (
         <SafeAreaView style={[styles.loadingContainer, { backgroundColor: '#FFFFFF' }]}>
           <StatusBar
@@ -161,7 +171,7 @@ export default function App() {
             <Image
               source={require('@/../assets/images/mainLogoImage.png')}
               style={styles.loadingLogoImg}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           </View>
           <Text style={[styles.loadingTitle, { color: '#0F172A' }]}>{t('appLoadingTitle')}</Text>
@@ -170,6 +180,16 @@ export default function App() {
             {t('appLoadingStore')}
           </Text>
         </SafeAreaView>
+      );
+    }
+
+    // 1b. First-run welcome / language screen
+    if (!onboarded) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#F7F4EC' }}>
+          <StatusBar barStyle="dark-content" backgroundColor="#F7F4EC" />
+          <OnboardingScreen onDone={() => setOnboarded(true)} />
+        </View>
       );
     }
 

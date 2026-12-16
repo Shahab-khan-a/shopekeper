@@ -232,11 +232,11 @@ export const ProductTile: React.FC<Props> = ({
       />
       <Pressable
         onPress={() => onMinus(product)}
+        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         accessibilityRole="button"
         accessibilityLabel={`${decreaseLabel} ${product.name}`}
         style={({ pressed }) => [
           styles.stepBtn,
-          rect && styles.stepBtnRect,
           pressed && styles.stepBtnPressed,
         ]}>
         <Text style={styles.stepBtnText}>−</Text>
@@ -249,10 +249,11 @@ export const ProductTile: React.FC<Props> = ({
         <Animated.Text
           style={[
             styles.stepQty,
-            rect && styles.stepQtyRect,
             { transform: [{ scale: qtyPopAnim }] },
           ]}
-          numberOfLines={1}>
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.68}>
           {formatQty(product, qty)}
         </Animated.Text>
       </Pressable>
@@ -266,11 +267,11 @@ export const ProductTile: React.FC<Props> = ({
             });
           }
         }}
+        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         accessibilityRole="button"
         accessibilityLabel={`${increaseLabel} ${product.name}`}
         style={({ pressed }) => [
           styles.stepBtn,
-          rect && styles.stepBtnRect,
           pressed && styles.stepBtnPressed,
         ]}>
         <Text style={styles.stepBtnText}>+</Text>
@@ -348,10 +349,10 @@ export const ProductTile: React.FC<Props> = ({
           {initial}
         </Animated.Text>
       )}
-      <View style={styles.photoInnerBorder} pointerEvents="none" />
-      {!rect && kgChip}
-      {!rect && qtyChip}
-      {!rect && stepper}
+      <View style={[styles.photoInnerBorder, { borderRadius: rect ? 2 : 14 }]} pointerEvents="none" />
+      {kgChip}
+      {qtyChip}
+      {stepper}
     </View>
   );
 
@@ -361,7 +362,6 @@ export const ProductTile: React.FC<Props> = ({
       <Text
         style={[
           styles.name,
-          rect && styles.nameRect,
           { color: pal.tileName },
           isUrdu && styles.nameUrdu,
         ]}
@@ -412,20 +412,8 @@ export const ProductTile: React.FC<Props> = ({
           end={{ x: 1, y: 1 }}
           style={[StyleSheet.absoluteFill, { borderRadius: rect ? 2 : 20 }]}
         />
-        {rect ? (
-          <>
-            {photo}
-            {tinfo}
-            {kgChip}
-            {qtyChip}
-            {stepper}
-          </>
-        ) : (
-          <>
-            {photo}
-            {tinfo}
-          </>
-        )}
+        {photo}
+        {tinfo}
         {selected && (
           <View
             pointerEvents="none"
@@ -462,7 +450,7 @@ export const DashedTile: React.FC<{
       ]}>
       <Text style={styles.dashedPlus}>+</Text>
       <View style={rect ? styles.dashedTextRect : styles.dashedTextGrid}>
-        <Text style={[styles.dashedName, { color: pal.customName }]} numberOfLines={1}>
+        <Text style={[styles.dashedName, { color: pal.customName }]} numberOfLines={2}>
           {title}
         </Text>
         <Text style={[styles.dashedSub, { color: pal.customSub }]} numberOfLines={1}>
@@ -478,20 +466,21 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 20,
     borderWidth: 1.5,
-    paddingTop: 8,
-    paddingHorizontal: 8,
-    paddingBottom: 10,
+    paddingTop: 6,
+    paddingHorizontal: 5,
+    paddingBottom: 8,
     alignItems: 'center',
     gap: 3,
   },
   tileRect: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'stretch',
     borderRadius: 2,
     borderWidth: 1.5,
-    paddingRight: 10,
-    minHeight: 116,
+    paddingTop: 6,
+    paddingHorizontal: 5,
+    paddingBottom: 8,
+    alignItems: 'center',
+    gap: 3,
     overflow: 'hidden',
   },
   tilePressed: { transform: [{ scale: 0.95 }] },
@@ -514,11 +503,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   photoRect: {
-    width: 64,
-    alignSelf: 'stretch',
-    borderTopLeftRadius: 2,
-    borderBottomLeftRadius: 2,
-    marginRight: 10,
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: 2,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -534,44 +521,33 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   initialGrid: { fontSize: 42, fontWeight: '800', lineHeight: 46, letterSpacing: -1 },
-  initialRect: { fontSize: 34, fontWeight: '800', lineHeight: 38, letterSpacing: -1 },
+  initialRect: { fontSize: 40, fontWeight: '800', lineHeight: 44, letterSpacing: -1 },
   tinfoGrid: { alignItems: 'center', gap: 3, width: '100%' },
-  tinfoRect: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-    gap: 3,
-    paddingTop: 8,
-    // Reserve the stepper overlay strip (36 high + 5 bottom + 7 clear)
-    // so name + price can never slide under the active pill.
-    paddingBottom: 48,
-  },
+  tinfoRect: { alignItems: 'center', gap: 3, width: '100%' },
   name: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
-    lineHeight: 17,
+    lineHeight: 16.5,
     textAlign: 'center',
     alignSelf: 'stretch',
   },
-  nameRect: { textAlign: 'left' },
-  nameUrdu: { lineHeight: 24 },
+  nameUrdu: { lineHeight: 22 },
   pricePill: {
     marginTop: 3,
     borderRadius: 999,
     borderWidth: 1,
     paddingVertical: 3,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
   },
-  pricePillRect: { marginTop: 5, paddingHorizontal: 8 },
-  priceText: { fontSize: 13, fontWeight: '800', lineHeight: 16 },
+  pricePillRect: { borderRadius: 3, paddingHorizontal: 7 },
+  priceText: { fontSize: 12.5, fontWeight: '800', lineHeight: 16 },
   priceTextRect: { fontSize: 12 },
-  priceUnit: { fontSize: 12.5, fontWeight: '700' },
+  priceUnit: { fontSize: 11.5, fontWeight: '700' },
   stepper: {
     backgroundColor: 'rgba(5,150,105,0.94)',
     position: 'absolute',
-    left: 6,
-    right: 6,
+    left: 3,
+    right: 3,
     flexDirection: 'row',
     alignItems: 'stretch',
     borderRadius: 999,
@@ -585,70 +561,80 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.22)',
   },
-  stepperGrid: { bottom: 6, height: 38 },
-  stepperRect: { bottom: 5, height: 36 },
+  stepperGrid: { bottom: 4, height: 34 },
+  stepperRect: { bottom: 4, height: 34, borderRadius: 4 },
   stepBtn: {
-    width: 30,
+    width: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBtnRect: { width: 34 },
   stepBtnPressed: {
     backgroundColor: 'rgba(255,255,255,0.22)',
     transform: [{ scale: 0.88 }],
   },
-  stepBtnText: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', lineHeight: 26 },
+  stepBtnText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 20,
+    includeFontPadding: false,
+  },
   stepQtyWrap: {
     flex: 1,
-    minWidth: 0,
+    minWidth: 26,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
     borderRightWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
   },
-  stepQty: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
-  stepQtyRect: { fontSize: 14 },
+  stepQty: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
   qtyChip: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 5,
+    right: 5,
     zIndex: 2,
     backgroundColor: NB.emerald,
     borderRadius: 999,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    paddingHorizontal: 7,
     shadowColor: NB.emerald,
     shadowOpacity: 0.45,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  qtyChipRect: { top: 4, right: 4, paddingVertical: 2, paddingHorizontal: 6 },
-  qtyChipText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF', lineHeight: 15 },
+  qtyChipRect: { top: 4, right: 4, borderRadius: 3, paddingVertical: 2, paddingHorizontal: 6 },
+  qtyChipText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF', lineHeight: 14 },
   qtyChipTextRect: { fontSize: 11 },
   kgChip: {
     position: 'absolute',
-    left: 6,
-    top: 6,
+    left: 5,
+    top: 5,
     zIndex: 2,
     backgroundColor: NB.kgChipBg,
     borderRadius: 999,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    paddingHorizontal: 7,
   },
-  kgChipRect: { left: 4, top: 4, paddingVertical: 2, paddingHorizontal: 6 },
-  kgChipText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', lineHeight: 14 },
+  kgChipRect: { left: 4, top: 4, borderRadius: 3, paddingVertical: 2, paddingHorizontal: 6 },
+  kgChipText: { fontSize: 10.5, fontWeight: '800', color: '#FFFFFF', lineHeight: 13 },
   kgChipTextRect: { fontSize: 10 },
   dashedGrid: {
     flex: 1,
     borderRadius: 20,
     borderWidth: 2,
     borderStyle: 'dashed',
-    paddingTop: 8,
-    paddingHorizontal: 8,
-    paddingBottom: 10,
+    paddingTop: 6,
+    paddingHorizontal: 5,
+    paddingBottom: 8,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
@@ -660,25 +646,26 @@ const styles = StyleSheet.create({
   },
   dashedRect: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
     borderRadius: 2,
     borderWidth: 2,
     borderStyle: 'dashed',
-    paddingHorizontal: 12,
-    minHeight: 116,
-    gap: 8,
+    paddingTop: 6,
+    paddingHorizontal: 5,
+    paddingBottom: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
     shadowColor: '#78643C',
     shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 5 },
     elevation: 3,
   },
-  dashedPlus: { fontSize: 34, fontWeight: '800', color: NB.emerald, lineHeight: 38 },
-  dashedTextGrid: { alignItems: 'center', gap: 3 },
-  dashedTextRect: { flex: 1, minWidth: 0, gap: 3, alignItems: 'flex-start' },
-  dashedName: { fontSize: 14, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
-  dashedSub: { fontSize: 12.5, fontWeight: '700', lineHeight: 16, textAlign: 'center' },
+  dashedPlus: { fontSize: 32, fontWeight: '800', color: NB.emerald, lineHeight: 36 },
+  dashedTextGrid: { alignItems: 'center', gap: 3, width: '100%' },
+  dashedTextRect: { alignItems: 'center', gap: 3, width: '100%' },
+  dashedName: { fontSize: 13, fontWeight: '700', lineHeight: 16, textAlign: 'center' },
+  dashedSub: { fontSize: 11.5, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
 });
 
 export interface NbFlyData {

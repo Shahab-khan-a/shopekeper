@@ -35,7 +35,7 @@
     </div>
     <div class="badge">App: Cash Register: Offline POS (com.techflowstudio.shopkeeper)</div>
     <p><strong>Effective Date:</strong> January 1, 2026</p>
-    <p><strong>Last Updated:</strong> December 2026</p>
+    <p><strong>Last Updated:</strong> December 16, 2026</p>
 
     <div class="highlight-box">
       <strong>Summary:</strong> Cash Register: Offline POS ("Shop Keeper", "we", "us", or "our") is a 100% offline-first cash register, receipt maker, stock tracker, and khata / credit book app for retail shops. Your business data belongs solely to you. We do not sell your personal data or your customers' transaction data to third parties.
@@ -93,13 +93,14 @@
     <p>We do not use customer Khata phone numbers for advertising, analytics profiles, or resale.</p>
 
     <h2>4. Third-Party Services &amp; Cloud Infrastructure</h2>
-    <p>Cash Register: Offline POS integrates with trusted service providers to deliver optional cloud backup, ad monetization, and autocomplete features:</p>
+    <p>Cash Register: Offline POS integrates with trusted service providers to deliver optional cloud backup, anonymized usage analytics, and optional word autocomplete features:</p>
     <ul>
-      <li><strong>Google Firebase (Authentication, Cloud Firestore, Firebase Analytics):</strong> Used for optional user authentication, cloud synchronization, and anonymized app usage analytics (such as screen navigation, language mode, and feature usage counts—never customer names, phone numbers, shop inventory, or financial amounts). All data transferred between the app and Firebase is encrypted in transit using industry-standard TLS/HTTPS.</li>
+      <li><strong>No Advertising SDKs or Ad Tracking:</strong> Cash Register: Offline POS does <strong>not</strong> display third-party advertisements and does not include advertising network SDKs. Google Advertising ID (<code>AD_ID</code>) collection is disabled and blocked in our Android and iOS builds.</li>
+      <li><strong>Google Firebase (Authentication, Cloud Firestore, Firebase Analytics):</strong> Used for optional Google Sign-In authentication, encrypted cloud synchronization, and anonymized app usage analytics (such as screens visited, language/theme mode, non-PII diagnostic error codes, and UI feature counts—never customer names, phone numbers, shop inventory, prices, or Khata balances). All data transferred between the app and Firebase is encrypted in transit using industry-standard TLS/HTTPS.</li>
       <li><strong>Google Drive API:</strong> If you connect Google Drive, data and image backups are stored in your private Google Drive account. We do not expose your Google Drive files to the public.</li>
-      <li><strong>Google AdMob:</strong> When configured in production builds, Google AdMob displays relevant advertising. AdMob may collect pseudonymous advertising identifiers and basic device telemetry in accordance with Google Play's Families &amp; Ads Policies.</li>
       <li><strong>Datamuse Word Autocomplete API (Optional):</strong> When the device is connected to the internet and you type an item name in the quick-billing pad, the app may send the typed prefix word to the read-only Datamuse API (<code>api.datamuse.com</code>) solely to suggest common item words, which are cached locally on your device. No user, merchant, customer, phone number, or bill data is sent. When offline, billing works completely offline using only locally cached words.</li>
-      <li><strong>WhatsApp / Phone dialer (device apps):</strong> If you tap Call or WhatsApp Reminder, the app opens your device's phone dialer or WhatsApp app with the number and message template you already stored. Message delivery is controlled by you and those apps—not by us.</li>
+      <li><strong>Expo Over-the-Air Updates:</strong> When online, the app may query Expo's update service (<code>u.expo.dev</code>) over HTTPS to check for and download non-personal application code or asset updates matching your app version.</li>
+      <li><strong>WhatsApp / Phone Dialer / Printing &amp; Share Sheet (device apps):</strong> Receipts and payment reminders are generated on your device. Only when you explicitly tap Call, WhatsApp, Print, or Share does the app hand off the bill PDF/summary or phone number to your chosen device app. Message delivery is controlled by you and those apps—not by us.</li>
     </ul>
 
     <h2>5. Data Security</h2>
@@ -111,13 +112,13 @@
     </ul>
 
     <h2>6. Data Retention and Account Deletion</h2>
-    <p>We retain your data only for as long as your account remains active.</p>
+    <p>We retain your account and cloud shop records only for as long as your account remains active. Aggregate non-PII analytics events in Firebase Analytics follow Google Firebase's standard retention schedule and do not contain personal customer, sales, or Khata records.</p>
     <p><strong>How to Delete Your Account and Data:</strong></p>
     <ul>
-      <li><strong>In-App Deletion:</strong> You can permanently delete your account, business profile, inventory, sales, and Khata records at any time by going to <em>Settings &gt; Google Cloud Backup &gt; Delete Account &amp; Cloud Data</em>.</li>
+      <li><strong>In-App Deletion:</strong> You can permanently delete your account, business profile, inventory, sales, and Khata records at any time by going to <em>Settings (gear icon on Home) &gt; Preferences &amp; Backup &gt; Google Cloud Backup &gt; Delete Account &amp; Cloud Data</em>.</li>
       <li><strong>Web Deletion Portal:</strong> If you have uninstalled the app or cannot access your device, you can request account deletion online at <a href="delete-account.html">Account Deletion Portal</a>.</li>
     </ul>
-    <p>On a successful in-app deletion, records under your Firebase account (<code>shops/{userId}</code> in Firestore) and your Firebase Authentication profile are permanently purged. Web portal requests are handled manually (usually within about 48 hours). Google Drive OAuth access is revoked on successful in-app deletion; any files already saved in your personal Google Drive remain under your control and are not deleted by the app.</p>
+    <p>On a successful in-app deletion, records under your Firebase account (<code>shops/{userId}</code> in Firestore), your Firebase Authentication profile, and local app storage on that device are permanently purged after Google re-authentication. Web portal requests are handled manually (usually within about 48 hours). Google Drive OAuth access is revoked on successful in-app deletion; any backup files previously saved in your personal Google Drive remain under your control and are not deleted by the app.</p>
 
     <h2>7. Children's Privacy</h2>
     <p>Cash Register: Offline POS is intended for business owners and retail operators. It is not directed at or designed for children under the age of 13. We do not knowingly collect personal information from children.</p>

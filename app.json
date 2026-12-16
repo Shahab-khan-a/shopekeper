@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cash Register: Offline POS",
     "slug": "shopkeeper",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "shopkeeperapp",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "icon": "./assets/images/icon.png",
-      "buildNumber": "7"
+      "buildNumber": "8"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,9 +24,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID"
       ],
       "package": "com.techflowstudio.shopkeeper",
       "googleServicesFile": "./google-services.json",
