@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   View,
@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useShop } from '@/context/ShopContext';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import { LEGAL_CONFIG, openLegalUrl } from '@/constants/legal';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 
 
 interface AuthModalProps {
@@ -42,6 +43,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (visible) trackScreenView('auth_modal');
+  }, [visible]);
+
   const handleSignIn = async () => {
     try {
       setIsLoading(true);
@@ -58,6 +63,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
         }, 3500);
       }
     } catch (e: any) {
+      trackEvent('auth_failed', { method: 'google', reason: 'exception' });
       setErrorMessage(e?.message || t('authSignInUnexpected'));
     } finally {
       setIsLoading(false);
@@ -76,6 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ visible, onClose }) => {
         setTimeout(() => setSuccessMessage(null), 3500);
       }
     } catch (e: any) {
+      trackEvent('cloud_backup_failed', { reason: 'exception' });
       setErrorMessage(e?.message || t('authSyncFailed'));
     } finally {
       setIsLoading(false);

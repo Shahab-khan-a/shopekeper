@@ -1,6 +1,6 @@
 import { Parchi } from '@/components/Parchi';
 import { useShop } from '@/context/ShopContext';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Sale } from '@/types';
 import { getPaymentBreakdown } from '@/utils/payment';
 import { buildThermalReceiptHTML } from '@/utils/receiptHtml';
@@ -57,6 +57,7 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
   // Entrance: paper unfurls, then the stamp lands.
   useEffect(() => {
     if (visible && sale) {
+      trackScreenView('bill_saved');
       unfurl.setValue(0);
       stampAnim.setValue(0);
       Animated.timing(unfurl, {

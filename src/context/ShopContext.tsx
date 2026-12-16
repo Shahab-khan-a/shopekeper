@@ -27,7 +27,6 @@ import {
   setTelemetryUserId,
   setTelemetryUserProperties,
   trackEvent,
-  trackScreenView,
 } from '@/services/telemetryService';
 import { AlertModalButton, AlertModalType } from '@/components/ui/AlertModal';
 
@@ -258,40 +257,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [alertConfig, setAlertConfig] = useState<AlertConfig | null>(null);
 
   // Interactive teaching state (first-bill mission + new-item tour),
-  // persisted so each lesson runs exactly once unless replayed later.
+  // In-app CoachMark onboarding (first-bill, new-item, per-screen hints).
+  // Currently disabled everywhere so no CoachMark overlays trigger until polished.
   const [teaching, setTeaching] = useState<{
     bill: TeachStatus;
     item: TeachStatus;
     hints: Record<HintKey, boolean>;
   }>({
-    bill: 'pending',
-    item: 'pending',
-    hints: { home: false, products: false, khata: false, history: false, dayend: false },
+    bill: 'done',
+    item: 'done',
+    hints: { home: true, products: true, khata: true, history: true, dayend: true },
   });
-
-  useEffect(() => {
-    AsyncStorage.getItem(TEACHING_KEY)
-      .then((v) => {
-        if (!v) return;
-        try {
-          const p = JSON.parse(v);
-          setTeaching({
-            bill: p.bill === 'done' || p.bill === 'skipped' ? p.bill : 'pending',
-            item: p.item === 'done' || p.item === 'skipped' ? p.item : 'pending',
-            hints: {
-              home: !!p.hints?.home,
-              products: !!p.hints?.products,
-              khata: !!p.hints?.khata,
-              history: !!p.hints?.history,
-              dayend: !!p.hints?.dayend,
-            },
-          });
-        } catch {
-          // Corrupt value — leave all lessons pending.
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   const persistTeaching = (next: {
     bill: TeachStatus;
@@ -327,12 +303,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const resetTeaching = useCallback(async () => {
-    const fresh = {
-      bill: 'pending' as TeachStatus,
-      item: 'pending' as TeachStatus,
-      hints: { home: false, products: false, khata: false, history: false, dayend: false },
+    const disabled = {
+      bill: 'done' as TeachStatus,
+      item: 'done' as TeachStatus,
+      hints: { home: true, products: true, khata: true, history: true, dayend: true },
     };
-    setTeaching(fresh);
+    setTeaching(disabled);
     await AsyncStorage.removeItem(TEACHING_KEY).catch(() => {});
   }, []);
 
@@ -355,11 +331,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await SettingsRepository.setGuestMode(true).catch(() => {});
     trackEvent('auth_login', { method: 'guest' });
   }, []);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    trackScreenView(activeTab);
-  }, [activeTab, isLoaded]);
 
   useEffect(() => {
     setTelemetryUserId(user?.uid ?? null);
@@ -837,6 +808,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .then(refreshPendingCount)
             .catch((e) => console.warn('[ShopContext] Background sync warning:', e));
         }
+      } else {
+        const msg = (result.error || '').toLowerCase();
+        const reason = msg.includes('stock')
+          ? 'insufficient_stock'
+          : msg.includes('customer')
+          ? 'customer_required'
+          : msg.includes('empty') || msg.includes('item')
+          ? 'empty_cart'
+          : 'transaction_failed';
+        trackEvent('checkout_error', { reason });
       }
 
       return result;
@@ -1121,6 +1102,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await Promise.all([refreshProducts(), refreshSales(), refreshKhata(), refreshSettings(), refreshPendingCount()]);
       setSyncStatus('synced');
       trackEvent('auth_login', { method: 'google' });
+    } else {
+      trackEvent('auth_failed', {
+        method: 'google',
+        reason: result.error ? result.error.slice(0, 60) : 'cancelled_or_failed',
+      });
     }
     return result;
   }, [refreshProducts, refreshSales, refreshKhata, refreshSettings, refreshPendingCount]);
@@ -1148,6 +1134,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const online = await NetworkService.isOnline();
     if (!online) {
       setSyncStatus('offline');
+      trackEvent('cloud_backup_failed', { reason: 'offline' });
       return { success: false, error: 'Cannot sync while offline. Your changes are safe locally.' };
     }
 
@@ -1157,6 +1144,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSyncStatus(result.errors > 0 ? 'error' : 'synced');
     if (result.errors === 0) {
       trackEvent('cloud_backup_synced');
+    } else {
+      trackEvent('cloud_backup_failed', { reason: 'sync_errors', error_count: result.errors });
     }
 
     return {

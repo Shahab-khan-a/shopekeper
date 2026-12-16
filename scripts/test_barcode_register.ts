@@ -59,7 +59,7 @@ async function main() {
     name: 'Test Biscuits',
     price: 120,
     stock: 50,
-    category: 'Others',
+    category: 'Others' as const,
     unit: 'piece' as const,
     barcode: CODE,
   };

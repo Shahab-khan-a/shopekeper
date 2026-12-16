@@ -17,6 +17,7 @@ import { CustomerKhata } from '@/types';
 import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 import type { Language } from '@/constants/translations';
 import { useShop } from '@/context/ShopContext';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 
 export type CustomerModalMode = 'add_customer' | 'add_credit';
 
@@ -69,6 +70,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   // Add Credit Form states
   const [creditAmount, setCreditAmount] = useState('');
   const [creditNote, setCreditNote] = useState('');
+  const wasVisibleRef = useRef(false);
+  const savedRef = useRef(false);
 
   useEffect(() => {
     if (visible) {
@@ -80,6 +83,14 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
       setShowMoreCustomerFields(false);
       setCreditAmount('');
       setCreditNote('');
+      wasVisibleRef.current = true;
+      savedRef.current = false;
+      trackScreenView('customer_form');
+    } else if (wasVisibleRef.current) {
+      wasVisibleRef.current = false;
+      if (!savedRef.current) {
+        trackEvent('customer_form_abandoned', { mode });
+      }
     }
   }, [visible, mode]);
 
@@ -88,6 +99,11 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   const handleSubmit = () => {
     if (mode === 'add_customer') {
       if (!name.trim()) return;
+      savedRef.current = true;
+      trackEvent('customer_created', {
+        has_phone: Boolean(phone.trim()),
+        has_initial_balance: (parseFloat(initialBalance) || 0) > 0,
+      });
       onSaveCustomer({
         name: name.trim(),
         nameUrdu: nameUrdu.trim() || undefined,
@@ -99,6 +115,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     } else if (mode === 'add_credit') {
       const parsed = parseFloat(creditAmount);
       if (!customer || !parsed || parsed <= 0) return;
+      savedRef.current = true;
+      trackEvent('khata_credit_added');
       onSaveCredit(customer.id, parsed, creditNote.trim() || undefined);
       onClose();
     }

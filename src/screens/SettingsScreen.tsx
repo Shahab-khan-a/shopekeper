@@ -342,7 +342,6 @@ export const SettingsScreen: React.FC = () => {
     deleteAccount,
     syncNow,
     showAlert,
-    replayHomeTapGuide,
     requestDayEnd,
   } = useShop();
 
@@ -1682,21 +1681,9 @@ export const SettingsScreen: React.FC = () => {
             <Section title={t('appearanceSection')} theme={theme}>
 
               {/* Dark Mode */}
-              <RowItem icon="moon-outline" iconColor="#6366F1" iconBg="#E0E7FF" label={t('darkModeLabel')} theme={theme}>
+              <RowItem icon="moon-outline" iconColor="#6366F1" iconBg="#E0E7FF" label={t('darkModeLabel')} theme={theme} last>
                 <DarkToggle value={settings.darkMode} onChange={(val) => updateSettings({ darkMode: val })} theme={theme} />
               </RowItem>
-
-              {/* Interactive App Guide Tour */}
-              <RowItem
-                icon="hand-left-outline"
-                iconColor="#059669"
-                iconBg="#ECFDF5"
-                label={t('setReplayGuide')}
-                sublabel={t('setReplayGuideSub')}
-                onPress={replayHomeTapGuide}
-                theme={theme}
-                last
-              />
             </Section>
 
             {/* WhatsApp Udhaar Reminders */}

@@ -7,19 +7,16 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
-import { Parchi } from '@/components/Parchi';
 import { DayCompareGraph } from '@/components/DayCompareGraph';
 import { DayEndClosingModal } from '@/components/DayEndClosingModal';
 import { CoachMark } from '@/components/CoachMark';
 import { CASH_OUT_STORAGE_KEY } from '@/components/CashOutModal';
 import { getPaymentBreakdown } from '@/utils/payment';
-import { ONBOARDING_FLAG, requestOnboardingRestart } from '@/utils/onboardingGate';
 import { Sale } from '@/types';
 import type { TranslationKey } from '@/constants/translations';
 
@@ -119,24 +116,39 @@ const NeuActionButton: React.FC<NeuActionButtonProps> = ({
   onPress,
 }) => {
   const outer = dark
-    ? '5px 5px 10px rgba(0,0,0,0.45), -5px -5px 10px rgba(255,255,255,0.05)'
-    : '5px 5px 10px rgba(146,136,100,0.34), -5px -5px 10px rgba(255,255,255,0.9)';
+    ? '2px 2px 6px rgba(0,0,0,0.28), -2px -2px 5px rgba(255,255,255,0.03)'
+    : '2px 2px 6px rgba(15,23,42,0.08), -2px -2px 5px rgba(255,255,255,0.85)';
   const pressedShadow = dark
-    ? 'inset 3px 3px 6px rgba(0,0,0,0.50), inset -3px -3px 6px rgba(255,255,255,0.05)'
-    : 'inset 3px 3px 6px rgba(146,136,100,0.34), inset -3px -3px 6px rgba(255,255,255,0.9)';
+    ? 'inset 2px 2px 4px rgba(0,0,0,0.35), inset -2px -2px 4px rgba(255,255,255,0.03)'
+    : 'inset 2px 2px 4px rgba(15,23,42,0.10), inset -2px -2px 4px rgba(255,255,255,0.85)';
+  const frameBg = dark ? paper : '#FFFFFF';
+  const innerBorder = dark ? `${iconColor}66` : `${iconColor}45`;
+  const innerFill = dark ? `${iconColor}14` : `${iconColor}09`;
   return (
     <Pressable
       style={({ pressed }) => [
         styles.btnCard,
-        { backgroundColor: paper, boxShadow: pressed ? pressedShadow : outer },
+        { backgroundColor: frameBg, boxShadow: pressed ? pressedShadow : outer },
         pressed && { transform: [{ scale: 0.97 }] },
       ]}
       onPress={onPress}
     >
-      <Ionicons name={icon as any} size={26} color={iconColor} style={styles.btnIcon} />
-      <Text style={[styles.btnLabel, { color: ink }]} numberOfLines={1}>
-        {label}
-      </Text>
+      <View
+        style={[
+          styles.btnInnerFrame,
+          { borderColor: innerBorder, backgroundColor: innerFill },
+        ]}
+      >
+        <Ionicons name={icon as any} size={26} color={iconColor} style={styles.btnIcon} />
+        <Text
+          style={[styles.btnLabel, { color: ink }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 };
@@ -156,7 +168,6 @@ export const DashboardScreen: React.FC = () => {
     clearDayEndRequest,
     language,
     t,
-    showAlert,
     teaching,
     markHintSeen,
   } = useShop();
@@ -165,21 +176,21 @@ export const DashboardScreen: React.FC = () => {
   const isUrdu = language === 'ur';
   const dark = settings.darkMode;
 
-  const paper = dark ? theme.background : '#F7F6F2';
-  const ink = dark ? theme.text : '#14201B';
-  const muted = dark ? theme.textMuted : '#7A8A81';
+  const paper = theme.background;
+  const ink = dark ? theme.text : '#0F172A';
+  const muted = theme.textMuted;
   const cardBg = dark ? theme.card : '#FFFFFF';
   const goldText = dark ? '#FBBF24' : '#B45309';
-  const ringTrack = dark ? '#263449' : '#E7E3D3';
-  const rowBorder = dark ? 'rgba(255,255,255,0.07)' : '#F0EBDB';
+  const ringTrack = dark ? '#263449' : '#E2E8F0';
+  const rowBorder = dark ? 'rgba(255,255,255,0.07)' : '#E2E8F0';
   const cardShadow = dark
     ? null
     : {
-        shadowColor: '#655420',
-        shadowOpacity: 0.08,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 3,
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.03,
+        shadowRadius: 5,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 1,
       };
 
   const displayTotal = useCountUp(todaySalesTotal);
@@ -291,68 +302,14 @@ export const DashboardScreen: React.FC = () => {
     return { count, first, last };
   }, [sales]);
 
-  const dateLabel = useMemo(
-    () =>
-      new Date().toLocaleDateString(isUrdu ? 'ur-PK' : 'en-GB', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      }),
-    [isUrdu]
-  );
-
-  const owner = (settings.ownerName || '').trim();
-  const greeting = owner
-    ? `${t('dashGreeting')}${t('dashGreetJoin')}${owner} ${t('dashBhai')}`
-    : `${t('dashGreeting')}!`;
-  const shopLine = `${dateLabel} · ${isUrdu ? settings.shopNameUrdu || settings.shopName : settings.shopName}`;
-
-  const handleRestartSetup = () => {
-    showAlert({
-      type: 'warning',
-      title: t('dashRestartTitle'),
-      message: t('dashRestartMsg'),
-      buttons: [
-        { text: t('dashStayBtn'), style: 'cancel' },
-        {
-          text: t('dashRestartBtn'),
-          style: 'primary',
-          onPress: async () => {
-            await AsyncStorage.removeItem(ONBOARDING_FLAG).catch(() => {});
-            requestOnboardingRestart();
-          },
-        },
-      ],
-    });
-  };
-
   const RING_SIZE = 92;
   const RING_STROKE = 9;
   const RING_R = (RING_SIZE - RING_STROKE) / 2;
   const RING_C = 2 * Math.PI * RING_R;
 
-  const lastBill: Sale | null =
-    todayInfo.last ??
-    sales.filter((s) => s.status !== 'refunded' && s.status !== 'cancelled')[0] ??
-    null;
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: paper }]} edges={['top']}>
+    <View style={[styles.root, { backgroundColor: paper }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Greeting */}
-        <View style={styles.greetRow}>
-          {(settings.parchiMode ?? 'animated') !== 'hidden' && (
-            <Parchi
-              mood={pct >= 100 ? 'proud' : 'greeting'}
-              size={46}
-              animated={(settings.parchiMode ?? 'animated') === 'animated'}
-            />
-          )}
-          <View style={styles.greetText}>
-            <Text style={[styles.greetHi, { color: ink }, isUrdu && styles.rtl, isUrdu && styles.urduGreetHi]}>{greeting}</Text>
-            <Text style={[styles.greetSub, { color: muted }, isUrdu && styles.rtl, isUrdu && styles.urduLine]}>{shopLine}</Text>
-          </View>
-        </View>
-
         {/* Hero: number + goal ring */}
         <View ref={heroRef} style={styles.heroRow}>
           <View style={styles.heroLeft}>
@@ -435,13 +392,13 @@ export const DashboardScreen: React.FC = () => {
             onPress={() => setActiveTab('khata')}
           />
           <NeuActionButton
-            icon="alert-circle"
-            iconColor="#DC2626"
-            label={t('dashStockAlert')}
+            icon="settings-outline"
+            iconColor="#475569"
+            label={t('settings')}
             paper={paper}
             dark={dark}
             ink={ink}
-            onPress={() => setActiveTab('products')}
+            onPress={() => setActiveTab('settings')}
           />
         </View>
 
@@ -453,7 +410,7 @@ export const DashboardScreen: React.FC = () => {
             paper={paper}
             dark={dark}
             ink={ink}
-            onPress={() => setActiveTab(lastBill ? 'history' : 'sale')}
+            onPress={() => setActiveTab('history')}
           />
           <NeuActionButton
             icon="add-circle"
@@ -486,14 +443,6 @@ export const DashboardScreen: React.FC = () => {
             darkMode={dark}
           />
         </View>
-
-        {/* Restart first-run setup */}
-        <Pressable onPress={handleRestartSetup} style={styles.restartBtn} hitSlop={8}>
-          <Ionicons name="refresh-outline" size={15} color={muted} />
-          <Text style={[styles.restartText, { color: muted }]}>
-            {t('dashRestartLink')}
-          </Text>
-        </Pressable>
       </ScrollView>
       {/* One-time Home hint: what the hero number and ring mean. */}
       {!teaching.hints.home && !dayEndOpen && (
@@ -525,7 +474,7 @@ export const DashboardScreen: React.FC = () => {
           todayGrossProfit={dayEndData.profit}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -533,8 +482,15 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   btnCard: {
     flex: 1,
-    aspectRatio: 1.3,
-    borderRadius: 20,
+    aspectRatio: 1,
+    borderRadius: 18,
+    padding: 5,
+  },
+  btnInnerFrame: {
+    flex: 1,
+    width: '100%',
+    borderRadius: 13,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
@@ -544,18 +500,11 @@ const styles = StyleSheet.create({
   btnLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
 
   root: { flex: 1 },
-  content: { padding: 16, paddingBottom: 30 },
-  greetRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  greetText: { flex: 1 },
-  greetHi: { fontSize: 16.5, fontWeight: '800' },
-  greetSub: { fontSize: 12.5, marginTop: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 30 },
   rtl: { textAlign: 'right' },
   // Nastaliq needs ~1.8x line height or its ascenders clip at the top edge
-  // (Home cycle fix — the Urdu header rendered tight against the top edge
-  // in the render QA while English had clear air).
-  urduGreetHi: { lineHeight: 30 },
   urduLine: { lineHeight: 22 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 22 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   heroLeft: { flex: 1 },
   heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6 },
   heroAmount: { fontSize: 44, fontWeight: '700', letterSpacing: -1, lineHeight: 50, fontVariant: ['tabular-nums'] },
@@ -590,13 +539,4 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 14.5, fontWeight: '700' },
   rowSub: { fontSize: 12.5, marginTop: 1 },
   rowAmount: { fontSize: 15.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  restartBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 22,
-    paddingVertical: 8,
-  },
-  restartText: { fontSize: 12.5, fontWeight: '600' },
 });

@@ -6,7 +6,7 @@ import { UNIT_OPTIONS } from '@/constants/categories';
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { googleDriveService } from '@/services/googleDriveService';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Product, ProductCategory, ProductUnit } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -63,7 +63,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [unit, setUnit] = useState<ProductUnit>('piece');
   const [barcode, setBarcode] = useState('');
   const [image, setImage] = useState('');
-  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
@@ -86,6 +85,30 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const stockInputRef = useRef<TextInput>(null);
   const barcodeInputRef = useRef<TextInput>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const wasVisibleRef = useRef(false);
+  const savedRef = useRef(false);
+  const openedModeRef = useRef<'add' | 'edit' | 'scan_stub'>('add');
+
+  useEffect(() => {
+    if (visible) {
+      const mode: 'add' | 'edit' | 'scan_stub' = !productToEdit
+        ? 'add'
+        : !productToEdit.name && Boolean(productToEdit.barcode)
+        ? 'scan_stub'
+        : 'edit';
+      wasVisibleRef.current = true;
+      savedRef.current = false;
+      openedModeRef.current = mode;
+      trackScreenView('product_form');
+      trackEvent('product_form_opened', { mode });
+    } else if (wasVisibleRef.current) {
+      wasVisibleRef.current = false;
+      if (!savedRef.current) {
+        trackEvent('product_form_abandoned', { mode: openedModeRef.current });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const softBorder = settings.darkMode ? 'rgba(255,255,255,0.1)' : '#E2E8F0';
   const inputBg = settings.darkMode ? '#1E293B' : '#FFFFFF';
@@ -113,7 +136,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setUnit('piece');
     setBarcode('');
     setImage('');
-    setShowMoreDetails(false);
     setIsSubmitting(false);
     setIsCameraOpen(false);
     setIsPhotoMenuOpen(false);
@@ -131,7 +153,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setUnit(productToEdit.unit);
       setBarcode(productToEdit.barcode || '');
       setImage(productToEdit.image || productToEdit.imageUri || '');
-      setShowMoreDetails(isNewFromScan);
     } else {
       resetForm();
     }
@@ -220,6 +241,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       if (isAddMode && teaching.item === 'pending') setTourStep(step);
     };
     if (!name.trim()) {
+      trackEvent('product_form_error', { field: 'name' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
@@ -229,6 +251,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       return;
     }
     if (isNaN(parsedPrice) || parsedPrice < 0) {
+      trackEvent('product_form_error', { field: 'price' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
@@ -239,6 +262,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }
     const parsedStock = parseInt(stock, 10);
     if (isNaN(parsedStock) || parsedStock < 0) {
+      trackEvent('product_form_error', { field: 'stock' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
@@ -278,8 +302,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       const isScanStub = !!productToEdit && !productToEdit.name && !!productToEdit.barcode;
       if (productToEdit && !isAddMode && !isScanStub) {
         await updateProduct(productToEdit.id, payload);
+        savedRef.current = true;
+        trackEvent('product_updated', {
+          has_barcode: Boolean(payload.barcode),
+          has_photo: Boolean(payload.image),
+        });
       } else {
         await addProduct(payload);
+        savedRef.current = true;
         trackEvent('product_created', {
           has_barcode: Boolean(payload.barcode),
           has_photo: Boolean(payload.image),
@@ -293,6 +323,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       onClose();
       resetForm();
     } catch (err) {
+      trackEvent('product_form_error', { field: 'save_failed' });
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -333,7 +364,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const priceFieldRef = useRef<View>(null);
   const costFieldRef = useRef<View>(null);
   const barcodeFieldRef = useRef<View>(null);
-  const moreToggleRef = useRef<any>(null);
   const stockFieldRef = useRef<View>(null);
   const unitFieldRef = useRef<View>(null);
   const saveBtnRef = useRef<any>(null);
@@ -370,10 +400,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     else if (tourStep === 3 && focusEngaged('cost')) setTourStep(4);
     else if (tourStep === 4 && (focusEngaged('stock') || focusEngaged('barcode'))) setTourStep(5);
     else if (tourStep === 5 && focusEngaged('barcode')) setTourStep(6);
-    else if (tourStep === 6 && showMoreDetails) setTourStep(7);
-    else if (tourStep === 7 && showMoreDetails) setTourStep(8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourActive, tourStep, focusedField, showMoreDetails]);
+  }, [tourActive, tourStep, focusedField]);
 
   // …or when the user has clearly FINISHED with the field: content
   // present and untouched for 2.5s. The timer resets on every keystroke
@@ -427,7 +455,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     if (tourStep === 7) {
       Keyboard.dismiss();
     }
-    if (tourStep === 9) {
+    if (tourStep === 8) {
       Keyboard.dismiss();
       const id = setTimeout(
         () => scrollRef.current?.scrollToEnd({ animated: true }),
@@ -447,7 +475,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     { ref: costFieldRef, kind: 'action' as const, title: t('teachItemCostT'), body: t('teachItemCostB') },
     { ref: stockFieldRef, kind: 'action' as const, title: t('teachItemStockT'), body: t('teachItemStockB') },
     { ref: barcodeFieldRef, kind: 'action' as const, title: t('teachItemBarcodeT'), body: t('teachItemBarcodeB') },
-    { ref: moreToggleRef, kind: 'action' as const, title: t('teachItemMoreT'), body: t('teachItemMoreB') },
     { ref: unitFieldRef, kind: 'look' as const, title: t('teachItemUnitT'), body: t('teachItemUnitB') },
     { ref: saveBtnRef, kind: 'action' as const, title: t('teachItemSaveT'), body: t('teachItemSaveB') },
   ];
@@ -755,72 +782,41 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </View>
               </View>
 
-              {/* Expandable Optional Details Toggle */}
-              <Pressable
-                ref={moreToggleRef}
-                onPress={() => setShowMoreDetails((v) => !v)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.moreToggleBtn,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: softBorder,
-                  },
-                  pressed && { opacity: 0.8 },
-                ]}>
-                <Ionicons
-                  name={showMoreDetails ? 'chevron-up' : 'options-outline'}
-                  size={16}
-                  color={theme.primary}
-                />
-                <Text style={[styles.moreToggleText, { color: theme.text }]} numberOfLines={1}>
-                  {showMoreDetails
-                    ? t('prodformHideDetails')
-                    : `${t('prodformMorePre')}${activeUnit.shortCode}${t('prodformMorePost')}`}
+              {/* 5. Unit */}
+              <View ref={unitFieldRef} style={styles.field}>
+                <Text style={[styles.label, { color: theme.text }]}>
+                  {t('unit')}
                 </Text>
-              </Pressable>
-
-              {showMoreDetails && (
-                <View style={styles.moreSection}>
-                  {/* Unit pills — the only thing left in More details
-                      since stock moved to the top (2026-12-07). */}
-                  <View ref={unitFieldRef} style={styles.field}>
-                    <Text style={[styles.label, { color: theme.text }]}>
-                      {t('unit')}
-                    </Text>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.unitRow}>
-                      {UNIT_OPTIONS.map((opt) => {
-                        const active = unit === opt.key;
-                        return (
-                          <Pressable
-                            key={opt.key}
-                            onPress={() => setUnit(opt.key)}
-                            style={[
-                              styles.unitPill,
-                              {
-                                backgroundColor: active ? theme.primaryLight : theme.surfaceSubtle,
-                                borderColor: active ? theme.primary : softBorder,
-                              },
-                            ]}>
-                            <Text
-                              style={{
-                                color: active ? theme.primaryDark : theme.textSecondary,
-                                fontSize: 12.5,
-                                fontWeight: '700',
-                              }}>
-                              {isUrdu ? opt.labelUrdu : opt.shortCode}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-
-                </View>
-              )}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.unitRow}>
+                  {UNIT_OPTIONS.map((opt) => {
+                    const active = unit === opt.key;
+                    return (
+                      <Pressable
+                        key={opt.key}
+                        onPress={() => setUnit(opt.key)}
+                        style={[
+                          styles.unitPill,
+                          {
+                            backgroundColor: active ? theme.primaryLight : theme.surfaceSubtle,
+                            borderColor: active ? theme.primary : softBorder,
+                          },
+                        ]}>
+                        <Text
+                          style={{
+                            color: active ? theme.primaryDark : theme.textSecondary,
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                          }}>
+                          {isUrdu ? opt.labelUrdu : opt.shortCode}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
             </ScrollView>
 
             <View
@@ -869,7 +865,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         {tourActive && activeTourStep && (
           <CoachMark
             targetRef={activeTourStep.ref}
-            stepTag={`${t('teachItemTag')} · ${tourStep}/9`}
+            stepTag={`${t('teachItemTag')} · ${tourStep}/8`}
             title={activeTourStep.title}
             body={activeTourStep.body}
             kind={activeTourStep.kind}
@@ -877,8 +873,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             nextLabel={t('teachNext')}
             skipLabel={t('teachSkip')}
             stepIndex={tourStep}
-            totalSteps={9}
-            onNext={() => setTourStep((s) => Math.min(9, s + 1))}
+            totalSteps={8}
+            onNext={() => setTourStep((s) => Math.min(8, s + 1))}
             onSkip={skipTour}
             tipDockTop={keyboardHeight > 0}
           />
@@ -1382,25 +1378,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
-  },
-  moreToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 2,
-  },
-  moreToggleText: {
-    fontSize: 13,
-    fontWeight: '700',
-    flex: 1,
-  },
-  moreSection: {
-    gap: 12,
-    paddingTop: 4,
   },
   footer: {
     flexDirection: 'row',

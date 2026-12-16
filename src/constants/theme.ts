@@ -1,5 +1,9 @@
 import { Platform } from 'react-native';
 
+// Single shared screen canvas background tokens used across every tab (Home, New Bill, Products, History, Khata, Settings)
+export const APP_CANVAS_LIGHT = '#F4F6F9';
+export const APP_CANVAS_DARK = '#0A0F1E';
+
 export const Colors = {
   light: {
     primary: '#059669', // Emerald 600
@@ -20,7 +24,7 @@ export const Colors = {
     text: '#0F172A', // Slate 900
     textSecondary: '#334155', // Slate 700 - high contrast
     textMuted: '#64748B', // Slate 500 - crisp, meets WCAG AA on light backgrounds
-    background: '#F1F5F9', // Slate 100 — slightly deeper for contrast
+    background: APP_CANVAS_LIGHT, // Controlled by single canvas token (cool clean mist, zero yellow tint)
     surface: '#FFFFFF',
     surfaceSubtle: '#F8FAFC',
     surfaceElevated: '#FFFFFF',
@@ -58,7 +62,7 @@ export const Colors = {
     text: '#F8FAFC', // Slate 50 (clean bright white text)
     textSecondary: '#CBD5E1', // Slate 300 - clear, easy to read in dark mode
     textMuted: '#94A3B8', // Slate 400 - distinct and readable
-    background: '#0A0F1E', // Deeper dark background
+    background: APP_CANVAS_DARK, // Deeper dark background
     surface: '#111827',
     surfaceSubtle: '#1E293B',
     surfaceElevated: '#1E293B',
@@ -115,23 +119,23 @@ export const Typography = {
 
 export const Shadows = {
   sm: Platform.select({
-    web: { boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.06)' },
+    web: { boxShadow: '0px 1px 3px rgba(15, 23, 42, 0.035)' },
     default: {
-      shadowColor: '#000',
+      shadowColor: '#0F172A',
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.06,
-      shadowRadius: 3,
-      elevation: 2,
+      shadowOpacity: 0.03,
+      shadowRadius: 2,
+      elevation: 1,
     },
   }) as any,
   md: Platform.select({
-    web: { boxShadow: '0px 3px 6px rgba(0, 0, 0, 0.10)' },
+    web: { boxShadow: '0px 2px 5px rgba(15, 23, 42, 0.05)' },
     default: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.10,
-      shadowRadius: 6,
-      elevation: 4,
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 4,
+      elevation: 2,
     },
   }) as any,
   lg: Platform.select({

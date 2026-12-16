@@ -4,9 +4,9 @@ import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import { CustomerKhata, KhataTransaction } from '@/types';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { openWhatsAppWithMessage } from '@/utils/whatsapp';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -90,6 +90,12 @@ export const CustomerActionSheet: React.FC<CustomerActionSheetProps> = ({
 
   // Form states for Receive Payment
   const [paymentAmount, setPaymentAmount] = useState('');
+
+  useEffect(() => {
+    if (visible && customer) {
+      trackScreenView('customer_action');
+    }
+  }, [visible, customer?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [paymentMode, setPaymentMode] = useState<'cash' | 'online'>('cash');
   const [paymentNote, setPaymentNote] = useState('');
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);

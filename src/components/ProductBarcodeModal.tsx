@@ -1,7 +1,7 @@
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { playCashRegisterChime } from '@/utils/soundbox';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Ionicons } from '@expo/vector-icons';
 import {
   CameraView,
@@ -57,6 +57,15 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const scannedLock = useRef(false);
   const dupTimeoutRef = useRef<any>(null);
+  const deniedLoggedRef = useRef(false);
+
+  useEffect(() => {
+    if (visible) {
+      trackScreenView('product_barcode_scanner');
+    } else {
+      deniedLoggedRef.current = false;
+    }
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) {
@@ -73,8 +82,20 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
     setCameraError(null);
 
     // Request camera permission automatically when opening the scanner
-    if (permission && !permission.granted && permission.canAskAgain) {
-      requestPermission().catch(() => {});
+    if (permission && !permission.granted) {
+      if (permission.canAskAgain) {
+        requestPermission()
+          .then((res) => {
+            if (!res.granted && !deniedLoggedRef.current) {
+              deniedLoggedRef.current = true;
+              trackEvent('camera_permission_denied', { context: 'product_barcode' });
+            }
+          })
+          .catch(() => {});
+      } else if (!deniedLoggedRef.current) {
+        deniedLoggedRef.current = true;
+        trackEvent('camera_permission_denied', { context: 'product_barcode' });
+      }
     }
   }, [visible, permission, requestPermission]);
 

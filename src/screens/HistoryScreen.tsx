@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
   View,
   Text,
   StyleSheet,
@@ -66,16 +67,51 @@ export const HistoryScreen: React.FC = () => {
   const [isModeMenuMounted, setIsModeMenuMounted] = useState(false);
   const modeMenuAnim = useRef(new Animated.Value(0)).current;
 
+  const containerRef = useRef<View>(null);
+  const datePillRef = useRef<View>(null);
+  const modePillRef = useRef<View>(null);
+  const [menuAnchor, setMenuAnchor] = useState<{ top: number; left: number }>({
+    top: 280,
+    left: Spacing.lg,
+  });
+
+  const measurePillAndOpen = (
+    pillRef: React.RefObject<View | null>,
+    onMeasured: () => void
+  ) => {
+    const MENU_WIDTH = 185;
+    if (containerRef.current && pillRef.current) {
+      containerRef.current.measureInWindow((cx, cy, cw) => {
+        const safeCw = cw > 0 ? cw : Dimensions.get('window').width;
+        pillRef.current?.measureInWindow((px, py, pw, ph) => {
+          const maxLeft = Math.max(Spacing.lg, safeCw - MENU_WIDTH - Spacing.lg);
+          const rawLeft = isUrdu ? px - cx + pw - MENU_WIDTH : px - cx;
+          const clampedLeft = Math.max(Spacing.lg, Math.min(rawLeft, maxLeft));
+          setMenuAnchor({
+            top: py - cy + ph + 6,
+            left: clampedLeft,
+          });
+          onMeasured();
+        });
+      });
+    } else {
+      setMenuAnchor({ top: 280, left: Spacing.lg });
+      onMeasured();
+    }
+  };
+
   const openDateMenu = () => {
     closeModeMenu();
-    setIsDateMenuMounted(true);
-    setIsDateMenuOpen(true);
-    Animated.spring(dateMenuAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      friction: 8,
-      tension: 65,
-    }).start();
+    measurePillAndOpen(datePillRef, () => {
+      setIsDateMenuMounted(true);
+      setIsDateMenuOpen(true);
+      Animated.spring(dateMenuAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        friction: 8,
+        tension: 65,
+      }).start();
+    });
   };
 
   const closeDateMenu = () => {
@@ -96,14 +132,16 @@ export const HistoryScreen: React.FC = () => {
 
   const openModeMenu = () => {
     closeDateMenu();
-    setIsModeMenuMounted(true);
-    setIsModeMenuOpen(true);
-    Animated.spring(modeMenuAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      friction: 8,
-      tension: 65,
-    }).start();
+    measurePillAndOpen(modePillRef, () => {
+      setIsModeMenuMounted(true);
+      setIsModeMenuOpen(true);
+      Animated.spring(modeMenuAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        friction: 8,
+        tension: 65,
+      }).start();
+    });
   };
 
   const closeModeMenu = () => {
@@ -674,8 +712,8 @@ export const HistoryScreen: React.FC = () => {
 
   // Flattened ScrollView children for the bills area: a sticky day header
   // (relative day word + date + that day's total) followed by its bill cards.
-  // Children before this block: hero card (0), custom-date block (only when
-  // the custom filter is on), list header — sticky indices account for that.
+  // Children before this block: search+filters block (0), custom-date block
+  // (only when the custom filter is on), list header — sticky indices account for that.
   const billsContent: React.ReactNode[] = [];
   const stickyIndices: number[] = [];
   if (filteredSales.length === 0) {
@@ -720,26 +758,87 @@ export const HistoryScreen: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View
+      ref={containerRef}
+      collapsable={false}
+      style={[styles.container, { backgroundColor: theme.background }]}>
       <SubScreenHeader
         title={t('histTitle')}
         subtitle={`${filteredSales.length} ${filteredSales.length === 1 ? t('histBillOne') : t('histBillMany')}`}
         onBack={() => setActiveTab('dashboard')}
       />
-      {isAnyMenuMounted && (
-        <Pressable
-          style={styles.menuBackdrop}
-          onPress={closeAllMenus}
-          accessibilityLabel={t('histCloseFilterMenus')}
-        />
-      )}
-      <View style={styles.topSection}>
-        <View style={styles.titleRow}>
-          <View style={styles.titleSpacer} />
 
-          <View style={styles.headerFiltersRow}>
-            {/* 1. Date Filter Pill & Menu */}
-            <View style={[styles.pillAnchor, { zIndex: isDateMenuMounted ? 60 : 40 }]}>
+      {/* Sticky summary card pinned at the top while bills scroll */}
+      <View style={styles.stickyHeroWrap}>
+        <HeroStatsCard
+          bgImage={
+            isDark
+              ? require('../../assets/images/tile-bills-dark.jpg')
+              : require('../../assets/images/tile-bills-light.jpg')
+          }
+          isDark={isDark}
+          fallbackBg={isDark ? '#1A1C46' : '#EEF2FF'}
+          borderColor={isDark ? 'rgba(129,140,248,0.3)' : 'rgba(79,70,229,0.2)'}
+          dotColor={isDark ? '#818CF8' : '#4F46E5'}
+          eyebrow={
+            filter === 'today'
+              ? t('histEyebrowToday')
+              : filter === 'week'
+                ? t('histEyebrowWeek')
+                : filter === 'month'
+                  ? t('histEyebrowMonth')
+                  : filter === 'custom'
+                    ? formatDayChip(customDate).toUpperCase()
+                    : t('histEyebrowAll')
+          }
+          eyebrowColor={isDark ? '#A5B4FC' : '#4338CA'}
+          pillText={`${completedCount} ${completedCount === 1 ? t('histBillOne') : t('histBillMany')}`}
+          currencySymbol={settings.currencySymbol}
+          currencyColor={isDark ? '#818CF8' : '#4F46E5'}
+          heroValue={filterRevenue.toLocaleString()}
+          metrics={[
+            {
+              label: t('histReceived'),
+              value: `${settings.currencySymbol}${formatCompactPrice(filterCashTotal)}`,
+            },
+            {
+              label: t('histOnUdhaar'),
+              value: `${settings.currencySymbol}${formatCompactPrice(filterUdhaarTotal)}`,
+              valueColor:
+                filterUdhaarTotal > 0
+                  ? isDark
+                    ? '#FCA5A5'
+                    : '#DC2626'
+                  : undefined,
+            },
+            {
+              label: t('histProfit'),
+              value: `${settings.currencySymbol}${formatCompactPrice(filterProfit)}`,
+              valueColor: isDark ? '#34D399' : '#047857',
+            },
+          ]}
+        />
+      </View>
+
+      <ScrollView
+        style={styles.contentScroll}
+        contentContainerStyle={styles.contentWrap}
+        stickyHeaderIndices={stickyIndices}
+        keyboardShouldPersistTaps="handled"
+        onScrollBeginDrag={closeAllMenus}
+        showsVerticalScrollIndicator={false}>
+        {/* Search moved under the sticky card, with filter pills below it */}
+        <View style={styles.searchFiltersBlock}>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('searchHistoryPlaceholder')}
+            height={42}
+          />
+
+          <View style={styles.filtersRow}>
+            {/* 1. Date Filter Pill */}
+            <View ref={datePillRef} collapsable={false}>
               <Pressable
                 onPress={toggleDateMenu}
                 accessibilityRole="button"
@@ -768,60 +867,10 @@ export const HistoryScreen: React.FC = () => {
                   />
                 </Animated.View>
               </Pressable>
-
-              {isDateMenuMounted && (
-                <Animated.View
-                  style={[
-                    styles.animatedFilterMenu,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor: softBorder,
-                      opacity: dateMenuAnim,
-                      transform: [
-                        { translateY: dateMenuTranslateY },
-                        { scale: dateMenuScale },
-                      ],
-                      right: isUrdu ? undefined : 0,
-                      left: isUrdu ? 0 : undefined,
-                    },
-                  ]}>
-                  {dateFilterOptions.map((opt, idx) => {
-                    const active = filter === opt.key;
-                    return (
-                      <React.Fragment key={opt.key}>
-                        {idx > 0 && <View style={[styles.menuDivider, { backgroundColor: softBorder }]} />}
-                        <Pressable
-                          onPress={() => handleSelectDateFilter(opt.key)}
-                          style={({ pressed }) => [
-                            styles.menuItem,
-                            active && {
-                              backgroundColor: settings.darkMode
-                                ? 'rgba(255, 255, 255, 0.06)'
-                                : '#F1F5F9',
-                            },
-                            pressed && { opacity: 0.8 },
-                          ]}>
-                          <Ionicons
-                            name={opt.icon || 'calendar-outline'}
-                            size={14}
-                            color={active ? theme.primary : theme.textMuted}
-                          />
-                          <View style={styles.menuItemTextWrap}>
-                            <Text style={[styles.menuItemTitle, { color: theme.text }]}>
-                              {opt.label}
-                            </Text>
-                          </View>
-                          {active && <Ionicons name="checkmark" size={15} color={theme.primary} />}
-                        </Pressable>
-                      </React.Fragment>
-                    );
-                  })}
-                </Animated.View>
-              )}
             </View>
 
-            {/* 2. Mode Filter Pill & Menu */}
-            <View style={[styles.pillAnchor, { zIndex: isModeMenuMounted ? 60 : 40 }]}>
+            {/* 2. Mode Filter Pill */}
+            <View ref={modePillRef} collapsable={false}>
               <Pressable
                 onPress={toggleModeMenu}
                 accessibilityRole="button"
@@ -851,129 +900,8 @@ export const HistoryScreen: React.FC = () => {
                   />
                 </Animated.View>
               </Pressable>
-
-              {isModeMenuMounted && (
-                <Animated.View
-                  style={[
-                    styles.animatedFilterMenu,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor: softBorder,
-                      opacity: modeMenuAnim,
-                      transform: [
-                        { translateY: modeMenuTranslateY },
-                        { scale: modeMenuScale },
-                      ],
-                      right: isUrdu ? undefined : 0,
-                      left: isUrdu ? 0 : undefined,
-                    },
-                  ]}>
-                  {paymentOptions.map((opt, idx) => {
-                    const active = paymentFilter === opt.key;
-                    const dotColor =
-                      opt.key === 'cash'
-                        ? '#059669'
-                        : opt.key === 'online'
-                          ? '#0284C7'
-                          : opt.key === 'udhaar'
-                            ? '#DC2626'
-                            : theme.primary;
-                    return (
-                      <React.Fragment key={opt.key}>
-                        {idx > 0 && <View style={[styles.menuDivider, { backgroundColor: softBorder }]} />}
-                        <Pressable
-                          onPress={() => handleSelectPaymentFilter(opt.key)}
-                          style={({ pressed }) => [
-                            styles.menuItem,
-                            active && {
-                              backgroundColor: settings.darkMode
-                                ? 'rgba(255, 255, 255, 0.06)'
-                                : '#F1F5F9',
-                            },
-                            pressed && { opacity: 0.8 },
-                          ]}>
-                          <View style={[styles.filterPillDot, { backgroundColor: dotColor }]} />
-                          <View style={styles.menuItemTextWrap}>
-                            <Text style={[styles.menuItemTitle, { color: theme.text }]}>
-                              {opt.label}
-                            </Text>
-                            <Text style={[styles.menuItemSub, { color: theme.textMuted }]}>
-                              {opt.count} {opt.count === 1 ? t('histBillOne') : t('histBillMany')}
-                            </Text>
-                          </View>
-                          {active && <Ionicons name="checkmark" size={15} color={theme.primary} />}
-                        </Pressable>
-                      </React.Fragment>
-                    );
-                  })}
-                </Animated.View>
-              )}
             </View>
           </View>
-        </View>
-
-        <SearchBar
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder={t('searchHistoryPlaceholder')}
-          height={42}
-        />
-      </View>
-
-      <ScrollView
-        style={styles.contentScroll}
-        contentContainerStyle={styles.contentWrap}
-        stickyHeaderIndices={stickyIndices}
-        showsVerticalScrollIndicator={false}>
-        <View style={{ marginBottom: 12 }}>
-          <HeroStatsCard
-            bgImage={
-              isDark
-                ? require('../../assets/images/tile-bills-dark.jpg')
-                : require('../../assets/images/tile-bills-light.jpg')
-            }
-            isDark={isDark}
-            fallbackBg={isDark ? '#1A1C46' : '#EEF2FF'}
-            borderColor={isDark ? 'rgba(129,140,248,0.3)' : 'rgba(79,70,229,0.2)'}
-            dotColor={isDark ? '#818CF8' : '#4F46E5'}
-            eyebrow={
-              filter === 'today'
-                ? t('histEyebrowToday')
-                : filter === 'week'
-                  ? t('histEyebrowWeek')
-                  : filter === 'month'
-                    ? t('histEyebrowMonth')
-                    : filter === 'custom'
-                      ? formatDayChip(customDate).toUpperCase()
-                      : t('histEyebrowAll')
-            }
-            eyebrowColor={isDark ? '#A5B4FC' : '#4338CA'}
-            pillText={`${completedCount} ${completedCount === 1 ? t('histBillOne') : t('histBillMany')}`}
-            currencySymbol={settings.currencySymbol}
-            currencyColor={isDark ? '#818CF8' : '#4F46E5'}
-            heroValue={filterRevenue.toLocaleString()}
-            metrics={[
-              {
-                label: t('histReceived'),
-                value: `${settings.currencySymbol}${formatCompactPrice(filterCashTotal)}`,
-              },
-              {
-                label: t('histOnUdhaar'),
-                value: `${settings.currencySymbol}${formatCompactPrice(filterUdhaarTotal)}`,
-                valueColor:
-                  filterUdhaarTotal > 0
-                    ? isDark
-                      ? '#FCA5A5'
-                      : '#DC2626'
-                    : undefined,
-              },
-              {
-                label: t('histProfit'),
-                value: `${settings.currencySymbol}${formatCompactPrice(filterProfit)}`,
-                valueColor: isDark ? '#34D399' : '#047857',
-              },
-            ]}
-          />
         </View>
         {filter === 'custom' ? (
           <View style={styles.customDateBlock}>
@@ -1025,6 +953,121 @@ export const HistoryScreen: React.FC = () => {
 
       </ScrollView>
 
+      {isAnyMenuMounted && (
+        <Pressable
+          style={styles.menuBackdrop}
+          onPress={closeAllMenus}
+          accessibilityLabel={t('histCloseFilterMenus')}
+        />
+      )}
+
+      {isDateMenuMounted && (
+        <Animated.View
+          style={[
+            styles.animatedFilterMenu,
+            {
+              top: menuAnchor.top,
+              left: menuAnchor.left,
+              backgroundColor: cardBg,
+              borderColor: softBorder,
+              opacity: dateMenuAnim,
+              transform: [
+                { translateY: dateMenuTranslateY },
+                { scale: dateMenuScale },
+              ],
+            },
+          ]}>
+          {dateFilterOptions.map((opt, idx) => {
+            const active = filter === opt.key;
+            return (
+              <React.Fragment key={opt.key}>
+                {idx > 0 && <View style={[styles.menuDivider, { backgroundColor: softBorder }]} />}
+                <Pressable
+                  onPress={() => handleSelectDateFilter(opt.key)}
+                  style={({ pressed }) => [
+                    styles.menuItem,
+                    active && {
+                      backgroundColor: settings.darkMode
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : '#F1F5F9',
+                    },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <Ionicons
+                    name={opt.icon || 'calendar-outline'}
+                    size={14}
+                    color={active ? theme.primary : theme.textMuted}
+                  />
+                  <View style={styles.menuItemTextWrap}>
+                    <Text style={[styles.menuItemTitle, { color: theme.text }]}>
+                      {opt.label}
+                    </Text>
+                  </View>
+                  {active && <Ionicons name="checkmark" size={15} color={theme.primary} />}
+                </Pressable>
+              </React.Fragment>
+            );
+          })}
+        </Animated.View>
+      )}
+
+      {isModeMenuMounted && (
+        <Animated.View
+          style={[
+            styles.animatedFilterMenu,
+            {
+              top: menuAnchor.top,
+              left: menuAnchor.left,
+              backgroundColor: cardBg,
+              borderColor: softBorder,
+              opacity: modeMenuAnim,
+              transform: [
+                { translateY: modeMenuTranslateY },
+                { scale: modeMenuScale },
+              ],
+            },
+          ]}>
+          {paymentOptions.map((opt, idx) => {
+            const active = paymentFilter === opt.key;
+            const dotColor =
+              opt.key === 'cash'
+                ? '#059669'
+                : opt.key === 'online'
+                  ? '#0284C7'
+                  : opt.key === 'udhaar'
+                    ? '#DC2626'
+                    : theme.primary;
+            return (
+              <React.Fragment key={opt.key}>
+                {idx > 0 && <View style={[styles.menuDivider, { backgroundColor: softBorder }]} />}
+                <Pressable
+                  onPress={() => handleSelectPaymentFilter(opt.key)}
+                  style={({ pressed }) => [
+                    styles.menuItem,
+                    active && {
+                      backgroundColor: settings.darkMode
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : '#F1F5F9',
+                    },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <View style={[styles.filterPillDot, { backgroundColor: dotColor }]} />
+                  <View style={styles.menuItemTextWrap}>
+                    <Text style={[styles.menuItemTitle, { color: theme.text }]}>
+                      {opt.label}
+                    </Text>
+                    <Text style={[styles.menuItemSub, { color: theme.textMuted }]}>
+                      {opt.count} {opt.count === 1 ? t('histBillOne') : t('histBillMany')}
+                    </Text>
+                  </View>
+                  {active && <Ionicons name="checkmark" size={15} color={theme.primary} />}
+                </Pressable>
+              </React.Fragment>
+            );
+          })}
+        </Animated.View>
+      )}
+
       {/* One-time History hint: bills can be reopened and returned here. */}
       {!teaching.hints.history && filteredSales.length > 0 && (
         <CoachMark
@@ -1047,64 +1090,22 @@ export const HistoryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   contentScroll: { flex: 1 },
-  topSection: {
+  stickyHeroWrap: {
     paddingHorizontal: Spacing.lg,
     paddingTop: 8,
-    paddingBottom: 4,
+    paddingBottom: 8,
     maxWidth: 720,
     marginHorizontal: 'auto',
     width: '100%',
+  },
+  searchFiltersBlock: {
     gap: 10,
-    zIndex: 30,
   },
-  titleRow: {
+  filtersRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
-    position: 'relative',
-    zIndex: 40,
-  },
-  titleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleTextWrap: {
-    gap: 1,
-  },
-  titleSpacer: {
-    flex: 1,
-  },
-  headerFiltersRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  pillAnchor: {
-    position: 'relative',
-  },
-  screenTitleText: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  countText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  screenSubtitle: {
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: -4,
   },
   filterPill: {
     flexDirection: 'row',
@@ -1127,23 +1128,22 @@ const styles = StyleSheet.create({
   },
   menuBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    zIndex: 25,
+    zIndex: 90,
   },
   animatedFilterMenu: {
     position: 'absolute',
-    top: 34,
-    minWidth: 175,
+    width: 185,
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
     padding: 6,
     gap: 2,
     zIndex: 100,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 6,
   },
   menuItem: {
     flexDirection: 'row',
@@ -1196,7 +1196,7 @@ const styles = StyleSheet.create({
   },
   contentWrap: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: 10,
+    paddingTop: 4,
     paddingBottom: 120,
     maxWidth: 720,
     marginHorizontal: 'auto',

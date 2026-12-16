@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, StatusBar, ActivityIndicator, Text, Image, Platform, BackHandler, Animated } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, StatusBar, ActivityIndicator, Text, Image, Platform, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShop } from '@/context/ShopContext';
 import { ShopHeader } from '@/components/ShopHeader';
@@ -15,16 +14,21 @@ import { ProductsScreen } from '@/screens/ProductsScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { KhataScreen } from '@/screens/KhataScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
-import { OnboardingScreen } from '@/screens/OnboardingScreen';
-import { ONBOARDING_FLAG, subscribeOnboardingRestart } from '@/utils/onboardingGate';
 import { Colors, Shadows } from '@/constants/theme';
 import { AlertModal } from '@/components/ui';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
+
+const bucketCount = (n: number) =>
+  n === 0 ? '0' : n <= 5 ? '1_5' : n <= 20 ? '6_20' : n <= 100 ? '21_100' : '100_plus';
 
 export default function App() {
   const {
     activeTab,
     setActiveTab,
     settings,
+    products,
+    sales,
+    khata,
     isAddProductOpen,
     setIsAddProductOpen,
     editingProduct,
@@ -43,36 +47,27 @@ export default function App() {
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
 
-  // First-run onboarding (redesign): null = still checking the flag.
-  const [onboarded, setOnboarded] = useState<boolean | null>(null);
-  const [justOnboarded, setJustOnboarded] = useState(false);
-  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const snapshotTrackedRef = useRef(false);
 
+  // First-run onboarding is temporarily disabled while we polish it;
+  // track tab screen views directly once store data loads.
   useEffect(() => {
-    AsyncStorage.getItem(ONBOARDING_FLAG)
-      .then((v) => setOnboarded(v === '1'))
-      .catch(() => setOnboarded(true)); // never trap a user behind a storage error
-  }, []);
+    if (!isLoaded) return;
+    trackScreenView(activeTab);
+  }, [activeTab, isLoaded]);
 
-  // Home screen's "Restart Setup" button reopens onboarding through the gate.
+  // Capture a once-per-session anonymized store readiness snapshot so churn
+  // analysis separates empty-store bounces from active shopkeepers.
   useEffect(() => {
-    return subscribeOnboardingRestart(() => {
-      setJustOnboarded(false);
-      setOnboarded(false);
+    if (!isLoaded || snapshotTrackedRef.current) return;
+    snapshotTrackedRef.current = true;
+    trackEvent('session_store_snapshot', {
+      products_bucket: bucketCount(products.length),
+      sales_bucket: bucketCount(sales.length),
+      customers_bucket: bucketCount(khata.length),
+      is_empty_store: products.length === 0 && sales.length === 0,
     });
-  }, []);
-
-  // "Setup complete" toast on the first Home landing after onboarding.
-  useEffect(() => {
-    if (!justOnboarded) return;
-    Animated.timing(toastOpacity, { toValue: 1, duration: 250, useNativeDriver: true }).start();
-    const timer = setTimeout(() => {
-      Animated.timing(toastOpacity, { toValue: 0, duration: 350, useNativeDriver: true }).start(() =>
-        setJustOnboarded(false)
-      );
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [justOnboarded, toastOpacity]);
+  }, [isLoaded, products.length, sales.length, khata.length]);
 
   // Global Android Hardware Back Button Stack Management
   useEffect(() => {
@@ -155,7 +150,7 @@ export default function App() {
 
   const renderContent = () => {
     // 1. Initial Local Database Loading Splash (only waits for local SQLite/IndexedDB, <100ms)
-    if (!isLoaded || onboarded === null) {
+    if (!isLoaded) {
       return (
         <SafeAreaView style={[styles.loadingContainer, { backgroundColor: '#FFFFFF' }]}>
           <StatusBar
@@ -175,21 +170,6 @@ export default function App() {
             {t('appLoadingStore')}
           </Text>
         </SafeAreaView>
-      );
-    }
-
-    // 1b. First run: onboarding (Welcome → Your Shop → Your Way In) ends at Home.
-    if (!onboarded) {
-      return (
-        <View style={{ flex: 1, backgroundColor: '#F7F4EC' }}>
-          <StatusBar barStyle="dark-content" backgroundColor="#F7F4EC" />
-          <OnboardingScreen
-            onDone={() => {
-              setOnboarded(true);
-              setJustOnboarded(true);
-            }}
-          />
-        </View>
       );
     }
 
@@ -245,15 +225,6 @@ export default function App() {
             visible={isEditShopOpen}
             onClose={() => setIsEditShopOpen(false)}
           />
-
-          {/* One-time toast: onboarding finished, landed on Home */}
-          {justOnboarded && (
-            <Animated.View pointerEvents="none" style={[styles.setupToast, { opacity: toastOpacity }]}>
-              <Text style={styles.setupToastText}>
-                {t('appSetupComplete')}
-              </Text>
-            </Animated.View>
-          )}
         </View>
       </SafeAreaView>
     );
@@ -326,21 +297,5 @@ const styles = StyleSheet.create({
   screenWrapper: {
     flex: 1,
     overflow: 'hidden',
-  },
-  setupToast: {
-    position: 'absolute',
-    top: 14,
-    alignSelf: 'center',
-    backgroundColor: '#065F46',
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    ...Shadows.md,
-    zIndex: 50,
-  },
-  setupToastText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

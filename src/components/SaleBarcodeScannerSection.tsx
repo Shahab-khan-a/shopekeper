@@ -84,6 +84,29 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [lastFeedback, setLastFeedback] = useState<ScanFeedback | null>(null);
+  const deniedLoggedRef = useRef(false);
+
+  const handleRequestCamera = useCallback(async () => {
+    try {
+      const res = await requestPermission();
+      if (!res.granted && !deniedLoggedRef.current) {
+        deniedLoggedRef.current = true;
+        trackEvent('camera_permission_denied', { context: 'sale_scanner' });
+      }
+    } catch {
+      if (!deniedLoggedRef.current) {
+        deniedLoggedRef.current = true;
+        trackEvent('camera_permission_denied', { context: 'sale_scanner' });
+      }
+    }
+  }, [requestPermission]);
+
+  React.useEffect(() => {
+    if (permission && !permission.granted && !permission.canAskAgain && !deniedLoggedRef.current) {
+      deniedLoggedRef.current = true;
+      trackEvent('camera_permission_denied', { context: 'sale_scanner' });
+    }
+  }, [permission]);
 
   // Debouncing locks to avoid spamming the same barcode within 1.5s
   const scannedLockRef = useRef(false);
@@ -325,7 +348,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
               {t('scanCamPermSub')}
             </Text>
             <Pressable
-              onPress={requestPermission}
+              onPress={handleRequestCamera}
               style={({ pressed }) => [
                 styles.permissionBtn,
                 { backgroundColor: theme.primary },

@@ -16,8 +16,8 @@ import { BillSavedSheet } from '@/components/BillSavedSheet';
 import { DashedTile, FlyClone, ProductTile, type NbFlyData, type TileRect } from '@/components/newbill/ProductTile';
 import { BillSheet, CustomSheet, CustomerPickerSheet, QtySheet } from '@/components/newbill/Sheets';
 import { NB, categoryTint, fmtMoney, isLoose, nbPalette, realImageUri, stepOf } from '@/components/newbill/palette';
-import { PRODUCT_CATEGORIES, getCategoryLabel } from '@/constants/categories';
 import { CoachMark } from '@/components/CoachMark';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { playCashRegisterChime } from '@/utils/soundbox';
 import { ShopStoreLoader } from '@/components/ShopStoreLoader';
 import { Ionicons } from '@expo/vector-icons';
@@ -103,6 +103,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     products,
     isProductsLoading,
     khata,
+    addCustomer,
     sales,
     completeSale,
     refundSale,
@@ -217,7 +218,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [saleSearch, setSaleSearch] = useState('');
 
   // ——— New Bill v24 shell state (mockup: newbill-colour-tiles.html) ———
-  const [nbCategory, setNbCategory] = useState<'Frequent' | ProductCategory>('Frequent');
   const [nbActiveId, setNbActiveId] = useState<string | null>(null);
   const [nbBillSheetOpen, setNbBillSheetOpen] = useState(false);
   const [nbQtyProduct, setNbQtyProduct] = useState<Product | null>(null);
@@ -238,6 +238,58 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const [nbGridWidth, setNbGridWidth] = useState(0);
   const [nbSearchFocused, setNbSearchFocused] = useState(false);
   const [nbReducedMotion, setNbReducedMotion] = useState(false);
+  const checkoutCompletedRef = useRef(false);
+  const wasCheckoutOpenRef = useRef(false);
+  const wasScannerActiveRef = useRef(false);
+  const wasBillSheetOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (isCheckoutDrawerOpen) {
+      wasCheckoutOpenRef.current = true;
+      checkoutCompletedRef.current = false;
+      trackScreenView('checkout_charge');
+      trackEvent('checkout_opened', {
+        item_count: cart.length,
+        has_customer: Boolean(selectedKhataCustomer || customerName.trim()),
+      });
+    } else if (wasCheckoutOpenRef.current) {
+      wasCheckoutOpenRef.current = false;
+      if (!checkoutCompletedRef.current && cart.length > 0) {
+        const payVal = payAmt ?? grandTotal;
+        const bakiVal = Math.max(0, grandTotal - payVal);
+        const custMissing =
+          bakiVal > 0 && !selectedKhataCustomer && customerName.trim().length === 0;
+        trackEvent('checkout_abandoned', {
+          item_count: cart.length,
+          missing_customer: custMissing,
+        });
+      }
+      if (activeTab === 'sale') trackScreenView('sale');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCheckoutDrawerOpen]);
+
+  useEffect(() => {
+    if (isBarcodeScannerActive) {
+      wasScannerActiveRef.current = true;
+      trackScreenView('barcode_scanner');
+    } else if (wasScannerActiveRef.current) {
+      wasScannerActiveRef.current = false;
+      if (activeTab === 'sale') trackScreenView('sale');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBarcodeScannerActive]);
+
+  useEffect(() => {
+    if (nbBillSheetOpen) {
+      wasBillSheetOpenRef.current = true;
+      trackScreenView('bill_sheet');
+    } else if (wasBillSheetOpenRef.current) {
+      wasBillSheetOpenRef.current = false;
+      if (activeTab === 'sale' && !isCheckoutDrawerOpen) trackScreenView('sale');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nbBillSheetOpen]);
   const [nbFlies, setNbFlies] = useState<NbFlyData[]>([]);
   const nbRootRef = useRef<View>(null);
   const nbBillIconRef = useRef<View>(null);
@@ -259,11 +311,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) =>
       setNbReducedMotion(v)
     );
-    AsyncStorage.getItem('@shopkeeper_nb_loose_coach_seen')
-      .then((v) => {
-        nbCoachSeenRef.current = v === '1';
-      })
-      .catch(() => {});
+    // Loose-item coach hint is suppressed while onboarding is disabled.
+    nbCoachSeenRef.current = true;
     return () => {
       alive = false;
       sub.remove();
@@ -1173,6 +1222,36 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setIsAddingNewCustomer(false);
   };
 
+  const handleSaveNewCustomer = async () => {
+    const trimmedName = customerName.trim();
+    if (!trimmedName) return;
+    const trimmedPhone = customerPhone.trim();
+    try {
+      const existing = khata.find(
+        (c) =>
+          (trimmedPhone && c.phone && c.phone.trim() === trimmedPhone) ||
+          c.name.trim().toLowerCase() === trimmedName.toLowerCase()
+      );
+      const saved =
+        existing ||
+        (await addCustomer({
+          name: trimmedName,
+          phone: trimmedPhone,
+          totalDebt: 0,
+          balance: 0,
+        }));
+      handleSelectKhataCustomer(saved);
+      trackEvent('customer_created', {
+        has_phone: Boolean(trimmedPhone),
+        has_initial_balance: false,
+      });
+    } catch {
+      setIsAddingNewCustomer(false);
+    } finally {
+      setNbCustomerOpen(false);
+    }
+  };
+
   const matchingKhataCustomers = useMemo(() => {
     const q = customerSearchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -1183,11 +1262,13 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           (c.nameUrdu && c.nameUrdu.toLowerCase().includes(q)) ||
           (c.phone && c.phone.includes(q))
       )
-      .slice(0, 5);
+      .slice(0, 20);
   }, [khata, customerSearchQuery]);
 
   const recentKhataCustomers = useMemo(() => {
-    return khata.slice(0, 4);
+    return [...khata].sort(
+      (a, b) => (b.lastUpdated ?? b.createdAt ?? 0) - (a.lastUpdated ?? a.createdAt ?? 0)
+    );
   }, [khata]);
 
   /** Paid (cash) is the default counter path; Udhaar only when credit is needed. */
@@ -1511,6 +1592,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // Complete Sale and Generate Bill
   const handleGenerateBill = async () => {
     if (cart.length === 0) {
+      trackEvent('checkout_error', { reason: 'empty_cart' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
@@ -1533,6 +1615,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       customerPhone.trim().length > 0;
 
     if (baki > 0 && !hasCustomer) {
+      trackEvent('checkout_error', { reason: 'customer_required' });
       setPaymentMethod('udhaar');
       setIsAddingNewCustomer(false);
       showAlert({
@@ -1565,6 +1648,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         return;
       }
 
+      checkoutCompletedRef.current = true;
       finalizeSuccessFeedback(
         result.sale,
         grandTotal,
@@ -1592,29 +1676,8 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   // adds presentation + the mockup's counter-speed behaviours on top of it.
   const nbRect = viewMode === 'list';
 
-  // Frequent: line-occurrence count across sales (refunded + custom lines
-  // excluded), top 12; catalogue order fallback when there is no history.
-  const nbFrequentProducts = useMemo(() => {
-    const counts = new Map<string, number>();
-    sales.forEach((sale) => {
-      if (sale.refundedAt || sale.status === 'refunded' || sale.status === 'cancelled') return;
-      (sale.items || []).forEach((item) => {
-        const id = item.product?.id;
-        if (!id || id.startsWith('custom-')) return;
-        counts.set(id, (counts.get(id) || 0) + 1);
-      });
-    });
-    return products
-      .map((p, idx) => ({ p, idx, count: counts.get(p.id) || 0 }))
-      .sort((a, b) => b.count - a.count || a.idx - b.idx)
-      .slice(0, 12)
-      .map((e) => e.p);
-  }, [products, sales]);
-
   const nbQuery = saleSearch.trim().toLowerCase();
   const nbVisibleProducts = useMemo(() => {
-    // Counter-speed deviation from the mockup: a non-empty search looks
-    // across ALL products, ignoring the selected category.
     if (nbQuery) {
       return products.filter(
         (p) =>
@@ -1623,12 +1686,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           (p.barcode ?? '').toLowerCase().includes(nbQuery)
       );
     }
-    if (nbCategory === 'Frequent') return nbFrequentProducts;
-    if (nbCategory === 'All') return products;
-    return products.filter((p) => p.category === nbCategory);
-  }, [products, nbQuery, nbCategory, nbFrequentProducts]);
+    return products;
+  }, [products, nbQuery]);
 
-  const nbShowDashedTiles = !nbQuery && (nbCategory === 'Frequent' || nbCategory === 'All');
+  const nbShowDashedTiles = !nbQuery;
   const nbCartQtyById = useMemo(() => {
     const map = new Map<string, number>();
     cart.forEach((item) => map.set(item.product.id, item.quantity));
@@ -1732,13 +1793,13 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         toValue: 1,
         duration: 225,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }),
       Animated.timing(nbPillPulseAnim, {
         toValue: 0,
         duration: 225,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }),
     ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1764,6 +1825,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
   const nbSetQtyExact = (product: Product, qty: number): boolean => {
     if (qty > 0 && product.stock > 0 && qty > product.stock) {
+      trackEvent('checkout_error', { reason: 'stock_exceeded' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
@@ -1801,10 +1863,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       ur: name || 'کسٹم آئٹم',
     });
     setCart((prev) => [...prev, item]);
+    trackEvent('custom_item_added');
   };
 
   const nbClearWithUndo = () => {
     if (cart.length === 0) return;
+    trackEvent('cart_cleared', { item_count: cart.length });
     setNbUndoSnapshot({
       cart,
       discount,
@@ -1823,6 +1887,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
 
   const nbUndoClear = () => {
     if (!nbUndoSnapshot) return;
+    trackEvent('cart_clear_undone');
     const snap = nbUndoSnapshot;
     setNbUndoSnapshot(null);
     if (nbUndoTimerRef.current) clearTimeout(nbUndoTimerRef.current);
@@ -1835,27 +1900,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     setPaymentMethod(snap.paymentMethod);
     setTenderedCash(snap.tenderedCash);
     setNbActiveId(snap.activeId);
-  };
-
-  const nbDiscountChip = (value: number) => {
-    const capped = Math.min(value, Math.floor(subtotal));
-    if (discountType === 'fixed' && parsedDiscount > 0 && parsedDiscount === capped) {
-      setDiscount('');
-      return;
-    }
-    setDiscountType('fixed');
-    setDiscount(capped > 0 ? String(capped) : '');
-  };
-
-  const nbDiscountCustom = (text: string) => {
-    const digits = text.replace(/[^0-9]/g, '');
-    if (!digits) {
-      setDiscount('');
-      return;
-    }
-    const capped = Math.min(parseInt(digits, 10), Math.floor(subtotal));
-    setDiscountType('fixed');
-    setDiscount(capped > 0 ? String(capped) : '');
   };
 
   const renderBillShell = () => {
@@ -1880,11 +1924,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       ? selectedKhataCustomer.name
       : customerName.trim();
     const customerSet = customerLabel.length > 0;
-    const chipCategories: ('Frequent' | ProductCategory)[] = [
-      'Frequent',
-      'All',
-      ...PRODUCT_CATEGORIES,
-    ];
     const shopDisplayName =
       language === 'ur' && settings.shopNameUrdu
         ? settings.shopNameUrdu
@@ -1917,7 +1956,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
             {t('saleNewBillTitle')}
           </Text>
           <Pressable
-            onPress={() => setNbCustomerOpen(true)}
+            onPress={() => {
+              setIsAddingNewCustomer(false);
+              setNbCustomerOpen(true);
+            }}
             accessibilityRole="button"
             accessibilityLabel={t('nbCustomerPickerTitle')}
             style={[
@@ -2002,7 +2044,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </Pressable>
           <View style={[nbStyles.viewToggle, { backgroundColor: pal.toggleBg }]}>
             <Pressable
-              onPress={() => setSaleViewMode('grid')}
+              onPress={() => {
+                setSaleViewMode('grid');
+                trackEvent('bill_view_toggled', { mode: 'grid' });
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('nbGridView')}
               style={[
@@ -2029,7 +2074,10 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
               </View>
             </Pressable>
             <Pressable
-              onPress={() => setSaleViewMode('list')}
+              onPress={() => {
+                setSaleViewMode('list');
+                trackEvent('bill_view_toggled', { mode: 'rect' });
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('nbRectView')}
               style={[
@@ -2058,47 +2106,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </View>
         </View>
 
-        {/* ---- category chips ---- */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={nbStyles.chipsScroll}
-          contentContainerStyle={nbStyles.chipsContent}>
-          {chipCategories.map((cat) => {
-            const active = nbCategory === cat;
-            const label =
-              cat === 'Frequent' ? t('nbFrequent') : getCategoryLabel(cat, language);
-            return (
-              <Pressable
-                key={cat}
-                onPress={() => setNbCategory(cat)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[
-                  nbStyles.chip,
-                  {
-                    backgroundColor: active ? pal.chipActiveBg : pal.chipBg,
-                    borderColor: active ? pal.chipActiveBg : pal.chipBorder,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    nbStyles.chipText,
-                    { color: active ? pal.chipActiveText : pal.chipText },
-                    language === 'ur' && nbStyles.chipTextUrdu,
-                  ]}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
         {/* ---- items grid ---- */}
         <ScrollView
           style={nbStyles.gridScroll}
           contentContainerStyle={[
             nbStyles.gridContent,
+            products.length === 0 && { flexGrow: 1, justifyContent: 'center' },
             // Clear the floating tab bar (66 + wrapper) and, on phone,
             // leave scroll room above the bill-pill/Charge footer.
             { paddingBottom: isWideScreen ? 110 : 28 },
@@ -2107,38 +2120,56 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           showsVerticalScrollIndicator={false}>
           {products.length === 0 ? (
             <View style={nbStyles.emptyShopWrap}>
-              <Pressable
-                ref={emptyAddRef}
-                onPress={() => {
-                  setEditingProduct(null);
-                  setIsAddProductOpen(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('saleAddNewItemA11y')}
-                style={({ pressed }) => [
-                  nbStyles.emptyAdd,
-                  pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
-                ]}>
-                <View style={nbStyles.emptyAddCircle}>
-                  <Ionicons name="add" size={46} color={NB.emerald} />
+              <View style={nbStyles.emptyShopCard}>
+                <View
+                  style={[
+                    nbStyles.emptyEmblem,
+                    {
+                      backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.16)' : '#ECFDF5',
+                      borderColor: settings.darkMode ? 'rgba(5,150,105,0.32)' : '#A7F3D0',
+                    },
+                  ]}>
+                  <Ionicons name="storefront-outline" size={30} color={NB.emerald} />
                 </View>
                 <Text style={[nbStyles.emptyAddTitle, { color: pal.title }]}>
                   {t('saleNoItemsYet')}
                 </Text>
-                <Text style={[nbStyles.emptyAddSub, { color: pal.emptyText }]}>
+                <Text style={[nbStyles.emptyAddSub, { color: pal.rowSub }]}>
                   {t('saleTapPlusFirst')}
                 </Text>
-              </Pressable>
-              <View style={{ width: Math.max(tileW, 140), marginTop: 18 }}>
-                <DashedTile
-                  rect={false}
-                  width={Math.max(tileW, 140)}
-                  palette={pal}
-                  title={t('nbCustom')}
-                  sub={t('nbCustomSub')}
-                  onPress={() => setNbCustomOpen(true)}
-                  accessibilityLabel={t('nbCustomAmountTitle')}
-                />
+                <View style={nbStyles.emptyActions}>
+                  <Pressable
+                    ref={emptyAddRef}
+                    onPress={() => {
+                      setEditingProduct(null);
+                      setIsAddProductOpen(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('saleAddNewItemA11y')}
+                    style={({ pressed }) => [
+                      nbStyles.emptyPrimaryBtn,
+                      pressed && { opacity: 0.92, transform: [{ scale: 0.975 }] },
+                    ]}>
+                    <Ionicons name="add" size={16} color="#FFFFFF" />
+                    <Text style={nbStyles.emptyPrimaryBtnText}>{t('nbNewItemSub')}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setNbCustomOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('nbCustomAmountTitle')}
+                    style={({ pressed }) => [
+                      nbStyles.emptySecondaryBtn,
+                      {
+                        borderColor: pal.tileBorder,
+                      },
+                      pressed && { opacity: 0.78, transform: [{ scale: 0.975 }] },
+                    ]}>
+                    <Ionicons name="flash-outline" size={14} color={NB.emerald} />
+                    <Text style={[nbStyles.emptySecondaryBtnText, { color: pal.rowSub }]}>
+                      {t('nbCustomAmountTitle')}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
           ) : nbVisibleProducts.length === 0 && !nbShowDashedTiles ? (
@@ -2214,60 +2245,57 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         {!isWideScreen && (
           <View style={nbStyles.footer}>
             <Animated.View
-              style={[
-                nbStyles.billPillShadow,
-                {
-                  shadowColor: nbPillPulseAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['rgba(15,23,42,0.35)', 'rgba(5,150,105,0.7)'],
-                  }),
-                  shadowRadius: nbPillPulseAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [15, 19],
-                  }),
-                  transform: [
-                    {
-                      scaleX: nbPillSquashAnim.interpolate({
-                        inputRange: [0, 0.35, 0.65, 1],
-                        outputRange: [1, 1.07, 0.98, 1],
-                      }),
-                    },
-                    {
-                      scaleY: nbPillSquashAnim.interpolate({
-                        inputRange: [0, 0.35, 0.65, 1],
-                        outputRange: [1, 0.9, 1.05, 1],
-                      }),
-                    },
-                  ],
-                },
-              ]}>
-              <Pressable
-                ref={billCardRef}
-                onPress={() => setNbBillSheetOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t('nbViewBill')}
-                style={({ pressed }) => [
-                  nbStyles.billPill,
-                  pressed && { transform: [{ scale: 0.97 }] },
-                ]}>
-                <LinearGradient
-                  colors={NB.pillGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[StyleSheet.absoluteFill, { borderRadius: 999 }]}
-                />
-                <View ref={nbBillIconRef} style={nbStyles.billPillIconWrap}>
-                  <Text style={nbStyles.billPillIcon}>🧾</Text>
+              style={{
+                transform: [
+                  {
+                    scaleX: nbPillSquashAnim.interpolate({
+                      inputRange: [0, 0.35, 0.65, 1],
+                      outputRange: [1, 1.07, 0.98, 1],
+                    }),
+                  },
+                  {
+                    scaleY: nbPillSquashAnim.interpolate({
+                      inputRange: [0, 0.35, 0.65, 1],
+                      outputRange: [1, 0.9, 1.05, 1],
+                    }),
+                  },
+                ],
+              }}>
+              <View style={nbStyles.billPillShadow}>
+                <Pressable
+                  ref={billCardRef}
+                  onPress={() => setNbBillSheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nbViewBill')}
+                  style={({ pressed }) => [
+                    nbStyles.billPill,
+                    pressed && { transform: [{ scale: 0.97 }] },
+                  ]}>
+                  <LinearGradient
+                    colors={NB.pillGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[StyleSheet.absoluteFill, { borderRadius: 999 }]}
+                  />
                   <Animated.View
-                    style={[
-                      nbStyles.billPillBadge,
-                      { transform: [{ scale: nbBadgePopAnim }] },
-                    ]}>
-                    <Text style={nbStyles.billPillBadgeText}>{totalItemsCount}</Text>
-                  </Animated.View>
-                </View>
-                <Text style={nbStyles.billPillLabel}>{t('nbViewBill')}</Text>
-              </Pressable>
+                    pointerEvents="none"
+                    style={[nbStyles.billPillPulseRing, { opacity: nbPillPulseAnim }]}
+                  />
+                  <View ref={nbBillIconRef} style={nbStyles.billPillIconWrap}>
+                    <Text style={nbStyles.billPillIcon}>🧾</Text>
+                    <Animated.View
+                      style={[
+                        nbStyles.billPillBadgePos,
+                        { transform: [{ scale: nbBadgePopAnim }] },
+                      ]}>
+                      <View style={nbStyles.billPillBadge}>
+                        <Text style={nbStyles.billPillBadgeText}>{totalItemsCount}</Text>
+                      </View>
+                    </Animated.View>
+                  </View>
+                  <Text style={nbStyles.billPillLabel}>{t('nbViewBill')}</Text>
+                </Pressable>
+              </View>
             </Animated.View>
             <Pressable
               ref={chargeBtnRef}
@@ -2364,10 +2392,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           shopSub={shopSub}
           customerName={customerSet ? customerLabel : null}
           isUdhaar={customerSet}
-          discount={discount}
-          discountType={discountType}
-          onDiscountChip={nbDiscountChip}
-          onDiscountCustom={nbDiscountCustom}
           onRemoveLine={(id) => {
             removeFromCart(id);
             if (nbActiveId === id) setNbActiveId(null);
@@ -2415,11 +2439,26 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           searchQuery={customerSearchQuery}
           matching={matchingKhataCustomers}
           recent={recentKhataCustomers}
-          onClose={() => setNbCustomerOpen(false)}
+          onClose={() => {
+            setNbCustomerOpen(false);
+            if (isAddingNewCustomer && !selectedKhataCustomer) {
+              setCustomerName('');
+              setCustomerPhone('');
+            }
+            setIsAddingNewCustomer(false);
+          }}
           onSearchChange={setCustomerSearchQuery}
           onSelect={handleSelectKhataCustomer}
           onClear={handleClearSelectedCustomer}
           onStartNew={handleStartNewCustomer}
+          onBackToList={() => {
+            if (!selectedKhataCustomer) {
+              setCustomerName('');
+              setCustomerPhone('');
+            }
+            setIsAddingNewCustomer(false);
+          }}
+          onDoneNew={handleSaveNewCustomer}
           onNameChange={setCustomerName}
           onPhoneChange={setCustomerPhone}
           t={t}
@@ -2614,6 +2653,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           });
           return;
         }
+        checkoutCompletedRef.current = true;
         finalizeSuccessFeedback(
           result.sale,
           total,
@@ -2966,6 +3006,47 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                         </Text>
                       </Pressable>
                     </View>
+                  ) : !isAddingNewCustomer && customerName.trim().length > 0 ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        backgroundColor: settings.darkMode ? theme.surfaceSubtle : 'rgba(255,255,255,0.65)',
+                        borderColor: theme.border,
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        padding: 10,
+                      }}>
+                      <View
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: 21,
+                          backgroundColor: '#D97706',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
+                          {customerName.trim().charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                          {customerName.trim()}
+                        </Text>
+                        {customerPhone.trim().length > 0 && (
+                          <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                            {customerPhone.trim()}
+                          </Text>
+                        )}
+                      </View>
+                      <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
+                          {t('saleChangeCustomer')}
+                        </Text>
+                      </Pressable>
+                    </View>
                   ) : isAddingNewCustomer ? (
                     <View style={{ gap: 8 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -3154,25 +3235,32 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                   top: flightGeom.startY,
                   width: NOTE_W,
                   height: NOTE_H,
-                  borderRadius: 7,
-                  overflow: 'hidden',
                   zIndex: 50,
                   transform: [{ translateX: flightTX }, { translateY: flightTY }],
-                  shadowColor: '#000',
-                  shadowOpacity: 0.3,
-                  shadowRadius: 6,
-                  shadowOffset: { width: 0, height: 3 },
-                  elevation: 6,
                 }}>
-                <Image
-                  source={flight.from === 'cash' ? NOTE_GREEN : NOTE_GOLD}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
-                <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-                    {sym} {flight.denom.toLocaleString()}
-                  </Text>
+                <View
+                  style={{
+                    flex: 1,
+                    borderRadius: 7,
+                    backgroundColor: '#0A1912',
+                    shadowColor: '#000',
+                    shadowOpacity: 0.3,
+                    shadowRadius: 6,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 6,
+                  }}>
+                  <View style={{ flex: 1, borderRadius: 7, overflow: 'hidden' }}>
+                    <Image
+                      source={flight.from === 'cash' ? NOTE_GREEN : NOTE_GOLD}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+                        {sym} {flight.denom.toLocaleString()}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
               </Animated.View>
             )}
@@ -5868,22 +5956,6 @@ const nbStyles = StyleSheet.create({
     gap: 1,
   },
   toggleRectCell: { width: 8.5, height: 5, borderRadius: 1 },
-  chipsScroll: { flexGrow: 0 },
-  chipsContent: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 2,
-  },
-  chip: {
-    borderWidth: 1.5,
-    borderRadius: 999,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-  },
-  chipText: { fontSize: 14, fontWeight: '700', lineHeight: 18 },
-  chipTextUrdu: { lineHeight: 26 },
   gridScroll: { flex: 1 },
   gridContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
@@ -5894,21 +5966,80 @@ const nbStyles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 48,
   },
-  emptyShopWrap: { alignItems: 'center', paddingTop: 24 },
-  emptyAdd: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
-  emptyAddCircle: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: '#8A7D5C',
+  emptyShopWrap: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  emptyShopCard: {
+    width: '100%',
+    maxWidth: 320,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  emptyEmblem: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  emptyAddTitle: { fontSize: 18, fontWeight: '800', lineHeight: 24 },
-  emptyAddSub: { fontSize: 14, marginTop: 4, lineHeight: 19 },
+  emptyAddTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    lineHeight: 28,
+    letterSpacing: -0.4,
+    textAlign: 'center',
+  },
+  emptyAddSub: {
+    fontSize: 14,
+    fontWeight: '400',
+    marginTop: 6,
+    lineHeight: 20,
+    textAlign: 'center',
+    maxWidth: 280,
+  },
+  emptyActions: {
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 20,
+  },
+  emptyPrimaryBtn: {
+    height: 40,
+    paddingHorizontal: 18,
+    borderRadius: 11,
+    backgroundColor: NB.emerald,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    shadowColor: '#059669',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  emptyPrimaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  emptySecondaryBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  emptySecondaryBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
   footer: {
     flexDirection: 'row',
     gap: 12,
@@ -5920,9 +6051,21 @@ const nbStyles = StyleSheet.create({
   billPillShadow: {
     backgroundColor: '#0F172A',
     borderRadius: 999,
+    shadowColor: 'rgba(15,23,42,0.35)',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 1,
+    shadowRadius: 15,
     elevation: 10,
+  },
+  billPillPulseRing: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: 'rgba(5,150,105,0.75)',
   },
   billPill: {
     height: 62,
@@ -5935,10 +6078,12 @@ const nbStyles = StyleSheet.create({
   },
   billPillIconWrap: { position: 'relative' },
   billPillIcon: { fontSize: 25, lineHeight: 30 },
-  billPillBadge: {
+  billPillBadgePos: {
     position: 'absolute',
     top: -12,
     right: -15,
+  },
+  billPillBadge: {
     backgroundColor: NB.emerald,
     minWidth: 22,
     height: 22,

@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 120,
+    paddingBottom: 92,
   },
   topSection: {
     paddingHorizontal: Spacing.lg,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingVertical: 18,
     paddingHorizontal: 20,
-    ...Shadows.md,
+    ...Shadows.sm,
   },
   heroLabel: {
     color: 'rgba(255,255,255,0.75)',
@@ -593,7 +593,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    ...Shadows.sm,
   },
   cardTop: {
     flexDirection: 'row',
@@ -650,7 +649,7 @@ const styles = StyleSheet.create({
   },
   floatingAddCustomerBtn: {
     position: 'absolute',
-    bottom: 104,
+    bottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -658,8 +657,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 14,
-    ...Shadows.md,
-    elevation: 6,
+    ...Shadows.sm,
+    elevation: 3,
     zIndex: 99,
   },
   floatingAddCustomerText: {

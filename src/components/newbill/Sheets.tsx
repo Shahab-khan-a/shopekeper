@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useKeyboardOffset } from '@/hooks/use-keyboard-offset';
 import type { CartItem, CustomerKhata, Product } from '@/types';
 import {
   NB,
@@ -40,6 +42,13 @@ export const NbBottomSheet: React.FC<{
   const [mounted, setMounted] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
   const screenH = Dimensions.get('window').height;
+  const keyboardOffset = useKeyboardOffset(visible);
+  const availableH = Math.max(240, screenH - keyboardOffset);
+
+  const handleClose = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
 
   useEffect(() => {
     if (visible) {
@@ -51,6 +60,7 @@ export const NbBottomSheet: React.FC<{
         useNativeDriver: true,
       }).start();
     } else if (mounted) {
+      Keyboard.dismiss();
       Animated.timing(anim, {
         toValue: 0,
         duration: 260,
@@ -66,19 +76,20 @@ export const NbBottomSheet: React.FC<{
   if (!mounted) return null;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" onRequestClose={handleClose}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Animated.View style={[styles.scrim, { opacity: anim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} accessibilityLabel="Close" />
         </Animated.View>
         <Animated.View
           style={[
             styles.sheet,
             {
               backgroundColor,
-              maxHeight: screenH * maxHeightRatio,
+              bottom: keyboardOffset,
+              maxHeight: Math.min(screenH * maxHeightRatio, availableH * 0.94),
               transform: [
                 {
                   translateY: anim.interpolate({
@@ -133,10 +144,6 @@ export interface BillSheetProps {
   shopSub: string;
   customerName: string | null;
   isUdhaar: boolean;
-  discount: string;
-  discountType: 'fixed' | 'percent';
-  onDiscountChip: (value: number) => void;
-  onDiscountCustom: (text: string) => void;
   onRemoveLine: (productId: string) => void;
   onCharge: () => void;
   getProductName: (p: { name: string; nameUrdu?: string }) => string;
@@ -157,10 +164,6 @@ export const BillSheet: React.FC<BillSheetProps> = (props) => {
     shopSub,
     customerName,
     isUdhaar,
-    discount,
-    discountType,
-    onDiscountChip,
-    onDiscountCustom,
     onRemoveLine,
     onCharge,
     getProductName,
@@ -173,13 +176,6 @@ export const BillSheet: React.FC<BillSheetProps> = (props) => {
     year: 'numeric',
   });
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  const parsedDiscount = parseFloat(discount) || 0;
-  const customDiscountValue =
-    discountType === 'fixed' &&
-    parsedDiscount > 0 &&
-    ![10, 20, 50, 100].includes(parsedDiscount)
-      ? discount
-      : '';
 
   return (
     <NbBottomSheet
@@ -187,7 +183,7 @@ export const BillSheet: React.FC<BillSheetProps> = (props) => {
       onClose={onClose}
       backgroundColor={NB.paper}
       dashedTopBorder
-      maxHeightRatio={0.88}>
+      maxHeightRatio={0.8}>
       <View style={styles.handle} />
       <Pressable
         onPress={onClose}
@@ -219,7 +215,11 @@ export const BillSheet: React.FC<BillSheetProps> = (props) => {
         <View style={styles.colRemove} />
       </View>
       <View style={styles.paperRule} />
-      <ScrollView style={styles.paperLines} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.paperLines}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator>
         {cart.length === 0 ? (
           <Text style={styles.paperEmpty}>{t('nbBillEmptyPaper')}</Text>
         ) : (
@@ -251,42 +251,6 @@ export const BillSheet: React.FC<BillSheetProps> = (props) => {
       </ScrollView>
       <View style={styles.paperFoot}>
         <View style={[styles.paperRule, { marginHorizontal: 0 }]} />
-        <View style={styles.discountBox}>
-          <Text style={styles.discountLabel}>{t('nbDiscountBargain')}</Text>
-          <View style={styles.discountRow}>
-            {[10, 20, 50, 100].map((v) => {
-              const capped = Math.min(v, Math.floor(subtotal));
-              const active =
-                discountType === 'fixed' && parsedDiscount > 0 && parsedDiscount === capped;
-              return (
-                <Pressable
-                  key={v}
-                  onPress={() => onDiscountChip(v)}
-                  accessibilityRole="button"
-                  style={[
-                    styles.discountChip,
-                    active && styles.discountChipActive,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.discountChipText,
-                      active && styles.discountChipTextActive,
-                    ]}>
-                    {currencySymbol} {v}
-                  </Text>
-                </Pressable>
-              );
-            })}
-            <TextInput
-              style={styles.discountInput}
-              value={customDiscountValue}
-              onChangeText={onDiscountCustom}
-              keyboardType="numeric"
-              placeholder={t('nbCustomDiscountPh')}
-              placeholderTextColor="#94A3B8"
-            />
-          </View>
-        </View>
         {discountAmount > 0 && (
           <>
             <View style={styles.subRow}>
@@ -636,6 +600,8 @@ export interface CustomerPickerProps {
   onSelect: (c: CustomerKhata) => void;
   onClear: () => void;
   onStartNew: (initialName: string) => void;
+  onBackToList?: () => void;
+  onDoneNew?: () => Promise<void> | void;
   onNameChange: (name: string) => void;
   onPhoneChange: (phone: string) => void;
   t: (key: any) => string;
@@ -658,10 +624,13 @@ export const CustomerPickerSheet: React.FC<CustomerPickerProps> = (props) => {
     onSelect,
     onClear,
     onStartNew,
+    onBackToList,
+    onDoneNew,
     onNameChange,
     onPhoneChange,
     t,
   } = props;
+  const [savingNew, setSavingNew] = useState(false);
   const searching = searchQuery.trim().length > 0;
   const list = searching ? matching : recent;
 
@@ -693,12 +662,38 @@ export const CustomerPickerSheet: React.FC<CustomerPickerProps> = (props) => {
     </Pressable>
   );
 
+  const handlePickerClose = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+
+  const handleBackToList = () => {
+    Keyboard.dismiss();
+    onBackToList?.();
+  };
+
   return (
-    <NbBottomSheet visible={visible} onClose={onClose} backgroundColor={pal.sheetBg}>
+    <NbBottomSheet
+      visible={visible}
+      onClose={handlePickerClose}
+      backgroundColor={pal.sheetBg}
+      maxHeightRatio={0.72}>
       <View style={styles.sheetBody}>
-        <Text style={[styles.sheetTitle, { color: pal.sheetTitle }]}>
-          {t('nbCustomerPickerTitle')}
-        </Text>
+        <View style={styles.pickerHeaderRow}>
+          {isAddingNew && onBackToList && (
+            <Pressable
+              onPress={handleBackToList}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('back')}
+              style={styles.pickerBackBtn}>
+              <Ionicons name="arrow-back" size={20} color={pal.sheetTitle} />
+            </Pressable>
+          )}
+          <Text style={[styles.sheetTitle, { color: pal.sheetTitle, flex: 1 }]}>
+            {isAddingNew ? t('nbAddNewCustomer') : t('nbCustomerPickerTitle')}
+          </Text>
+        </View>
         {(selected || customerName.trim().length > 0) && !isAddingNew && (
           <Pressable
             onPress={() => {
@@ -712,7 +707,11 @@ export const CustomerPickerSheet: React.FC<CustomerPickerProps> = (props) => {
           </Pressable>
         )}
         {isAddingNew ? (
-          <>
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
             <View style={styles.fieldWrap}>
               <Text style={[styles.fieldLabel, { color: pal.sheetLabel }]}>
                 {t('saleNameRequiredPh')}
@@ -746,22 +745,31 @@ export const CustomerPickerSheet: React.FC<CustomerPickerProps> = (props) => {
               />
             </View>
             <Pressable
-              onPress={onClose}
-              disabled={customerName.trim().length === 0}
+              onPress={() => {
+                if (savingNew) return;
+                Keyboard.dismiss();
+                if (!onDoneNew) {
+                  handlePickerClose();
+                  return;
+                }
+                setSavingNew(true);
+                Promise.resolve(onDoneNew()).finally(() => setSavingNew(false));
+              }}
+              disabled={customerName.trim().length === 0 || savingNew}
               accessibilityRole="button"
               style={[
                 styles.primaryBtn,
-                customerName.trim().length === 0 && styles.chargeDisabled,
+                (customerName.trim().length === 0 || savingNew) && styles.chargeDisabled,
               ]}>
               <Text
                 style={[
                   styles.primaryBtnText,
-                  customerName.trim().length === 0 && styles.chargeDisabledText,
+                  (customerName.trim().length === 0 || savingNew) && styles.chargeDisabledText,
                 ]}>
                 {t('saleDone')}
               </Text>
             </Pressable>
-          </>
+          </ScrollView>
         ) : (
           <>
             <View
@@ -788,7 +796,11 @@ export const CustomerPickerSheet: React.FC<CustomerPickerProps> = (props) => {
                 {t('nbRecentCustomers')}
               </Text>
             )}
-            <ScrollView style={styles.customerList} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              style={styles.customerList}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator>
               {list.map(renderCustomer)}
               <Pressable
                 onPress={() => onStartNew(searching ? searchQuery.trim() : '')}
@@ -842,7 +854,9 @@ const styles = StyleSheet.create({
     borderTopColor: NB.paperBorder,
     borderStyle: 'dashed',
   },
-  sheetBody: { paddingTop: 22, paddingHorizontal: 24, paddingBottom: 34 },
+  sheetBody: { paddingTop: 22, paddingHorizontal: 24, paddingBottom: 28, flexShrink: 1 },
+  pickerHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pickerBackBtn: { paddingVertical: 4, paddingRight: 4 },
   sheetTitle: { fontSize: 21, fontWeight: '800', lineHeight: 26 },
   sheetSub: { fontSize: 14, marginTop: 3, lineHeight: 19 },
   // ---- bill paper ----
@@ -868,7 +882,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   drawerCloseText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  paperHead: { paddingTop: 26, paddingHorizontal: 22, alignItems: 'center' },
+  paperHead: { paddingTop: 26, paddingHorizontal: 22, alignItems: 'center', flexShrink: 0 },
   paperShop: {
     fontFamily: COURIER,
     fontSize: 17,
@@ -921,7 +935,7 @@ const styles = StyleSheet.create({
   colRate: { width: 56, textAlign: 'right' },
   colAmt: { width: 66, textAlign: 'right' },
   colRemove: { width: 24, alignItems: 'center', justifyContent: 'center' },
-  paperLines: { paddingHorizontal: 22, flexShrink: 1 },
+  paperLines: { paddingHorizontal: 22, flexGrow: 0, flexShrink: 1, minHeight: 72 },
   paperRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -944,35 +958,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     lineHeight: 25,
   },
-  paperFoot: { paddingHorizontal: 22, paddingBottom: 20 },
-  discountBox: { marginTop: 4, marginBottom: 12 },
-  discountLabel: { fontSize: 13, fontWeight: '700', color: '#475569', marginBottom: 8 },
-  discountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  discountChip: {
-    borderWidth: 1.5,
-    borderColor: '#D8CDB2',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-  },
-  discountChipActive: { backgroundColor: NB.emerald, borderColor: NB.emerald },
-  discountChipText: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
-  discountChipTextActive: { color: '#FFFFFF' },
-  discountInput: {
-    flexGrow: 1,
-    flexBasis: 110,
-    minWidth: 110,
-    height: 42,
-    borderWidth: 1.5,
-    borderColor: '#D8CDB2',
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
+  paperFoot: { paddingHorizontal: 22, paddingBottom: 20, flexShrink: 0 },
   subRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1083,7 +1069,7 @@ const styles = StyleSheet.create({
   },
   pickerSearchInput: { flex: 1, fontSize: 16, fontWeight: '600' },
   recentLabel: { fontSize: 13, fontWeight: '700', marginTop: 16, marginBottom: 4 },
-  customerList: { maxHeight: 320 },
+  customerList: { maxHeight: 280, flexGrow: 0, flexShrink: 1 },
   customerRow: {
     flexDirection: 'row',
     alignItems: 'center',

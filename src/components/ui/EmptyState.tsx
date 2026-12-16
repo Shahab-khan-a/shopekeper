@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { Colors, Spacing, BorderRadius } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { Parchi, ParchiMood } from '@/components/Parchi';
 
@@ -34,12 +34,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       style={[
         styles.container,
         compact && styles.compact,
-        { backgroundColor: theme.surface, borderColor: theme.border },
       ]}>
       {mascotMood ? (
         <Parchi mood={mascotMood} size={compact ? 54 : 84} animated />
       ) : (
-        <View style={[styles.iconWrap, { backgroundColor: theme.surfaceSubtle }]}>
+        <View style={[styles.iconWrap, { backgroundColor: theme.surface }]}>
           <Ionicons name={icon} size={compact ? 28 : 38} color={theme.textMuted} />
         </View>
       )}
@@ -72,12 +71,9 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: BorderRadius.xl,
-    borderWidth: 1,
     padding: Spacing.xxxl,
     marginTop: Spacing.lg,
     gap: 10,
-    ...Shadows.sm,
   },
   compact: {
     padding: Spacing.xl,
@@ -109,7 +105,6 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: BorderRadius.full,
     marginTop: 4,
-    ...Shadows.sm,
   },
   actionBtnText: {
     color: '#FFFFFF',

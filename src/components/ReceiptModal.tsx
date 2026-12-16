@@ -1,7 +1,7 @@
 import { BorderRadius, Colors, Shadows, Spacing } from '@/constants/theme';
 import { useShop } from '@/context/ShopContext';
 import { googleDriveService } from '@/services/googleDriveService';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 import { Sale } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
@@ -50,6 +50,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
     // Reset on every open, then attempt the bill upload and track the real outcome
     setDriveSaved(false);
     if (visible && sale) {
+      trackScreenView('receipt_preview');
       googleDriveService
         .uploadBillToDrive(sale, settings)
         .then((result) => setDriveSaved(!!result?.id))

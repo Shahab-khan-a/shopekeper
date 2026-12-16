@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useShop } from '@/context/ShopContext';
 import { Parchi } from '@/components/Parchi';
 import { ONBOARDING_FLAG } from '@/utils/onboardingGate';
-import { setTelemetryUserProperties, trackEvent } from '@/services/telemetryService';
+import { setTelemetryUserProperties, trackEvent, trackScreenView } from '@/services/telemetryService';
 import type { Language } from '@/constants/translations';
 
 const HERO_AVATAR_3D = require('../../assets/images/parchi-hero-3d.png');
@@ -158,6 +158,9 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
   useEffect(() => {
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+    const screenName =
+      step === 0 ? 'onboarding_welcome' : step === 1 ? 'onboarding_shop' : 'onboarding_setup';
+    trackScreenView(screenName);
     trackEvent('onboarding_step', { step });
   }, [step, fade]);
 
@@ -220,6 +223,7 @@ export function OnboardingScreen({ onDone }: OnboardingScreenProps) {
       setTelemetryUserProperties({ setup_mode: choice });
     } catch (e) {
       // Never trap a first-run user in onboarding because a seed failed.
+      trackEvent('onboarding_error', { choice });
       console.warn('[Onboarding] setup step failed, continuing:', e);
     } finally {
       await AsyncStorage.setItem(ONBOARDING_FLAG, '1').catch(() => {});

@@ -597,7 +597,7 @@ export const ProductsScreen: React.FC = () => {
         accessibilityLabel={t('prodsAddNewA11y')}
         style={({ pressed }) => [
           styles.fab,
-          { bottom: 104, [isUrdu ? 'left' : 'right']: 18 } as any,
+          { bottom: 16, [isUrdu ? 'left' : 'right']: 18 } as any,
           pressed && { opacity: 0.88, transform: [{ scale: 0.94 }] },
         ]}>
         <Ionicons name="add" size={30} color="#FFFFFF" />
@@ -682,11 +682,11 @@ const styles = StyleSheet.create({
     padding: 6,
     gap: 2,
     zIndex: 100,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    elevation: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
   },
   menuItem: {
     flexDirection: 'row',
@@ -775,17 +775,17 @@ const styles = StyleSheet.create({
   viewToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 46,
-    borderRadius: 13,
+    height: 50,
+    borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
     padding: 4,
     gap: 2,
   },
   viewToggleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 9,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    paddingBottom: 110,
+    paddingBottom: 88,
   },
   cardContainer: {
     width: Platform.select({ web: 'calc(25% - 6px)' as any, default: '23.6%' }),
@@ -836,7 +836,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   tilePillText: { fontSize: 11, fontWeight: '700' },
-  productsList: { gap: 8, paddingBottom: 110 },
+  productsList: { gap: 8, paddingBottom: 88 },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -876,10 +876,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#065F46',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
     zIndex: 40,
   },
 });

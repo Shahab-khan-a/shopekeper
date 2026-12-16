@@ -23,7 +23,7 @@ import { buildBarkatStatusText, openWhatsAppWithMessage } from '@/utils/whatsapp
 import { getPaymentBreakdown } from '@/utils/payment';
 import { Parchi } from '@/components/Parchi';
 import { CoachMark } from '@/components/CoachMark';
-import { trackEvent } from '@/services/telemetryService';
+import { trackEvent, trackScreenView } from '@/services/telemetryService';
 
 export const DAILY_CLOSING_STORAGE_KEY = '@shopkeeper_daily_closings';
 
@@ -89,13 +89,25 @@ export const DayEndClosingModal: React.FC<DayEndClosingModalProps> = ({
   const [closingNotes, setClosingNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
+  const wasVisibleRef = useRef(false);
+  const hasSavedRef = useRef(false);
 
   // Reset close-arm + saved state when modal opens
   useEffect(() => {
     if (visible) {
       setCloseArmed(false);
       setHasSaved(false);
+      hasSavedRef.current = false;
+      wasVisibleRef.current = true;
+      trackScreenView('day_end');
+      trackEvent('day_end_opened', { today_bills_count: todaySales.length });
+    } else if (wasVisibleRef.current) {
+      wasVisibleRef.current = false;
+      if (!hasSavedRef.current) {
+        trackEvent('day_end_abandoned', { had_counted_cash: countedCash > 0 });
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   // Today's udhaar bills (real movements for the difference band, D6)
@@ -431,6 +443,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
       await AsyncStorage.setItem(DAILY_CLOSING_STORAGE_KEY, JSON.stringify(list.slice(0, 60)));
 
       setHasSaved(true);
+      hasSavedRef.current = true;
       trackEvent('day_end_closed', {
         match_status: difference === 0 ? 'exact' : difference > 0 ? 'surplus' : 'shortage',
       });
@@ -441,6 +454,7 @@ ${closingNotes ? `\n📝 نوٹ: ${closingNotes}` : ''}
       });
     } catch (e) {
       console.error('Failed to save closing:', e);
+      trackEvent('day_end_error', { reason: 'save_failed' });
       showAlert({
         type: 'warning',
         title: t('warningAlert'),
