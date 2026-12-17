@@ -185,12 +185,7 @@ export default function App() {
 
     // 1b. First-run welcome / language screen
     if (!onboarded) {
-      return (
-        <View style={{ flex: 1, backgroundColor: '#F7F4EC' }}>
-          <StatusBar barStyle="dark-content" backgroundColor="#F7F4EC" />
-          <OnboardingScreen onDone={() => setOnboarded(true)} />
-        </View>
-      );
+      return <OnboardingScreen onDone={() => setOnboarded(true)} />;
     }
 
     const isSettingsScreen = activeTab === 'settings';

@@ -20,18 +20,15 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 /**
- * Khata — B · Wasool Cards (user lock 2026-12-04).
- * Emerald hero with the total receivable; every debtor is a card whose
- * AGE METER fills and reddens the older the debt gets, oldest first.
- * No "AGE METER" text label (that was a concept-image slip) — the bar plus
- * the days pill carry it. Tap a card → the existing CustomerActionSheet.
- * No character on debt rows (research rule); Parchi nods in the header only.
+ * Khata — Wasool Cards.
+ * Emerald hero with total receivable; every customer card shows days past since
+ * last activity (color-coded emerald -> amber -> orange -> red) plus a real
+ * payment progress bar comparing Amount Paid vs. Remaining balance.
  */
 
 type KhataFilter = 'all' | 'pending' | 'overdue' | 'settled';
 
 const OVERDUE_DAYS = 7;
-const METER_FULL_DAYS = 45;
 
 const daysSince = (isoOrMs?: string | number) => {
   if (!isoOrMs) return 0;
@@ -55,15 +52,38 @@ const isOverdueCustomer = (c: CustomerKhata) => {
   return daysSince(getLastActivityDate(c)) >= OVERDUE_DAYS;
 };
 
-type AgeBand = { avatar: string; fill: string; pillBg: string; pillText: string };
-const ageBand = (days: number): AgeBand => {
-  if (days >= 30)
-    return { avatar: '#991B1B', fill: '#DC2626', pillBg: '#FEF3C7', pillText: '#92400E' };
-  if (days >= 15)
-    return { avatar: '#EA580C', fill: '#F97316', pillBg: '#FEF3C7', pillText: '#92400E' };
-  if (days >= OVERDUE_DAYS)
-    return { avatar: '#D97706', fill: '#F59E0B', pillBg: '#FEF3C7', pillText: '#92400E' };
-  return { avatar: '#059669', fill: '#059669', pillBg: '#DCFCE7', pillText: '#166534' };
+type AgeBand = { avatar: string; accent: string; pillBg: string; pillText: string };
+const ageBand = (days: number, isDark: boolean): AgeBand => {
+  if (days >= 30) {
+    return {
+      avatar: '#B91C1C',
+      accent: isDark ? '#F87171' : '#DC2626',
+      pillBg: isDark ? 'rgba(239,68,68,0.16)' : '#FEE2E2',
+      pillText: isDark ? '#FCA5A5' : '#B91C1C',
+    };
+  }
+  if (days >= 15) {
+    return {
+      avatar: '#EA580C',
+      accent: isDark ? '#FB923C' : '#EA580C',
+      pillBg: isDark ? 'rgba(249,115,22,0.16)' : '#FFEDD5',
+      pillText: isDark ? '#FDBA74' : '#C2410C',
+    };
+  }
+  if (days >= OVERDUE_DAYS) {
+    return {
+      avatar: '#D97706',
+      accent: isDark ? '#FBBF24' : '#D97706',
+      pillBg: isDark ? 'rgba(245,158,11,0.16)' : '#FEF3C7',
+      pillText: isDark ? '#FCD34D' : '#B45309',
+    };
+  }
+  return {
+    avatar: '#059669',
+    accent: isDark ? '#34D399' : '#059669',
+    pillBg: isDark ? 'rgba(16,185,129,0.15)' : '#ECFDF5',
+    pillText: isDark ? '#6EE7B7' : '#047857',
+  };
 };
 
 const initialsOf = (name: string) =>
@@ -228,8 +248,19 @@ export const KhataScreen: React.FC = () => {
   const renderCard = (customer: CustomerKhata, index?: number) => {
     const days = daysSince(getLastActivityDate(customer));
     const settled = customer.totalDebt <= 0;
-    const band = ageBand(days);
-    const fillPct = settled ? 0 : Math.min(100, Math.max(4, (days / METER_FULL_DAYS) * 100));
+    const band = ageBand(days, isDark);
+    const paidAmount = (customer.transactions || [])
+      .filter((tx) => tx.type === 'payment' || tx.type === 'payment_received')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const remainingAmount = Math.max(0, customer.totalDebt);
+    const totalBilled = paidAmount + remainingAmount;
+    const paidPct = totalBilled > 0 ? Math.min(100, Math.round((paidAmount / totalBilled) * 100)) : 0;
+    const daysText = settled
+      ? t('khatSettled')
+      : days === 0
+        ? t('khatToday')
+        : `${days} ${days === 1 ? t('khatDayOne') : t('khatDayMany')} ${t('khatDaysPastSuffix')}`;
+
     return (
       <Pressable
         key={customer.id}
@@ -248,53 +279,115 @@ export const KhataScreen: React.FC = () => {
           <View
             style={[
               styles.avatar,
-              { backgroundColor: settled ? '#94A3B8' : band.avatar },
+              { backgroundColor: settled ? '#64748B' : band.avatar },
             ]}>
             <Text style={styles.avatarText}>{initialsOf(customer.name)}</Text>
           </View>
-          <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>
-            {customer.name}
-          </Text>
-          <Text style={[styles.cardAmount, { color: settled ? theme.textMuted : theme.text }]}>
-            {sym} {Math.abs(customer.totalDebt).toLocaleString()}
-          </Text>
+          <View style={styles.cardIdentity}>
+            <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>
+              {customer.name}
+            </Text>
+            <View
+              style={[
+                styles.daysPill,
+                {
+                  backgroundColor: settled
+                    ? isDark
+                      ? 'rgba(16,185,129,0.14)'
+                      : '#ECFDF5'
+                    : band.pillBg,
+                },
+              ]}>
+              <Ionicons
+                name={settled ? 'checkmark-circle' : 'time-outline'}
+                size={11.5}
+                color={settled ? (isDark ? '#6EE7B7' : '#047857') : band.pillText}
+              />
+              <Text
+                style={[
+                  styles.daysPillText,
+                  { color: settled ? (isDark ? '#6EE7B7' : '#047857') : band.pillText },
+                ]}
+                numberOfLines={1}>
+                {daysText}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.cardBalanceWrap}>
+            <Text style={[styles.cardBalanceCaption, { color: theme.textMuted }]}>
+              {t('khatRemainingLabel')}
+            </Text>
+            <Text
+              style={[
+                styles.cardAmount,
+                { color: settled ? (isDark ? '#34D399' : '#059669') : theme.text },
+              ]}
+              numberOfLines={1}>
+              {sym} {remainingAmount.toLocaleString()}
+            </Text>
+          </View>
         </View>
-        <View style={styles.meterRow}>
+
+        <View
+          style={[
+            styles.ledgerBox,
+            {
+              backgroundColor: isDark ? 'rgba(255,255,255,0.035)' : '#F8FAFC',
+              borderColor: isDark ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+            },
+          ]}>
+          <View style={styles.ledgerAmountsRow}>
+            <View style={styles.ledgerStat}>
+              <View style={[styles.ledgerDot, { backgroundColor: '#059669' }]} />
+              <Text style={[styles.ledgerStatLabel, { color: theme.textMuted }]}>
+                {t('khatPaidLabel')}:{' '}
+              </Text>
+              <Text
+                style={[
+                  styles.ledgerStatValue,
+                  { color: isDark ? '#34D399' : '#059669' },
+                ]}
+                numberOfLines={1}>
+                {sym} {paidAmount.toLocaleString()}
+              </Text>
+            </View>
+            <View style={styles.ledgerStat}>
+              <View
+                style={[
+                  styles.ledgerDot,
+                  { backgroundColor: settled ? '#059669' : band.accent },
+                ]}
+              />
+              <Text style={[styles.ledgerStatLabel, { color: theme.textMuted }]}>
+                {t('khatRemainingLabel')}:{' '}
+              </Text>
+              <Text
+                style={[
+                  styles.ledgerStatValue,
+                  { color: settled ? (isDark ? '#34D399' : '#059669') : theme.text },
+                ]}
+                numberOfLines={1}>
+                {sym} {remainingAmount.toLocaleString()}
+              </Text>
+            </View>
+          </View>
           <View
             style={[
               styles.meterTrack,
               {
                 backgroundColor: isDark ? '#334155' : '#E2E8F0',
-                // RTL mirror (Khata cycle): the age fill must grow from the
-                // right in Urdu, matching reading direction (render QA fix).
                 flexDirection: 'row',
                 justifyContent: isUrdu ? 'flex-end' : 'flex-start',
               },
             ]}>
-            {!settled && (
-              <View style={[styles.meterFill, { width: `${fillPct}%`, backgroundColor: band.fill }]} />
+            {paidPct > 0 && (
+              <View
+                style={[
+                  styles.meterFill,
+                  { width: `${paidPct}%`, backgroundColor: '#059669' },
+                ]}
+              />
             )}
-          </View>
-          <View
-            style={[
-              styles.daysPill,
-              {
-                backgroundColor: settled
-                  ? isDark
-                    ? '#334155'
-                    : '#F1F5F9'
-                  : band.pillBg,
-              },
-            ]}>
-            <Text
-              style={[
-                styles.daysPillText,
-                { color: settled ? theme.textMuted : band.pillText },
-              ]}>
-              {settled
-                ? t('khatSettled')
-                : `${days} ${days === 1 ? t('khatDayOne') : t('khatDayMany')}`}
-            </Text>
           </View>
         </View>
       </Pressable>
@@ -366,7 +459,12 @@ export const KhataScreen: React.FC = () => {
             height={42}
           />
 
-          <View style={styles.filtersRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.filtersRow}
+            style={{ direction: isUrdu ? 'rtl' : 'ltr' }}>
             {filterChips.map((chip) => {
               const active = selectedFilter === chip.key;
               return (
@@ -400,13 +498,14 @@ export const KhataScreen: React.FC = () => {
                             : '#047857'
                           : theme.text,
                       },
-                    ]}>
+                    ]}
+                    numberOfLines={1}>
                     {chip.label}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         </View>
 
         {/* List header */}
@@ -537,8 +636,8 @@ const styles = StyleSheet.create({
   filtersRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
+    paddingEnd: 4,
   },
   filterPill: {
     flexDirection: 'row',
@@ -580,7 +679,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderCurve: 'continuous',
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
   },
   cardTop: {
     flexDirection: 'row',
@@ -588,9 +692,9 @@ const styles = StyleSheet.create({
     gap: 11,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 13,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
@@ -600,43 +704,89 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-  cardName: {
+  cardIdentity: {
     flex: 1,
-    fontSize: 15,
+    minWidth: 0,
+    gap: 4,
+  },
+  cardName: {
+    fontSize: 15.5,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
+  daysPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+  },
+  daysPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cardBalanceWrap: {
+    alignItems: 'flex-end',
+    gap: 1,
+  },
+  cardBalanceCaption: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
   cardAmount: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '800',
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   },
-  meterRow: {
+  ledgerBox: {
+    marginTop: 11,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 7,
+  },
+  ledgerAmountsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
-    paddingStart: 51,
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  ledgerStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+  },
+  ledgerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginEnd: 5,
+  },
+  ledgerStatLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  ledgerStatValue: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   meterTrack: {
-    flex: 1,
-    height: 7,
-    borderRadius: 4,
+    width: '100%',
+    height: 6,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   meterFill: {
     height: '100%',
-    borderRadius: 4,
-  },
-  daysPill: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  daysPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    borderRadius: 3,
   },
   fab: {
     position: 'absolute',

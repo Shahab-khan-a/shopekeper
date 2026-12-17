@@ -3,257 +3,257 @@ import { HeldCart } from '@/components/HeldCartsModal';
 
 export const SAMPLE_PRODUCTS: Product[] = [
   {
-    id: 'prod_shan_masala',
-    name: 'Shan Bombay Biryani Masala 50g',
-    nameUrdu: 'شان بمبئی بریانی مصالحہ',
+    id: 'prod_biryani_masala',
+    name: 'Biryani Masala 50g',
+    nameUrdu: 'بریانی مصالحہ 50 گرام',
     price: 140,
     costPrice: 115,
     stock: 55,
     category: 'Spices',
     unit: 'packet',
     barcode: '896400000101',
-    image: 'prod_shan_masala',
-    imageUri: 'prod_shan_masala',
+    image: 'prod_biryani_masala',
+    imageUri: 'prod_biryani_masala',
     createdAt: Date.now() - 30 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_olpers_milk',
-    name: "Olper's Milk 1 Litre Full Cream",
-    nameUrdu: 'اولپرز دودھ 1 لیٹر',
+    id: 'prod_fresh_milk',
+    name: 'Fresh Milk 1 Litre',
+    nameUrdu: 'تازہ دودھ 1 لیٹر',
     price: 290,
     costPrice: 255,
     stock: 50,
     category: 'Dairy',
     unit: 'litre',
     barcode: '896400000202',
-    image: 'prod_olpers_milk',
-    imageUri: 'prod_olpers_milk',
+    image: 'prod_fresh_milk',
+    imageUri: 'prod_fresh_milk',
     createdAt: Date.now() - 25 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_tapal_tea',
-    name: 'Tapal Danedar Tea 950g Pack',
-    nameUrdu: 'تپال دانے دار چائے 950 گرام',
+    id: 'prod_black_tea',
+    name: 'Black Tea Leaves 950g',
+    nameUrdu: 'چائے کی پتی 950 گرام',
     price: 1550,
     costPrice: 1380,
     stock: 35,
     category: 'Kiryana',
     unit: 'packet',
     barcode: '896400000303',
-    image: 'prod_tapal_tea',
-    imageUri: 'prod_tapal_tea',
+    image: 'prod_black_tea',
+    imageUri: 'prod_black_tea',
     createdAt: Date.now() - 20 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_habib_oil',
-    name: 'Habib Cooking Oil 5 Litre Can',
-    nameUrdu: 'حبیب ککنگ آئل 5 لیٹر کین',
+    id: 'prod_cooking_oil',
+    name: 'Cooking Oil 5 Litre',
+    nameUrdu: 'کوکنگ آئل 5 لیٹر',
     price: 2650,
     costPrice: 2400,
     stock: 25,
     category: 'Grocery',
     unit: 'litre',
     barcode: '896400000404',
-    image: 'prod_habib_oil',
-    imageUri: 'prod_habib_oil',
+    image: 'prod_cooking_oil',
+    imageUri: 'prod_cooking_oil',
     createdAt: Date.now() - 18 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_pepsi_15l',
-    name: 'Pepsi 1.5 Litre Bottle',
-    nameUrdu: 'پیپسی 1.5 لیٹر بوتل',
+    id: 'prod_cola_drink',
+    name: 'Cola Drink 1.5 Litre',
+    nameUrdu: 'کولا ڈرنک 1.5 لیٹر',
     price: 180,
     costPrice: 150,
     stock: 45,
     category: 'Beverages',
     unit: 'piece',
     barcode: '896400000505',
-    image: 'prod_pepsi_15l',
-    imageUri: 'prod_pepsi_15l',
+    image: 'prod_cola_drink',
+    imageUri: 'prod_cola_drink',
     createdAt: Date.now() - 15 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_lays_masala',
-    name: 'Lays French Cheese Large 60g',
-    nameUrdu: 'لیز فرینچ چیز 60 گرام',
+    id: 'prod_potato_chips',
+    name: 'Crispy Potato Chips 60g',
+    nameUrdu: 'آلو کے چپس 60 گرام',
     price: 100,
     costPrice: 82,
     stock: 60,
     category: 'Snacks',
     unit: 'packet',
     barcode: '896400000606',
-    image: 'prod_lays_masala',
-    imageUri: 'prod_lays_masala',
+    image: 'prod_potato_chips',
+    imageUri: 'prod_potato_chips',
     createdAt: Date.now() - 12 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_rooh_afza',
-    name: 'Rooh Afza Syrup 800ml Bottle',
-    nameUrdu: 'روح افزا 800 ملی لیٹر',
+    id: 'prod_rose_syrup',
+    name: 'Rose Sharbat Syrup 800ml',
+    nameUrdu: 'گلاب شربت 800 ملی لیٹر',
     price: 420,
     costPrice: 360,
     stock: 25,
     category: 'Beverages',
     unit: 'piece',
     barcode: '896400000707',
-    image: 'prod_rooh_afza',
-    imageUri: 'prod_rooh_afza',
+    image: 'prod_rose_syrup',
+    imageUri: 'prod_rose_syrup',
     createdAt: Date.now() - 10 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_national_ketchup',
-    name: 'National Tomato Ketchup 500g Pouch',
-    nameUrdu: 'نیشنل ٹماٹو کیچپ 500 گرام',
+    id: 'prod_tomato_ketchup',
+    name: 'Tomato Ketchup 500g',
+    nameUrdu: 'ٹماٹو کیچپ 500 گرام',
     price: 320,
     costPrice: 275,
     stock: 30,
     category: 'Grocery',
     unit: 'packet',
     barcode: '896400000808',
-    image: 'prod_national_ketchup',
-    imageUri: 'prod_national_ketchup',
+    image: 'prod_tomato_ketchup',
+    imageUri: 'prod_tomato_ketchup',
     createdAt: Date.now() - 8 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_dawn_bread',
-    name: 'Dawn Plain Bread Family Size',
-    nameUrdu: 'ڈان پلین بریڈ فیملی سائز',
+    id: 'prod_bakery_bread',
+    name: 'Fresh Bakery Bread',
+    nameUrdu: 'تازہ ڈبل روٹی',
     price: 210,
     costPrice: 180,
     stock: 35,
     category: 'Bakery',
     unit: 'piece',
     barcode: '896400000909',
-    image: 'prod_dawn_bread',
-    imageUri: 'prod_dawn_bread',
+    image: 'prod_bakery_bread',
+    imageUri: 'prod_bakery_bread',
     createdAt: Date.now() - 5 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_lux_soap',
-    name: 'Lux Velvet Touch Soap 140g',
-    nameUrdu: 'لکس صابن 140 گرام',
+    id: 'prod_bath_soap',
+    name: 'Natural Bath Soap 140g',
+    nameUrdu: 'نہانے کا صابن 140 گرام',
     price: 160,
     costPrice: 135,
     stock: 50,
     category: 'Personal Care',
     unit: 'piece',
     barcode: '896400001010',
-    image: 'prod_lux_soap',
-    imageUri: 'prod_lux_soap',
+    image: 'prod_bath_soap',
+    imageUri: 'prod_bath_soap',
     createdAt: Date.now() - 2 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_surf_excel',
-    name: 'Surf Excel Quick Wash 1kg',
-    nameUrdu: 'سرف ایکسل 1 کلو',
+    id: 'prod_washing_powder',
+    name: 'Washing Powder 1kg',
+    nameUrdu: 'کپڑے دھونے کا پاؤڈر 1 کلو',
     price: 680,
     costPrice: 590,
     stock: 30,
     category: 'Kiryana',
     unit: 'packet',
     barcode: '896400001111',
-    image: 'prod_surf_excel',
-    imageUri: 'prod_surf_excel',
+    image: 'prod_washing_powder',
+    imageUri: 'prod_washing_powder',
     createdAt: Date.now() - 14 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_dalda_ghee',
-    name: 'Dalda Banaspati Ghee 1kg Pouch',
-    nameUrdu: 'ڈالڈا بناسپتی گھی 1 کلو',
+    id: 'prod_cooking_ghee',
+    name: 'Pure Cooking Ghee 1kg',
+    nameUrdu: 'خالص گھی 1 کلو',
     price: 540,
     costPrice: 485,
     stock: 35,
     category: 'Grocery',
     unit: 'packet',
     barcode: '896400001212',
-    image: 'prod_dalda_ghee',
-    imageUri: 'prod_dalda_ghee',
+    image: 'prod_cooking_ghee',
+    imageUri: 'prod_cooking_ghee',
     createdAt: Date.now() - 16 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_everyday_milk',
-    name: 'Nestle Everyday Tea Whitener 400g',
-    nameUrdu: 'نیسلے ایوری ڈے چائے وائٹنر 400 گرام',
+    id: 'prod_tea_whitener',
+    name: 'Tea Whitener 400g',
+    nameUrdu: 'چائے وائٹنر 400 گرام',
     price: 640,
     costPrice: 565,
     stock: 30,
     category: 'Dairy',
     unit: 'packet',
     barcode: '896400001313',
-    image: 'prod_everyday_milk',
-    imageUri: 'prod_everyday_milk',
+    image: 'prod_tea_whitener',
+    imageUri: 'prod_tea_whitener',
     createdAt: Date.now() - 19 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_kolson_macaroni',
-    name: 'Kolson Macaroni Elbow 400g',
-    nameUrdu: 'کولسن میکرونی 400 گرام',
+    id: 'prod_pasta_macaroni',
+    name: 'Pasta & Macaroni 400g',
+    nameUrdu: 'پاستا میکرونی 400 گرام',
     price: 240,
     costPrice: 195,
     stock: 2, // Low stock triggers visual alert in dashboard!
     category: 'Grocery',
     unit: 'packet',
     barcode: '896400001414',
-    image: 'prod_kolson_macaroni',
-    imageUri: 'prod_kolson_macaroni',
+    image: 'prod_pasta_macaroni',
+    imageUri: 'prod_pasta_macaroni',
     createdAt: Date.now() - 22 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_dettol_liquid',
-    name: 'Dettol Antiseptic Liquid 250ml',
-    nameUrdu: 'ڈیٹول اینٹی سیپٹک لیکوڈ 250 ملی',
+    id: 'prod_antiseptic_liquid',
+    name: 'Antiseptic Liquid 250ml',
+    nameUrdu: 'جراثیم کش محلول 250 ملی',
     price: 490,
     costPrice: 420,
     stock: 3, // Low stock triggers visual alert in dashboard!
     category: 'Personal Care',
     unit: 'piece',
     barcode: '896400001515',
-    image: 'prod_dettol_liquid',
-    imageUri: 'prod_dettol_liquid',
+    image: 'prod_antiseptic_liquid',
+    imageUri: 'prod_antiseptic_liquid',
     createdAt: Date.now() - 26 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
   },
   {
-    id: 'prod_super_basmati',
-    name: 'Super Kernel Basmati Rice 5kg',
-    nameUrdu: 'سپر کرنل باسمتی چاول 5 کلو',
+    id: 'prod_basmati_rice',
+    name: 'Basmati Rice 5kg',
+    nameUrdu: 'باسمتی چاول 5 کلو',
     price: 1950,
     costPrice: 1720,
     stock: 30,
     category: 'Kiryana',
     unit: 'packet',
     barcode: '896400001616',
-    image: 'prod_super_basmati',
-    imageUri: 'prod_super_basmati',
+    image: 'prod_basmati_rice',
+    imageUri: 'prod_basmati_rice',
     createdAt: Date.now() - 28 * 86400000,
     updatedAt: Date.now(),
     syncStatus: 'synced',
@@ -287,7 +287,7 @@ export const SAMPLE_KHATA: CustomerKhata[] = [
         date: new Date(Date.now() - 86400000 * 2).toISOString(),
         type: 'payment',
         amount: 1050,
-        note: 'Cash repayment received via EasyPaisa',
+        note: 'Cash repayment received via mobile wallet',
       },
     ],
   },
@@ -405,7 +405,7 @@ export const SAMPLE_KHATA: CustomerKhata[] = [
         date: new Date(Date.now() - 3600000 * 12).toISOString(),
         type: 'payment',
         amount: 1150,
-        note: 'Full payment received via JazzCash',
+        note: 'Full payment received via mobile wallet',
       },
     ],
   },
@@ -465,20 +465,20 @@ export const SAMPLE_SHOP_SETTINGS: Partial<ShopSettings> = {
  * 4. Customers' Khata balances are preserved cleanly (3 unsettled, 3 settled).
  */
 export function generateDemoSalesInputs(products: Product[]): CompleteSaleInput[] {
-  const pShan = products.find((p) => p.id === 'prod_shan_masala') || products[0];
-  const pOlpers = products.find((p) => p.id === 'prod_olpers_milk') || products[1];
-  const pTea = products.find((p) => p.id === 'prod_tapal_tea') || products[2];
-  const pOil = products.find((p) => p.id === 'prod_habib_oil') || products[3];
-  const pPepsi = products.find((p) => p.id === 'prod_pepsi_15l') || products[4];
-  const pLays = products.find((p) => p.id === 'prod_lays_masala') || products[5];
-  const pRooh = products.find((p) => p.id === 'prod_rooh_afza') || products[6];
-  const pKetchup = products.find((p) => p.id === 'prod_national_ketchup') || products[7];
-  const pBread = products.find((p) => p.id === 'prod_dawn_bread') || products[8];
-  const pLux = products.find((p) => p.id === 'prod_lux_soap') || products[9];
-  const pSurf = products.find((p) => p.id === 'prod_surf_excel') || products[10];
-  const pGhee = products.find((p) => p.id === 'prod_dalda_ghee') || products[11];
-  const pRice = products.find((p) => p.id === 'prod_super_basmati') || products[15];
-  const pDettol = products.find((p) => p.id === 'prod_dettol_liquid') || products[14];
+  const pShan = products.find((p) => p.id === 'prod_biryani_masala') || products[0];
+  const pOlpers = products.find((p) => p.id === 'prod_fresh_milk') || products[1];
+  const pTea = products.find((p) => p.id === 'prod_black_tea') || products[2];
+  const pOil = products.find((p) => p.id === 'prod_cooking_oil') || products[3];
+  const pPepsi = products.find((p) => p.id === 'prod_cola_drink') || products[4];
+  const pLays = products.find((p) => p.id === 'prod_potato_chips') || products[5];
+  const pRooh = products.find((p) => p.id === 'prod_rose_syrup') || products[6];
+  const pKetchup = products.find((p) => p.id === 'prod_tomato_ketchup') || products[7];
+  const pBread = products.find((p) => p.id === 'prod_bakery_bread') || products[8];
+  const pLux = products.find((p) => p.id === 'prod_bath_soap') || products[9];
+  const pSurf = products.find((p) => p.id === 'prod_washing_powder') || products[10];
+  const pGhee = products.find((p) => p.id === 'prod_cooking_ghee') || products[11];
+  const pRice = products.find((p) => p.id === 'prod_basmati_rice') || products[15];
+  const pDettol = products.find((p) => p.id === 'prod_antiseptic_liquid') || products[14];
 
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -835,10 +835,10 @@ export function generateDemoSalesInputs(products: Product[]): CompleteSaleInput[
   ];
 }
 
-// ── DEMO ACTIVE POS BILL & PARKED BILLS FOR PLAY STORE SCREENSHOTS ──
+// ── DEMO ACTIVE POS BILL & PARKED BILLS ──
 export const SAMPLE_ACTIVE_CART: CartItem[] = [
   {
-    product: SAMPLE_PRODUCTS[1], // Olper's Milk 1L (Rs. 290)
+    product: SAMPLE_PRODUCTS[1], // Fresh Milk 1 Litre (Rs. 290)
     productId: SAMPLE_PRODUCTS[1].id,
     name: SAMPLE_PRODUCTS[1].name,
     nameUrdu: SAMPLE_PRODUCTS[1].nameUrdu,
@@ -848,7 +848,7 @@ export const SAMPLE_ACTIVE_CART: CartItem[] = [
     total: 580,
   },
   {
-    product: SAMPLE_PRODUCTS[2], // Tapal Danedar Tea 950g (Rs. 1550)
+    product: SAMPLE_PRODUCTS[2], // Black Tea Leaves 950g (Rs. 1550)
     productId: SAMPLE_PRODUCTS[2].id,
     name: SAMPLE_PRODUCTS[2].name,
     nameUrdu: SAMPLE_PRODUCTS[2].nameUrdu,
@@ -858,7 +858,7 @@ export const SAMPLE_ACTIVE_CART: CartItem[] = [
     total: 1550,
   },
   {
-    product: SAMPLE_PRODUCTS[8], // Dawn Plain Bread Family Size (Rs. 210)
+    product: SAMPLE_PRODUCTS[8], // Fresh Bakery Bread (Rs. 210)
     productId: SAMPLE_PRODUCTS[8].id,
     name: SAMPLE_PRODUCTS[8].name,
     nameUrdu: SAMPLE_PRODUCTS[8].nameUrdu,
@@ -868,7 +868,7 @@ export const SAMPLE_ACTIVE_CART: CartItem[] = [
     total: 210,
   },
   {
-    product: SAMPLE_PRODUCTS[5], // Lays French Cheese 60g (Rs. 100)
+    product: SAMPLE_PRODUCTS[5], // Crispy Potato Chips 60g (Rs. 100)
     productId: SAMPLE_PRODUCTS[5].id,
     name: SAMPLE_PRODUCTS[5].name,
     nameUrdu: SAMPLE_PRODUCTS[5].nameUrdu,
@@ -887,7 +887,7 @@ export const SAMPLE_HELD_CARTS: HeldCart[] = [
     customerPhone: '0301-7654321',
     items: [
       {
-        product: SAMPLE_PRODUCTS[0], // Shan Masala (Rs. 140)
+        product: SAMPLE_PRODUCTS[0], // Biryani Masala (Rs. 140)
         productId: SAMPLE_PRODUCTS[0].id,
         name: SAMPLE_PRODUCTS[0].name,
         nameUrdu: SAMPLE_PRODUCTS[0].nameUrdu,
@@ -897,7 +897,7 @@ export const SAMPLE_HELD_CARTS: HeldCart[] = [
         total: 420,
       },
       {
-        product: SAMPLE_PRODUCTS[3], // Habib Cooking Oil 5L (Rs. 2650)
+        product: SAMPLE_PRODUCTS[3], // Cooking Oil 5L (Rs. 2650)
         productId: SAMPLE_PRODUCTS[3].id,
         name: SAMPLE_PRODUCTS[3].name,
         nameUrdu: SAMPLE_PRODUCTS[3].nameUrdu,

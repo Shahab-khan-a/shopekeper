@@ -43,7 +43,11 @@ export function buildThermalReceiptHTML(
   userDisplayName?: string,
   width: '58mm' | '80mm' = '80mm'
 ): string {
-  const dynamicShopName = settings.shopName || (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
+  const dynamicShopName =
+    (language === 'ur' && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName) ||
+    (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
+  const dynamicBusinessType = settings.businessType || '';
+  const dynamicOwnerName = settings.ownerName || '';
   const dynamicAddress = settings.address || '';
   const dynamicPhone = settings.phone || '';
   const customerDisplayName = sale.customerName || 'Walk-in Customer';
@@ -148,6 +152,7 @@ export function buildThermalReceiptHTML(
       </head>
       <body>
         <div class="center store-title">${dynamicShopName}</div>
+        ${dynamicBusinessType ? `<div class="center subtext">${dynamicBusinessType}</div>` : ''}
         ${dynamicAddress ? `<div class="center subtext">${dynamicAddress}</div>` : ''}
         ${dynamicPhone ? `<div class="center subtext">Tel: ${dynamicPhone}</div>` : ''}
 
@@ -165,6 +170,7 @@ export function buildThermalReceiptHTML(
           <span>Customer:</span>
           <span class="bold">${customerDisplayName}</span>
         </div>
+        ${dynamicOwnerName ? `<div class="row"><span>${language === 'ur' ? 'مالک / کیشیئر:' : 'Served by:'}</span><span>${dynamicOwnerName}</span></div>` : ''}
 
         <div class="divider"></div>
 

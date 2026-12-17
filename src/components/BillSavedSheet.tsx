@@ -102,7 +102,9 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
 
   if (!sale) return null;
 
-  const shopName = settings.shopName || (user?.displayName ? `${user.displayName}'s Store` : 'My Store');
+  const shopName =
+    (isUrdu && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName) ||
+    (user?.displayName ? `${user.displayName}'s Store` : 'My Store');
   const formattedDate = new Date(sale.date).toLocaleString(isUrdu ? 'ur-PK' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -263,6 +265,11 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
               <Text style={{ textAlign: 'center', fontSize: 16.5, fontWeight: '900', color: '#111827' }} numberOfLines={1}>
                 {shopName}
               </Text>
+              {!!settings.businessType && (
+                <Text style={{ textAlign: 'center', fontSize: 11, fontWeight: '600', color: '#4B5563', marginTop: 1 }} numberOfLines={1}>
+                  {settings.businessType}
+                </Text>
+              )}
               {!!settings.address && (
                 <Text style={{ textAlign: 'center', fontSize: 11, color: '#6B7280', marginTop: 2 }} numberOfLines={1}>
                   {settings.address}
@@ -279,6 +286,12 @@ export const BillSavedSheet: React.FC<BillSavedSheetProps> = ({ sale, visible, o
                 </Text>
                 <Text style={{ fontSize: 11.5, color: '#6B7280' }}>{formattedDate}</Text>
               </View>
+              {!!settings.ownerName && (
+                <Text style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }} numberOfLines={1}>
+                  {isUrdu ? 'کیشیئر / مالک: ' : 'By: '}
+                  <Text style={{ fontWeight: '700', color: '#374151' }}>{settings.ownerName}</Text>
+                </Text>
+              )}
               {!!sale.customerName && (
                 <Text style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }} numberOfLines={1}>
                   Customer: <Text style={{ fontWeight: '700', color: '#374151' }}>{sale.customerName}</Text>

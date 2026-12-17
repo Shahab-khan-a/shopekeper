@@ -64,6 +64,7 @@ export const ProductsScreen: React.FC = () => {
   const EMERALD = '#059669';
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [gridWidth, setGridWidth] = useState(0);
   const [selectedFilter, setSelectedFilter] = useState<ProductCategory | 'LowStock' | 'OutOfStock'>('All');
   const [actionProduct, setActionProduct] = useState<Product | null>(null);
   const [stockProduct, setStockProduct] = useState<Product | null>(null);
@@ -309,8 +310,34 @@ export const ProductsScreen: React.FC = () => {
 
   const showAttention =
     attentionProducts.length > 0 && selectedFilter === 'All' && !searchQuery;
-  const attnBg = isDark ? 'rgba(217,119,6,0.13)' : '#FFF6D9';
-  const attnBorder = isDark ? 'rgba(217,119,6,0.35)' : '#F2D57E';
+  const lowOnlyCount = Math.max(0, attentionProducts.length - outCount);
+  const hasOutOfStock = outCount > 0;
+  const attnBorder = isDark
+    ? hasOutOfStock
+      ? 'rgba(239,68,68,0.28)'
+      : 'rgba(245,158,11,0.28)'
+    : '#E2E8F0';
+  const attnHeaderBg = isDark
+    ? hasOutOfStock
+      ? 'rgba(239,68,68,0.12)'
+      : 'rgba(245,158,11,0.10)'
+    : hasOutOfStock
+      ? '#FEF2F2'
+      : '#FFF7ED';
+  const attnIconBg = isDark
+    ? hasOutOfStock
+      ? 'rgba(239,68,68,0.22)'
+      : 'rgba(245,158,11,0.22)'
+    : hasOutOfStock
+      ? '#FEE2E2'
+      : '#FFEDD5';
+  const attnAccent = hasOutOfStock
+    ? isDark
+      ? '#F87171'
+      : '#DC2626'
+    : isDark
+      ? '#FBBF24'
+      : '#D97706';
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -347,15 +374,55 @@ export const ProductsScreen: React.FC = () => {
           </View>
 
           {showAttention && (
-            <View style={[styles.attnCard, { backgroundColor: attnBg, borderColor: attnBorder }]}>
-              <View style={styles.attnHead}>
-                <Ionicons name="warning" size={16} color="#D97706" />
-                <Text style={[styles.attnTitle, { color: isDark ? '#FCD34D' : '#92400E' }]}>
+            <View style={[styles.attnCard, { backgroundColor: cardBg, borderColor: attnBorder }]}>
+              <View
+                style={[
+                  styles.attnHead,
+                  {
+                    backgroundColor: attnHeaderBg,
+                    borderBottomColor: isDark ? 'rgba(255,255,255,0.07)' : '#F1F5F9',
+                  },
+                ]}>
+                <View style={[styles.attnIconBadge, { backgroundColor: attnIconBg }]}>
+                  <Ionicons name="alert-circle" size={16} color={attnAccent} />
+                </View>
+                <Text style={[styles.attnTitle, { color: theme.text }]} numberOfLines={1}>
                   {t('prodsNeedsAttention')}
                 </Text>
-                <Text style={[styles.attnCount, { color: isDark ? '#FCD34D' : '#B45309' }]}>
-                  {attentionProducts.length}
-                </Text>
+                <View style={styles.attnSummaryBadges}>
+                  {outCount > 0 && (
+                    <View
+                      style={[
+                        styles.attnMetricPill,
+                        { backgroundColor: isDark ? 'rgba(239,68,68,0.22)' : '#FEE2E2' },
+                      ]}>
+                      <View style={[styles.attnMetricDot, { backgroundColor: '#DC2626' }]} />
+                      <Text
+                        style={[
+                          styles.attnMetricText,
+                          { color: isDark ? '#FCA5A5' : '#B91C1C' },
+                        ]}>
+                        {outCount}
+                      </Text>
+                    </View>
+                  )}
+                  {lowOnlyCount > 0 && (
+                    <View
+                      style={[
+                        styles.attnMetricPill,
+                        { backgroundColor: isDark ? 'rgba(245,158,11,0.22)' : '#FFEDD5' },
+                      ]}>
+                      <View style={[styles.attnMetricDot, { backgroundColor: '#D97706' }]} />
+                      <Text
+                        style={[
+                          styles.attnMetricText,
+                          { color: isDark ? '#FCD34D' : '#B45309' },
+                        ]}>
+                        {lowOnlyCount}
+                      </Text>
+                    </View>
+                  )}
+                </View>
               </View>
               <ScrollView
                 horizontal
@@ -364,19 +431,41 @@ export const ProductsScreen: React.FC = () => {
                 style={{ direction: isUrdu ? 'rtl' : 'ltr' }}>
                 {attentionProducts.map((p, idx) => {
                   const w = stockWord(p);
+                  const isOut = p.stock <= 0;
+                  const itemBg = isDark
+                    ? isOut
+                      ? 'rgba(239,68,68,0.09)'
+                      : 'rgba(245,158,11,0.08)'
+                    : isOut
+                      ? '#FEF2F2'
+                      : '#FFF8F1';
+                  const itemBorder = isDark
+                    ? isOut
+                      ? 'rgba(239,68,68,0.26)'
+                      : 'rgba(245,158,11,0.24)'
+                    : isOut
+                      ? '#FECACA'
+                      : '#FED7AA';
                   return (
                     <View
                       key={p.id}
                       ref={idx === 0 ? firstAttnRef : undefined}
-                      style={[styles.attnItem, { backgroundColor: cardBg, borderColor: softBorder }]}>
+                      style={[
+                        styles.attnItem,
+                        { backgroundColor: itemBg, borderColor: itemBorder },
+                      ]}>
                       <View style={styles.attnTopRow}>
-                        <View style={[styles.attnThumb, { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' }]}>
+                        <View
+                          style={[
+                            styles.attnThumb,
+                            { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' },
+                          ]}>
                           <ProductImage
                             uri={p.image || p.imageUri}
                             productId={p.id}
                             style={styles.attnThumbImg}
                             resizeMode="cover"
-                            fallbackColor={EMERALD}
+                            fallbackColor={isOut ? '#DC2626' : '#D97706'}
                             fallbackSize={20}
                             iconName={productIconFor(p.name, p.category)}
                           />
@@ -385,7 +474,17 @@ export const ProductsScreen: React.FC = () => {
                           <Text style={[styles.attnName, { color: theme.text }]} numberOfLines={2}>
                             {isUrdu && p.nameUrdu ? p.nameUrdu : p.name}
                           </Text>
-                          <Text style={[styles.attnStock, { color: w.color }]}>{w.label}</Text>
+                          <View style={styles.attnStockRow}>
+                            <View
+                              style={[
+                                styles.attnStockDot,
+                                { backgroundColor: isOut ? '#DC2626' : '#D97706' },
+                              ]}
+                            />
+                            <Text style={[styles.attnStock, { color: w.color }]} numberOfLines={1}>
+                              {w.label}
+                            </Text>
+                          </View>
                         </View>
                       </View>
                       <Pressable
@@ -394,8 +493,9 @@ export const ProductsScreen: React.FC = () => {
                         accessibilityLabel={t('prodsAddStockA11y')}
                         style={({ pressed }) => [
                           styles.restockBtn,
-                          pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+                          pressed && { opacity: 0.86, transform: [{ scale: 0.97 }] },
                         ]}>
+                        <Ionicons name="add-circle-outline" size={15} color="#FFFFFF" />
                         <Text style={styles.restockBtnText}>
                           {t('prodsAddStock')}
                         </Text>
@@ -536,48 +636,88 @@ export const ProductsScreen: React.FC = () => {
                   })}
                 </View>
               ) : (
-              <View style={styles.productsGrid}>
-                {filteredProducts.map((product) => {
-                  const w = stockWord(product);
-                  const price = product.sellingPrice || product.price;
-                  return (
-                    <View key={product.id} style={styles.cardContainer}>
-                      <Pressable
-                        onPress={() => setActionProduct(product)}
-                        style={({ pressed }) => [
-                          styles.tile,
-                          { backgroundColor: cardBg, borderColor: softBorder },
-                          pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
-                        ]}>
-                        <View style={[styles.tileImgWrap, { backgroundColor: isDark ? '#1E293B' : '#F8F7F1' }]}>
-                          <ProductImage
-                            uri={product.image || product.imageUri}
-                            productId={product.id}
-                            style={styles.tileImg}
-                            resizeMode="cover"
-                            fallbackColor={EMERALD}
-                            fallbackSize={30}
-                            iconName={productIconFor(product.name, product.category)}
-                          />
-                        </View>
-                        <Text style={[styles.tileName, { color: theme.text }]} numberOfLines={3}>
-                          {isUrdu && product.nameUrdu ? product.nameUrdu : product.name}
-                        </Text>
-                        <Text
-                          style={[styles.tilePrice, { color: theme.text }]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.8}>
-                          {settings.currencySymbol} {price.toLocaleString()}
-                        </Text>
-                        <View style={[styles.tilePill, { backgroundColor: w.bg }]}>
-                          <Ionicons name="cube-outline" size={9} color={w.color} />
-                          <Text style={[styles.tilePillText, { color: w.color }]}>{w.label}</Text>
-                        </View>
-                      </Pressable>
+              <View
+                style={styles.productsGrid}
+                onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
+                {(() => {
+                  const gridGap = 9;
+                  const cols = gridWidth >= 560 ? 4 : 3;
+                  const computedTileWidth =
+                    gridWidth > 0
+                      ? Math.floor((gridWidth - gridGap * (cols - 1)) / cols)
+                      : null;
+                  const rows: Product[][] = [];
+                  for (let i = 0; i < filteredProducts.length; i += cols) {
+                    rows.push(filteredProducts.slice(i, i + cols));
+                  }
+                  return rows.map((row, rowIndex) => (
+                    <View key={`row-${rowIndex}`} style={[styles.productsGridRow, { gap: gridGap }]}>
+                      {row.map((product) => {
+                        const w = stockWord(product);
+                        const price = product.sellingPrice || product.price;
+                        return (
+                          <View
+                            key={product.id}
+                            style={
+                              computedTileWidth
+                                ? { width: computedTileWidth }
+                                : styles.cardContainer
+                            }>
+                            <Pressable
+                              onPress={() => setActionProduct(product)}
+                              style={({ pressed }) => [
+                                styles.tile,
+                                { backgroundColor: cardBg, borderColor: softBorder },
+                                pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
+                              ]}>
+                              <View style={styles.tileTop}>
+                                <View style={[styles.tileImgWrap, { backgroundColor: isDark ? '#1E293B' : '#F8FAFC' }]}>
+                                  <ProductImage
+                                    uri={product.image || product.imageUri}
+                                    productId={product.id}
+                                    style={styles.tileImg}
+                                    resizeMode="contain"
+                                    fallbackColor={EMERALD}
+                                    fallbackSize={32}
+                                    iconName={productIconFor(product.name, product.category)}
+                                  />
+                                </View>
+                                <View style={[styles.tileNameBox, isUrdu && styles.tileNameBoxUrdu]}>
+                                  <Text
+                                    style={[
+                                      styles.tileName,
+                                      isUrdu && styles.tileNameUrdu,
+                                      { color: theme.text },
+                                    ]}
+                                    numberOfLines={2}>
+                                    {isUrdu && product.nameUrdu ? product.nameUrdu : product.name}
+                                  </Text>
+                                </View>
+                              </View>
+                              <View style={styles.tileFooter}>
+                                <Text
+                                  style={[styles.tilePrice, { color: theme.text }]}
+                                  numberOfLines={1}
+                                  adjustsFontSizeToFit
+                                  minimumFontScale={0.8}>
+                                  {settings.currencySymbol} {price.toLocaleString()}
+                                </Text>
+                                <View style={[styles.tilePill, { backgroundColor: w.bg }]}>
+                                  <Ionicons name="cube-outline" size={9.5} color={w.color} />
+                                  <Text
+                                    style={[styles.tilePillText, { color: w.color }]}
+                                    numberOfLines={1}>
+                                    {w.label}
+                                  </Text>
+                                </View>
+                              </View>
+                            </Pressable>
+                          </View>
+                        );
+                      })}
                     </View>
-                  );
-                })}
+                  ));
+                })()}
               </View>
               )}
             </>
@@ -702,58 +842,93 @@ const styles = StyleSheet.create({
   menuItemSub: { fontSize: 11, fontWeight: '500' },
   menuDivider: { height: 1, marginHorizontal: 6, marginVertical: 2 },
   attnCard: {
-    marginTop: 14,
+    marginTop: 12,
     borderRadius: 18,
     borderCurve: 'continuous',
-    borderWidth: 1.5,
-    paddingTop: 12,
-    paddingBottom: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
   },
   attnHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    marginBottom: 10,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
   },
-  attnTitle: { fontSize: 14.5, fontWeight: '800', flex: 1 },
-  attnCount: { fontSize: 13, fontWeight: '800' },
-  attnRail: { gap: 9, paddingHorizontal: 12 },
+  attnIconBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attnTitle: { fontSize: 13.5, fontWeight: '800', flex: 1, letterSpacing: -0.1 },
+  attnSummaryBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  attnMetricPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.full,
+  },
+  attnMetricDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  attnMetricText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  attnRail: { gap: 10, padding: 12 },
   attnItem: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    // Two-row card (verification fix): the Add Stock button used to sit
-    // beside the name and left it only ~116px, so names still truncated to
-    // "Dettol / Antisepti…" at 300px wide. Name row now gets the full card
-    // width (~226px for text); the button is full-width below it.
-    width: 300,
+    justifyContent: 'space-between',
+    width: 224,
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
-    padding: 9,
+    padding: 10,
   },
-  attnTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  attnTopRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   attnThumb: {
-    width: 46,
-    height: 46,
-    borderRadius: 11,
+    width: 42,
+    height: 42,
+    borderRadius: 10,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   attnThumbImg: { width: '100%', height: '100%' },
-  attnMid: { flex: 1, minWidth: 0, gap: 2 },
-  attnName: { fontSize: 14, fontWeight: '700' },
-  attnStock: { fontSize: 12, fontWeight: '800' },
+  attnMid: { flex: 1, minWidth: 0, gap: 3 },
+  attnName: { fontSize: 13, lineHeight: 16.5, fontWeight: '700' },
+  attnStockRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  attnStockDot: { width: 5, height: 5, borderRadius: 2.5 },
+  attnStock: { fontSize: 11.5, fontWeight: '800', flexShrink: 1 },
   restockBtn: {
-    backgroundColor: '#059669',
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginTop: 9,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#059669',
+    borderRadius: 9,
+    height: 34,
+    marginTop: 9,
   },
-  restockBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  restockBtnText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
   topActionBar: {
     paddingHorizontal: Spacing.lg,
     paddingTop: 12,
@@ -790,24 +965,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    flexDirection: 'column',
+    gap: 9,
     paddingBottom: 88,
   },
+  productsGridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
   cardContainer: {
-    width: Platform.select({ web: 'calc(25% - 6px)' as any, default: '23.6%' }),
+    width: Platform.select({ web: 'calc(33.333% - 6px)' as any, default: '31.2%' }),
   },
   tile: {
+    flex: 1,
+    justifyContent: 'space-between',
     borderRadius: 15,
     borderCurve: 'continuous',
     borderWidth: 1,
-    padding: 7,
+    padding: 8,
+    alignItems: 'center',
+  },
+  tileTop: {
+    width: '100%',
     alignItems: 'center',
   },
   tileImgWrap: {
     width: '100%',
-    height: 58,
+    aspectRatio: 4 / 3,
     borderRadius: 10,
     overflow: 'hidden',
     alignItems: 'center',
@@ -815,27 +999,48 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   tileImg: { width: '100%', height: '100%' },
-  // 2 lines + stretch (Products cycle): single-line 11.5px names had
-  // nowhere to grow at 1.3x font; tiles are content-height so they grow.
-  tileName: { fontSize: 12.5, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
+  // Uniform 2-line slot keeps every 3-col tile the same height across rows.
+  tileNameBox: {
+    minHeight: 33,
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+  },
+  tileNameBoxUrdu: {
+    minHeight: 42,
+  },
+  tileName: {
+    fontSize: 12.5,
+    lineHeight: 16.5,
+    fontWeight: '700',
+    textAlign: 'center',
+    alignSelf: 'stretch',
+  },
+  tileNameUrdu: {
+    lineHeight: 21,
+  },
+  tileFooter: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 5,
+  },
   tilePrice: {
     fontSize: 13.5,
     fontWeight: '800',
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    marginTop: 1,
   },
   tilePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     gap: 3,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: BorderRadius.full,
     marginTop: 5,
   },
-  tilePillText: { fontSize: 11, fontWeight: '700' },
+  tilePillText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
   productsList: { gap: 8, paddingBottom: 88 },
   listRow: {
     flexDirection: 'row',

@@ -315,13 +315,13 @@ export const ProductTile: React.FC<Props> = ({
       ref={photoRef}
       style={[
         rect ? styles.photoRect : styles.photoGrid,
-        { backgroundColor: tint.bg },
+        { backgroundColor: showPhoto ? (pal.dark ? '#1E293B' : '#F8FAFC') : tint.bg },
       ]}>
       {showPhoto ? (
         <Image
           source={localAsset ?? { uri: photoUri }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+          style={styles.photoImg}
+          resizeMode="contain"
           onError={() => setFailedUri(photoUri ?? null)}
         />
       ) : (
@@ -509,6 +509,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photoImg: {
+    width: '100%',
+    height: '100%',
   },
   photoInnerBorder: {
     position: 'absolute',
@@ -764,8 +768,8 @@ export const FlyClone: React.FC<{
       {fly.imageUri && !flyImgFailed ? (
         <Image
           source={{ uri: fly.imageUri }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+          style={styles.photoImg}
+          resizeMode="contain"
           onError={() => setFlyImgFailed(true)}
         />
       ) : (

@@ -472,6 +472,8 @@ export const SettingsScreen: React.FC = () => {
     updateSettings,
     clearStoreData,
     loadDemoData,
+    switchToRealShop,
+    isDemoMode,
     exportDataJSON,
     importDataJSON,
     language,
@@ -498,6 +500,7 @@ export const SettingsScreen: React.FC = () => {
   const [segContainerWidth, setSegContainerWidth] = useState(0);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const forceSyncSettingsRef = useRef(false);
   const segAnim = useRef(new Animated.Value(0)).current;
 
   const handleSegmentPress = (seg: Segment) => {
@@ -598,7 +601,8 @@ export const SettingsScreen: React.FC = () => {
 
   // Synchronize form fields whenever settings or user updates (e.g. from Firebase sync), protecting active user edits
   useEffect(() => {
-    if (isFormDirty) return;
+    if (isFormDirty && !forceSyncSettingsRef.current) return;
+    forceSyncSettingsRef.current = false;
     setProfileImage(settings.profileImage && !isGoogleAvatar(settings.profileImage) ? settings.profileImage : '');
     setShopName(settings.shopName);
     setShopNameUrdu(settings.shopNameUrdu);
@@ -1004,6 +1008,7 @@ export const SettingsScreen: React.FC = () => {
           style: 'destructive',
           icon: 'trash-outline',
           onPress: async () => {
+            forceSyncSettingsRef.current = true;
             await clearStoreData();
             showAlert({
               type: 'success',
@@ -1027,11 +1032,36 @@ export const SettingsScreen: React.FC = () => {
           text: t('setDemoLoadBtn'),
           icon: 'sparkles-outline',
           onPress: async () => {
+            forceSyncSettingsRef.current = true;
             await loadDemoData();
             showAlert({
               type: 'success',
               title: t('success'),
               message: t('setDemoLoadedMsg'),
+            });
+          },
+        },
+        { text: t('cancel'), style: 'cancel' },
+      ],
+    });
+  };
+
+  const handleSwitchToRealShop = () => {
+    showAlert({
+      type: 'info',
+      title: t('setStartFreshConfirmTitle'),
+      message: t('setStartFreshConfirmMsg'),
+      buttons: [
+        {
+          text: t('setStartFreshConfirmBtn'),
+          icon: 'storefront-outline',
+          onPress: async () => {
+            forceSyncSettingsRef.current = true;
+            await switchToRealShop();
+            showAlert({
+              type: 'success',
+              title: t('success'),
+              message: t('setStartFreshDoneMsg'),
             });
           },
         },
@@ -1664,6 +1694,13 @@ export const SettingsScreen: React.FC = () => {
                   label={t('shopNameUrduLabel')}
                   value={shopNameUrdu} onChangeText={setShopNameUrdu}
                   placeholder={user?.displayName ? `${user.displayName} اسٹور` : 'مثلاً: میری دکان'}
+                  theme={theme}
+                />
+                <StackedField
+                  icon="pricetag-outline" iconColor={theme.primary} iconBg={theme.primaryLight}
+                  label={t('businessTypeLabel')}
+                  value={businessType} onChangeText={setBusinessType}
+                  placeholder="e.g. General Store"
                   theme={theme}
                   last
                 />
@@ -2356,10 +2393,21 @@ export const SettingsScreen: React.FC = () => {
               </>
             )}
 
-            {/* Play Store Screenshot / Demo Data Section */}
+            {/* Demo & Store Data Section */}
             <Section title={t('setDemoSectionTitle')} theme={theme}>
+              {isDemoMode && (
+                <RowItem
+                  icon="storefront-outline"
+                  iconColor="#059669"
+                  iconBg="#D1FAE5"
+                  label={t('setStartFreshLabel')}
+                  sublabel={t('setStartFreshSublabel')}
+                  onPress={handleSwitchToRealShop}
+                  theme={theme}
+                />
+              )}
               <RowItem
-                icon="camera-outline"
+                icon="flask-outline"
                 iconColor="#7C3AED"
                 iconBg="#EDE9FE"
                 label={t('setDemoLoadLabel')}

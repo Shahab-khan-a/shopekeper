@@ -66,8 +66,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
 
   const isRefunded = sale.status === 'refunded' || !!sale.refundedAt;
 
-  const dynamicShopName = settings.shopName || (user?.displayName ? `${user.displayName}'s Store` : 'My Store');
-  const dynamicShopUrdu = settings.shopNameUrdu || (user?.displayName ? `${user.displayName} اسٹور` : 'میری دکان');
+  const dynamicShopName =
+    (language === 'ur' && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName) ||
+    (user?.displayName ? `${user.displayName}'s Store` : 'My Store');
+  const dynamicShopUrdu = settings.shopNameUrdu || '';
+  const dynamicBusinessType = settings.businessType || '';
+  const dynamicOwnerName = settings.ownerName || '';
   const dynamicAddress = settings.address || '';
   const dynamicPhone = settings.phone || '';
   const customerDisplayName = sale.customerName || (language === 'ur' ? 'عام گاہک' : 'Walk-in Customer');
@@ -401,7 +405,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
               </div>
               <div class="header-center">
                 <h1 class="store-title-en">${dynamicShopName}</h1>
-                <div class="tagline-en">Fresh Products • Better Prices • Your Trusted Shop</div>
+                ${dynamicBusinessType ? `<div class="tagline-en">${dynamicBusinessType}${dynamicOwnerName ? ` • ${dynamicOwnerName}` : ''}</div>` : `<div class="tagline-en">Fresh Products • Better Prices • Your Trusted Shop</div>`}
                 <div class="tagline-ur">تازہ اشیاء • مناسب قیمت • آپ کا بھروسہ</div>
               </div>
             </div>
@@ -562,7 +566,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, visible, onClo
   // Generate high-density thermal printer HTML (58mm/80mm ESC/POS compatible)
   // Generate WhatsApp formatted text message
   const buildWhatsAppMessage = () => {
-    const shopHeader = `*${dynamicShopUrdu}*\n*${dynamicShopName}*`;
+    const shopHeader =
+      dynamicShopUrdu && dynamicShopUrdu !== dynamicShopName
+        ? `*${dynamicShopUrdu}*\n*${dynamicShopName}*`
+        : `*${dynamicShopName}*`;
 
     let itemsList = '';
     sale.items.forEach((it, idx) => {
@@ -906,6 +913,11 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                     </View>
                   ) : null}
                   <Text style={styles.posStoreName}>{dynamicShopName}</Text>
+                  {dynamicBusinessType ? (
+                    <Text style={styles.posStoreMeta} numberOfLines={1}>
+                      {dynamicBusinessType}
+                    </Text>
+                  ) : null}
                   {dynamicAddress ? (
                     <Text style={styles.posStoreMeta} numberOfLines={2}>
                       {dynamicAddress}
@@ -940,6 +952,16 @@ ${settings.footerNote || 'Thank you for shopping with us! Please visit again.'}
                       {customerDisplayName}
                     </Text>
                   </View>
+                  {dynamicOwnerName ? (
+                    <View style={styles.posKvRow}>
+                      <Text style={styles.posKvLabel}>
+                        {language === 'ur' ? 'کیشیئر' : 'SERVED BY'}
+                      </Text>
+                      <Text style={styles.posKvValue} numberOfLines={1}>
+                        {dynamicOwnerName}
+                      </Text>
+                    </View>
+                  ) : null}
                   <View style={styles.posKvRow}>
                     <Text style={styles.posKvLabel}>
                       {language === 'ur' ? 'حالت' : 'STATUS'}

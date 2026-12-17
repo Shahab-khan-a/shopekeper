@@ -836,7 +836,12 @@ export const HistoryScreen: React.FC = () => {
             height={42}
           />
 
-          <View style={styles.filtersRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.filtersRow}
+            style={{ direction: isUrdu ? 'rtl' : 'ltr' }}>
             {/* 1. Date Filter Pill */}
             <View ref={datePillRef} collapsable={false}>
               <Pressable
@@ -856,7 +861,7 @@ export const HistoryScreen: React.FC = () => {
                   size={12}
                   color={activeDateMeta.textColor}
                 />
-                <Text style={[styles.filterPillText, { color: activeDateMeta.textColor }]}>
+                <Text style={[styles.filterPillText, { color: activeDateMeta.textColor }]} numberOfLines={1}>
                   {activeDateMeta.label}
                 </Text>
                 <Animated.View style={{ transform: [{ rotate: dateChevronRotate }] }}>
@@ -889,7 +894,7 @@ export const HistoryScreen: React.FC = () => {
                     { backgroundColor: activeModeMeta.dotColor },
                   ]}
                 />
-                <Text style={[styles.filterPillText, { color: activeModeMeta.textColor }]}>
+                <Text style={[styles.filterPillText, { color: activeModeMeta.textColor }]} numberOfLines={1}>
                   {activeModeMeta.label}
                 </Text>
                 <Animated.View style={{ transform: [{ rotate: modeChevronRotate }] }}>
@@ -901,7 +906,7 @@ export const HistoryScreen: React.FC = () => {
                 </Animated.View>
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         </View>
         {filter === 'custom' ? (
           <View style={styles.customDateBlock}>
@@ -1104,8 +1109,8 @@ const styles = StyleSheet.create({
   filtersRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
+    paddingEnd: 4,
   },
   filterPill: {
     flexDirection: 'row',

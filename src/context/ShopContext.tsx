@@ -126,6 +126,10 @@ interface ShopContextType {
   updateSettings: (newSettings: Partial<ShopSettings>) => Promise<void>;
   resetToSampleData: () => Promise<void>;
   loadDemoData: () => Promise<void>;
+  switchToRealShop: () => Promise<void>;
+  isDemoMode: boolean;
+  isDemoBannerDismissed: boolean;
+  dismissDemoBanner: () => void;
   loadStapleProducts: (count?: number) => Promise<void>;
   pruneToFirstFourProducts: () => Promise<number>;
   removePreloadedProducts: () => Promise<number>;
@@ -237,6 +241,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [sales, setSales] = useState<Sale[]>([]);
   const [khata, setKhata] = useState<CustomerKhata[]>([]);
   const [settings, setSettings] = useState<ShopSettings>(INITIAL_SETTINGS);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [isDemoBannerDismissed, setIsDemoBannerDismissed] = useState(false);
   const language = settings.language;
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -433,18 +439,31 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await MigrationService.purgeDummyDataIfNeeded();
 
         // Load all entities from primary SQLite database + cached user session
-        const [prods, sList, kList, setts, pCount, savedGuest, savedCachedUser, savedSaleView, savedProdView] =
-          await Promise.all([
-            ProductRepository.getAll(),
-            SaleRepository.getAll(),
-            CustomerRepository.getAll(),
-            SettingsRepository.getSettings(),
-            SyncQueueRepository.getPendingCount(),
-            SettingsRepository.getGuestMode(),
-            AsyncStorage.getItem('@shopkeeper_cached_user'),
-            AsyncStorage.getItem(SALE_VIEW_MODE_KEY),
-            AsyncStorage.getItem(PRODUCTS_VIEW_MODE_KEY),
-          ]);
+        const [
+          prods,
+          sList,
+          kList,
+          setts,
+          pCount,
+          savedGuest,
+          savedCachedUser,
+          savedSaleView,
+          savedProdView,
+          savedDemoMode,
+          savedDemoDismissed,
+        ] = await Promise.all([
+          ProductRepository.getAll(),
+          SaleRepository.getAll(),
+          CustomerRepository.getAll(),
+          SettingsRepository.getSettings(),
+          SyncQueueRepository.getPendingCount(),
+          SettingsRepository.getGuestMode(),
+          AsyncStorage.getItem('@shopkeeper_cached_user'),
+          AsyncStorage.getItem(SALE_VIEW_MODE_KEY),
+          AsyncStorage.getItem(PRODUCTS_VIEW_MODE_KEY),
+          AsyncStorage.getItem('@shopkeeper_demo_mode'),
+          AsyncStorage.getItem('@shopkeeper_demo_banner_dismissed'),
+        ]);
 
         if (!isMounted) return;
 
@@ -495,6 +514,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPendingSyncCount(pCount);
         // Restore guest mode if user previously chose to continue as guest
         setIsGuestMode(savedGuest);
+        const inferredDemo =
+          savedDemoMode === '1' ||
+          (savedDemoMode !== '0' && setts.shopName === SAMPLE_SHOP_SETTINGS.shopName && prods.length > 0);
+        setIsDemoMode(inferredDemo);
+        setIsDemoBannerDismissed(savedDemoDismissed === '1');
 
         const initialOnline = NetworkService.isCurrentlyOnline();
         if (!initialOnline) {
@@ -1064,7 +1088,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateSettings = useCallback(
     async (newSettings: Partial<ShopSettings>) => {
-      const merged = { ...settings, ...newSettings };
+      const latest = await SettingsRepository.getSettings();
+      const merged = { ...latest, ...newSettings };
       setSettings(merged);
       await SettingsRepository.saveSettings(merged);
       await SyncQueueRepository.enqueue('settings', 'profile', 'update', merged);
@@ -1074,7 +1099,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         SyncQueueService.processQueue(user.uid).then(refreshPendingCount).catch(console.warn);
       }
     },
-    [settings, user, isOnline, refreshPendingCount]
+    [user, isOnline, refreshPendingCount]
   );
 
   // ==================== AUTH & SYNC ACTIONS ====================
@@ -1167,6 +1192,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const resetSettings = { ...INITIAL_SETTINGS, language: settings.language, darkMode: settings.darkMode };
     await SettingsRepository.saveSettings(resetSettings);
     setSettings(resetSettings);
+    setIsDemoMode(false);
+    setIsDemoBannerDismissed(false);
+    await AsyncStorage.setItem('@shopkeeper_demo_mode', '0').catch(() => {});
+    await AsyncStorage.removeItem('@shopkeeper_demo_banner_dismissed').catch(() => {});
     await AsyncStorage.setItem('@shopkeeper_sidebar_starter_seeded_v1', '1').catch(() => {});
     await AsyncStorage.removeItem('@shopkeeper_active_cart').catch(() => {});
     await AsyncStorage.removeItem('@shopkeeper_held_carts').catch(() => {});
@@ -1178,6 +1207,76 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshKhata(),
       refreshPendingCount(),
     ]);
+  }, [refreshProducts, refreshSales, refreshKhata, refreshPendingCount, resetTeaching]);
+
+  const dismissDemoBanner = useCallback(() => {
+    setIsDemoBannerDismissed(true);
+    AsyncStorage.setItem('@shopkeeper_demo_banner_dismissed', '1').catch(() => {});
+  }, []);
+
+  const switchToRealShop = useCallback(async () => {
+    setIsProductsLoading(true);
+    try {
+      const db = getDatabase();
+      await db.run('DELETE FROM sale_items');
+      await db.run('DELETE FROM sales');
+      await db.run('DELETE FROM khata_transactions');
+      await db.run('DELETE FROM payments');
+      await db.run('DELETE FROM customers');
+      await db.run('DELETE FROM products');
+      await db.run('DELETE FROM sync_queue');
+
+      const latest = await SettingsRepository.getSettings();
+      const isSampleShop = latest.shopName === SAMPLE_SHOP_SETTINGS.shopName;
+      const isSampleOwner = latest.ownerName === SAMPLE_SHOP_SETTINGS.ownerName;
+      const isSampleType = latest.businessType === SAMPLE_SHOP_SETTINGS.businessType;
+
+      const realShopSettings: ShopSettings = {
+        ...latest,
+        shopName: isSampleShop ? 'My Store' : latest.shopName,
+        shopNameUrdu: isSampleShop
+          ? ''
+          : latest.shopNameUrdu === SAMPLE_SHOP_SETTINGS.shopNameUrdu
+            ? ''
+            : latest.shopNameUrdu,
+        ownerName: isSampleOwner ? '' : latest.ownerName,
+        businessType: isSampleType ? 'General Store' : latest.businessType,
+        address: latest.address === SAMPLE_SHOP_SETTINGS.address ? '' : latest.address,
+        phone: latest.phone === SAMPLE_SHOP_SETTINGS.phone ? '' : latest.phone,
+        city: latest.city === SAMPLE_SHOP_SETTINGS.city ? '' : latest.city,
+        alternatePhone:
+          latest.alternatePhone === SAMPLE_SHOP_SETTINGS.alternatePhone ? '' : latest.alternatePhone,
+        email: latest.email === SAMPLE_SHOP_SETTINGS.email ? '' : latest.email,
+        taxNumber: latest.taxNumber === SAMPLE_SHOP_SETTINGS.taxNumber ? '' : latest.taxNumber,
+        paymentDetails:
+          latest.paymentDetails === SAMPLE_SHOP_SETTINGS.paymentDetails ? '' : latest.paymentDetails,
+      };
+
+      await SettingsRepository.saveSettings(realShopSettings);
+      setSettings(realShopSettings);
+      await SettingsRepository.setInvoiceCounter(1001);
+      await AsyncStorage.removeItem('@shopkeeper_active_cart').catch(() => {});
+      await AsyncStorage.removeItem('@shopkeeper_held_carts').catch(() => {});
+      await AsyncStorage.setItem('@shopkeeper_demo_mode', '0').catch(() => {});
+      await AsyncStorage.removeItem('@shopkeeper_demo_banner_dismissed').catch(() => {});
+      setIsDemoMode(false);
+      setIsDemoBannerDismissed(false);
+
+      await resetTeaching();
+      await Promise.all([
+        refreshProducts(),
+        refreshSales(),
+        refreshKhata(),
+        refreshPendingCount(),
+      ]);
+
+      trackEvent('demo_switched_to_real_shop');
+      setTelemetryUserProperties({ setup_mode: 'fresh' });
+    } catch (err) {
+      console.error('[ShopContext] Error switching from demo to real shop:', err);
+    } finally {
+      setIsProductsLoading(false);
+    }
   }, [refreshProducts, refreshSales, refreshKhata, refreshPendingCount, resetTeaching]);
 
   const deleteAccount = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
@@ -1262,6 +1361,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // 4. Seed active POS counter bill and parked carts for Play Store screenshots
       await AsyncStorage.setItem('@shopkeeper_active_cart', JSON.stringify(SAMPLE_ACTIVE_CART)).catch(() => {});
       await AsyncStorage.setItem('@shopkeeper_held_carts', JSON.stringify(SAMPLE_HELD_CARTS)).catch(() => {});
+      await AsyncStorage.setItem('@shopkeeper_demo_mode', '1').catch(() => {});
+      await AsyncStorage.removeItem('@shopkeeper_demo_banner_dismissed').catch(() => {});
+      setIsDemoMode(true);
+      setIsDemoBannerDismissed(false);
 
       await Promise.all([
         refreshProducts(),
@@ -1687,6 +1790,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateSettings,
       resetToSampleData: loadDemoData,
       loadDemoData,
+      switchToRealShop,
+      isDemoMode,
+      isDemoBannerDismissed,
+      dismissDemoBanner,
       loadStapleProducts,
       pruneToFirstFourProducts,
       removePreloadedProducts,
@@ -1776,6 +1883,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       settings,
       updateSettings,
       loadDemoData,
+      switchToRealShop,
+      isDemoMode,
+      isDemoBannerDismissed,
+      dismissDemoBanner,
       clearStoreData,
       exportDataJSON,
       importDataJSON,

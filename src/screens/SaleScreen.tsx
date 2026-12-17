@@ -46,40 +46,25 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const NOTE_GREEN = require('../../assets/notes/note-green-500.jpg');
-const NOTE_GOLD = require('../../assets/notes/note-gold-5000.jpg');
-
-// Charge notes-transfer (design C · Counter Beech Mein): PKR denominations,
-// greedy breakdown of an amount into notes, and a pile diff keyed by
-// denomination + occurrence so transfers can be paired note-for-note.
-const NOTE_DENOMS = [5000, 1000, 500, 100, 50, 20, 10];
-const NOTE_W = 60;
-const NOTE_H = 42;
-const NOTE_GAP = 5;
-const MAX_PILE_NOTES = 4; // total ROW SLOTS (notes + chip) — 5 slots overflowed the section on phones (user report 2026-12-06)
-const noteBreakdown = (amount: number): number[] => {
-  const out: number[] = [];
-  let rest = Math.max(0, Math.floor(amount));
-  for (const d of NOTE_DENOMS) {
-    while (rest >= d) {
-      out.push(d);
-      rest -= d;
-    }
-  }
-  return out;
-};
-const diffDenoms = (oldArr: number[], newArr: number[]) => {
-  const key = (d: number, i: number) => d + '#' + i;
-  const newKeys = new Set(newArr.map(key));
-  const oldKeys = new Set(oldArr.map(key));
-  return {
-    exits: oldArr.filter((d, i) => !newKeys.has(key(d, i))),
-    enters: newArr.filter((d, i) => !oldKeys.has(key(d, i))),
-  };
-};
-
 const CASH_DENOMINATIONS = [100, 500, 1000, 5000];
 const DISCOUNT_SHORTCUTS = [10, 20, 50, 100];
+
+const buildQuickTenders = (billTotal: number): number[] => {
+  if (billTotal <= 0) return [];
+  const candidates = [
+    billTotal,
+    Math.ceil((billTotal + 1) / 100) * 100,
+    Math.ceil((billTotal + 1) / 500) * 500,
+    Math.ceil((billTotal + 1) / 1000) * 1000,
+    Math.ceil((billTotal + 1) / 5000) * 5000,
+  ];
+  const unique: number[] = [];
+  for (const c of candidates) {
+    if (c >= billTotal && !unique.includes(c)) unique.push(c);
+    if (unique.length >= 4) break;
+  }
+  return unique;
+};
 
 export interface SaleScreenProps {
   isModal?: boolean;
@@ -174,27 +159,28 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   }, [saleScannerPending, clearSaleScannerRequest]);
   const [isQuickItemOpen, setIsQuickItemOpen] = useState(false);
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
-  const [chargeScrollEnabled, setChargeScrollEnabled] = useState(true);
-  // Safety: a slider drag can never leave the Charge page scroll locked —
-  // every (re)open of the checkout starts with scroll enabled.
-  useEffect(() => {
-    if (isCheckoutDrawerOpen) setChargeScrollEnabled(true);
-  }, [isCheckoutDrawerOpen]);
-  // Charge screen (final design): cash part of the split; null = full cash.
+  // Charge screen: cash received (null = exact total), payment mode card, custom cash & split toggles.
+  const [chargeMode, setChargeMode] = useState<'cash' | 'udhaar' | 'online'>('cash');
+  const [showCashCustomInput, setShowCashCustomInput] = useState(false);
+  const [udhaarPartial, setUdhaarPartial] = useState(false);
+  const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [payAmt, setPayAmt] = useState<number | null>(null);
   const [payText, setPayText] = useState<string | null>(null);
-  const [stripBarWidth, setStripBarWidth] = useState(0);
-  // Notes-transfer piles actually on screen (they chase the split one
-  // flight at a time) + the single in-flight note + measured row positions.
-  const [dispNotes, setDispNotes] = useState<{ cash: number[]; udhaar: number[] }>({ cash: [], udhaar: [] });
-  const [flight, setFlight] = useState<{ denom: number; enterDenom: number | null; from: 'cash' | 'udhaar' } | null>(null);
-  const flightAnim = useRef(new Animated.Value(0)).current;
-  const [cashSectPos, setCashSectPos] = useState<{ x: number; y: number } | null>(null);
-  const [cashRowPos, setCashRowPos] = useState<{ x: number; y: number } | null>(null);
   const [udhaarSectPos, setUdhaarSectPos] = useState<{ x: number; y: number } | null>(null);
-  const [udhaarRowPos, setUdhaarRowPos] = useState<{ x: number; y: number } | null>(null);
   const [isUdhaarSheetOpen, setIsUdhaarSheetOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (isCheckoutDrawerOpen) {
+      setChargeMode('cash');
+      setPayAmt(null);
+      setPayText(null);
+      setShowCashCustomInput(false);
+      setUdhaarPartial(false);
+      setShowDiscountInput(parseFloat(discount) > 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCheckoutDrawerOpen]);
 
   const checkoutScrollRef = useRef<ScrollView>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -1381,7 +1367,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const finalizeSuccessFeedback = (
     sale: any,
     finalAmount: number,
-    method: 'cash' | 'udhaar',
+    method: PaymentMethod,
     cName?: string
   ) => {
     // Teaching: a sale completed on the Confirm step finishes the
@@ -1928,7 +1914,7 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       language === 'ur' && settings.shopNameUrdu
         ? settings.shopNameUrdu
         : settings.shopName || t('appTitle');
-    const shopSub = [settings.address, settings.phone].filter(Boolean).join(' · ');
+    const shopSub = [settings.businessType, settings.address, settings.phone].filter(Boolean).join(' · ');
 
     return (
       <View
@@ -2467,170 +2453,27 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     );
   };
 
-  // ——— Charge notes-transfer engine ———
-  // The displayed piles chase the split (payAmt vs grandTotal): exactly one
-  // note flies at a time, each flight removes the note from its pile at
-  // lift-off and lands it in the other pile. Section sums are always
-  // computed from the split maths, never from counting piles, so the
-  // numbers are exact at every moment. If the BILL total itself changes
-  // (items added/removed), the piles snap instantly — notes never fly
-  // because the cart changed.
-  const chargeCashTarget = Math.min(payAmt === null ? grandTotal : payAmt, grandTotal);
-  const chargeUdhaarTarget = Math.max(0, grandTotal - chargeCashTarget);
-  const prevChargeTotalRef = useRef(grandTotal);
-  useEffect(() => {
-    const target = { cash: noteBreakdown(chargeCashTarget), udhaar: noteBreakdown(chargeUdhaarTarget) };
-    if (prevChargeTotalRef.current !== grandTotal) {
-      prevChargeTotalRef.current = grandTotal;
-      setFlight(null);
-      setDispNotes(target);
-      return;
-    }
-    if (flight) return;
-    const dC = diffDenoms(dispNotes.cash, target.cash);
-    const dU = diffDenoms(dispNotes.udhaar, target.udhaar);
-    let step: { denom: number; enterDenom: number | null; from: 'cash' | 'udhaar' } | null = null;
-    if (dC.exits.length > 0 && dU.enters.length > 0)
-      step = { denom: dC.exits[0], enterDenom: dU.enters[0], from: 'cash' };
-    else if (dU.exits.length > 0 && dC.enters.length > 0)
-      step = { denom: dU.exits[0], enterDenom: dC.enters[0], from: 'udhaar' };
-    if (!step) {
-      // Only re-denomination residue (or nothing) — settle instantly.
-      if (dC.exits.length || dC.enters.length || dU.exits.length || dU.enters.length) setDispNotes(target);
-      return;
-    }
-    if (!cashSectPos || !udhaarSectPos) {
-      // Rows not measured yet (first paint) — snap instead of flying blind.
-      setDispNotes(target);
-      return;
-    }
-    const st = step;
-    setDispNotes((prev) => {
-      const cash = prev.cash.slice();
-      const udhaar = prev.udhaar.slice();
-      const srcPile = st.from === 'cash' ? cash : udhaar;
-      const ix = srcPile.indexOf(st.denom);
-      if (ix >= 0) srcPile.splice(ix, 1);
-      return { cash, udhaar };
-    });
-    setFlight(st);
-    flightAnim.setValue(0);
-    Animated.timing(flightAnim, {
-      toValue: 1,
-      duration: 380,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (!finished) return;
-      setDispNotes((prev) => {
-        const cash = prev.cash.slice();
-        const udhaar = prev.udhaar.slice();
-        if (st.enterDenom !== null) (st.from === 'cash' ? udhaar : cash).push(st.enterDenom);
-        return { cash, udhaar };
-      });
-      setFlight(null);
-    });
-  }, [chargeCashTarget, chargeUdhaarTarget, grandTotal, dispNotes, flight]);
-
   const renderCheckoutContent = () => {
     const total = grandTotal;
-    const pay = payAmt === null ? total : payAmt;
+    const pay = chargeMode === 'online' ? total : payAmt === null ? total : payAmt;
     const cashPart = Math.min(pay, total);
-    const udhaarPart = Math.max(0, total - pay);
-    const wapasi = Math.max(0, pay - total);
+    const udhaarPart = chargeMode === 'online' ? 0 : Math.max(0, total - pay);
+    const wapasi = chargeMode === 'online' ? 0 : Math.max(0, pay - total);
     const hasCustomer =
       !!selectedKhataCustomer || customerName.trim().length > 0;
     const canConfirm =
-      cart.length > 0 && !isProcessing && (udhaarPart === 0 || hasCustomer);
+      cart.length > 0 && !isProcessing && (chargeMode === 'online' || udhaarPart === 0 || hasCustomer);
     const custName =
       selectedKhataCustomer?.name || customerName.trim() || '';
     const sym = settings.currencySymbol;
-    const sliderPct = total > 0 ? cashPart / total : 0;
-    const cashPileTarget = noteBreakdown(cashPart);
-    const udhaarPileTarget = noteBreakdown(udhaarPart);
-
-    // One denomination pile: note images with the amount band drawn by the
-    // app (the artwork itself carries no printed price). Beyond
-    // MAX_PILE_NOTES the rest collapse into one aggregate chip.
-    const renderPile = (denoms: number[], img: any) => {
-      const showChip = denoms.length > MAX_PILE_NOTES;
-      const visible = showChip ? denoms.slice(0, MAX_PILE_NOTES - 1) : denoms;
-      const rest = showChip ? denoms.slice(MAX_PILE_NOTES - 1) : [];
-      const restSum = rest.reduce((a, b) => a + b, 0);
-      return (
-        <>
-          {visible.map((d, i) => (
-            <View key={i} style={{ width: NOTE_W, height: NOTE_H, borderRadius: 7, overflow: 'hidden' }}>
-              <Image source={img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-                  {sym} {d.toLocaleString()}
-                </Text>
-              </View>
-            </View>
-          ))}
-          {showChip && (
-            <View
-              style={{
-                width: NOTE_W,
-                height: NOTE_H,
-                borderRadius: 7,
-                borderWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: theme.textMuted,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 4,
-              }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: theme.text, fontVariant: ['tabular-nums'] }}>+{rest.length} {t('saleNoteMany')}</Text>
-              <Text style={{ fontSize: 11, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                {sym} {restSum.toLocaleString()}
-              </Text>
-            </View>
-          )}
-          {denoms.length === 0 && (
-            <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textMuted, alignSelf: 'center' }}>
-              {t('saleNoNote')}
-            </Text>
-          )}
-        </>
-      );
-    };
-
-    // Flight geometry — absolute positions of the two note rows inside the
-    // card body (section position + row position inside the section).
-    const cashRowAbs =
-      cashSectPos && cashRowPos ? { x: cashSectPos.x + cashRowPos.x, y: cashSectPos.y + cashRowPos.y } : null;
-    const udhaarRowAbs =
-      udhaarSectPos && udhaarRowPos ? { x: udhaarSectPos.x + udhaarRowPos.x, y: udhaarSectPos.y + udhaarRowPos.y } : null;
-    let flightGeom: { startX: number; startY: number; dx: number; dy: number } | null = null;
-    if (flight && cashRowAbs && udhaarRowAbs) {
-      const srcAbs = flight.from === 'cash' ? cashRowAbs : udhaarRowAbs;
-      const dstAbs = flight.from === 'cash' ? udhaarRowAbs : cashRowAbs;
-      const srcLen = flight.from === 'cash' ? dispNotes.cash.length : dispNotes.udhaar.length;
-      const dstLen = flight.from === 'cash' ? dispNotes.udhaar.length : dispNotes.cash.length;
-      const startX = srcAbs.x + Math.min(srcLen, MAX_PILE_NOTES - 1) * (NOTE_W + NOTE_GAP);
-      const endX = dstAbs.x + Math.min(dstLen, MAX_PILE_NOTES - 1) * (NOTE_W + NOTE_GAP);
-      flightGeom = { startX, startY: srcAbs.y, dx: endX - startX, dy: dstAbs.y - srcAbs.y };
-    }
-    const flightTX = flightAnim.interpolate({ inputRange: [0, 1], outputRange: [0, flightGeom ? flightGeom.dx : 0] });
-    const flightTY = flightAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -26, flightGeom ? flightGeom.dy : 0] });
-
-    // The white centre card's own bold slider — same pay amount, pad 17
-    // for its 34px thumb.
-    const setPayFromStripX = (x: number) => {
-      if (stripBarWidth <= 34 || total <= 0) return;
-      const ratio = Math.max(0, Math.min(1, (x - 17) / (stripBarWidth - 34)));
-      const snapped =
-        ratio > 0.98 ? total : ratio < 0.02 ? 0 : Math.round((ratio * total) / 10) * 10;
-      setPayAmt(snapped);
-      setPayText(null);
-    };
+    const isDark = settings.darkMode;
+    const subtleBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(148,163,184,0.28)';
+    const quickTenders = buildQuickTenders(total);
 
     const completeCharge = async (method: PaymentMethod, paid: number) => {
       if (isProcessing || cart.length === 0) return;
       const cashPaid = Math.max(0, Math.min(total, paid));
-      const baki = Math.max(0, total - cashPaid);
+      const baki = method === 'online' ? 0 : Math.max(0, total - cashPaid);
       const resolved: PaymentMethod =
         method === 'online' ? 'online' : baki > 0 ? 'udhaar' : 'cash';
       setIsProcessing(true);
@@ -2657,9 +2500,13 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
         finalizeSuccessFeedback(
           result.sale,
           total,
-          resolved === 'udhaar' ? 'udhaar' : 'cash',
+          resolved === 'online' ? 'online' : resolved === 'udhaar' ? 'udhaar' : 'cash',
           custName || undefined
         );
+        setChargeMode('cash');
+        setShowCashCustomInput(false);
+        setUdhaarPartial(false);
+        setShowDiscountInput(false);
         setPayAmt(null);
         setPayText(null);
         setSelectedKhataCustomer(null);
@@ -2680,708 +2527,1066 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
       }
     };
 
-    return (
-      <View style={{ flex: 1 }}>
-      <ScrollView
-        ref={checkoutScrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 16, gap: 14 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-        scrollEnabled={chargeScrollEnabled}>
-        {/* Header — Payment · Bill · n items */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {!isWideScreen && (
+    const higherNoteChips = quickTenders.filter((amt) => amt > total).slice(0, 3);
+    const isExactCash = chargeMode === 'cash' && !showCashCustomInput && pay === total;
+
+    const ctaTitle = isProcessing
+      ? t('saleSaving')
+      : chargeMode === 'online'
+        ? `${t('chargeSaveOnlineSale')} · ${sym} ${total.toLocaleString()}`
+        : chargeMode === 'cash'
+          ? wapasi > 0
+            ? `${t('chargeConfirmSave')} · ${t('chargeReturnChange')} ${sym} ${wapasi.toLocaleString()}`
+            : udhaarPart > 0
+              ? `${t('chargeConfirmSave')} · ${sym} ${cashPart.toLocaleString()} + ${sym} ${udhaarPart.toLocaleString()} ${t('saleUdhaarWord')}`
+              : `${t('chargeSaveCashSale')} · ${sym} ${total.toLocaleString()}`
+          : udhaarPart === 0
+            ? `${t('chargeSaveCashSale')} · ${sym} ${total.toLocaleString()}`
+            : cashPart > 0
+              ? `${t('chargeConfirmSave')} · ${sym} ${cashPart.toLocaleString()} ${t('cash')} + ${sym} ${udhaarPart.toLocaleString()} ${t('saleUdhaarWord')}`
+              : `${t('chargeSaveUdhaar')} · ${sym} ${total.toLocaleString()}`;
+
+    const confirmBg = !canConfirm
+      ? theme.border
+      : chargeMode === 'online'
+        ? '#0284C7'
+        : udhaarPart > 0 || chargeMode === 'udhaar'
+          ? '#B45309'
+          : '#059669';
+
+    const selectMode = (mode: 'cash' | 'udhaar' | 'online') => {
+      setChargeMode(mode);
+      setPayText(null);
+      setShowCashCustomInput(false);
+      setUdhaarPartial(false);
+      setPayAmt(mode === 'udhaar' ? 0 : null);
+    };
+
+    const renderCustomerPicker = () => (
+      <View
+        ref={udhaarSectRef}
+        onLayout={(e) => setUdhaarSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+        style={{ gap: 10 }}>
+        {selectedKhataCustomer ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: isDark ? 'rgba(217,119,6,0.10)' : '#FFFBEB',
+              borderColor: isDark ? 'rgba(251,191,36,0.28)' : '#FDE68A',
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 10,
+            }}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 11,
+                backgroundColor: '#D97706',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                {selectedKhataCustomer.name
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => w.charAt(0).toUpperCase())
+                  .join('')}
+              </Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={{ fontSize: 14.5, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                {selectedKhataCustomer.name}
+              </Text>
+              <Text
+                style={{ fontSize: 11.5, color: theme.textSecondary, fontVariant: ['tabular-nums'] }}
+                numberOfLines={1}>
+                {`${t('salePrevBaqiPre')} ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} → ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
+              </Text>
+            </View>
             <Pressable
-              onPress={() => setIsCheckoutDrawerOpen(false)}
-              hitSlop={8}
-              accessibilityLabel={t('custBack')}
-              accessibilityRole="button"
-              style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.6 : 1 })}>
-              <Ionicons
-                name={language === 'ur' ? 'arrow-forward' : 'arrow-back'}
-                size={22}
-                color="#059669"
-              />
+              onPress={handleClearSelectedCustomer}
+              hitSlop={6}
+              style={({ pressed }) => ({
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: theme.card,
+                borderWidth: 1,
+                borderColor: subtleBorder,
+                opacity: pressed ? 0.78 : 1,
+              })}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>
+                {t('saleChangeCustomer')}
+              </Text>
             </Pressable>
-          )}
-          <Text style={{ fontSize: 17, fontWeight: '800', color: theme.text }}>
-            {`${t('salePaymentWord')} · ${t('saleBillWord')} · ${totalItemsCount} ${totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
-          </Text>
-        </View>
-
-        {/* Counter Beech Mein card (user pick, design C) — Cash section on
-            top, the dark counter strip with the typed amount in the middle,
-            Udhaar section below with the customer picker living INSIDE it.
-            Notes are denomination piles; one note flies at a time. */}
-        <View
-          style={{
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-            borderWidth: 1,
-            borderRadius: 26,
-            overflow: 'hidden',
-          }}>
-          {/* Head band — the total lives here, never re-typed */}
-          <View style={{ backgroundColor: '#065F46', paddingVertical: 13, paddingHorizontal: 16 }}>
-            <Text
-              style={{
-                textAlign: 'center',
-                fontSize: 12,
-                fontWeight: '800',
-                letterSpacing: 2.5,
-                color: '#E7C873',
-              }}>
-              {t('salePaymentBand')}
-            </Text>
-            <Text
-              style={{
-                textAlign: 'center',
-                color: '#FFFFFF',
-                fontSize: 16,
-                fontWeight: '800',
-                marginTop: 3,
-                fontVariant: ['tabular-nums'],
-              }}>
-              {`${t('saleTotalBillPre')} ${sym} ${total.toLocaleString()}`}
-            </Text>
-            {parsedDiscount > 0 && (
-              <Text style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>
-                {`${t('saleDiscountAppliedPre')} ${sym} ${parsedDiscount.toLocaleString()}`}
-              </Text>
-            )}
           </View>
-
-          {/* Card body — the flight overlay positions itself over this view */}
-          <View style={{ padding: 14, gap: 12, position: 'relative' }}>
-            {/* CASH section */}
+        ) : !isAddingNewCustomer && customerName.trim().length > 0 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: isDark ? 'rgba(217,119,6,0.10)' : '#FFFBEB',
+              borderColor: isDark ? 'rgba(251,191,36,0.28)' : '#FDE68A',
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 10,
+            }}>
             <View
-              onLayout={(e) => setCashSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
               style={{
-                backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.10)' : '#F0FDF6',
-                borderColor: settings.darkMode ? 'rgba(5,150,105,0.45)' : '#A7F3D0',
-                borderWidth: 1.5,
-                borderRadius: 16,
-                padding: 12,
+                width: 38,
+                height: 38,
+                borderRadius: 11,
+                backgroundColor: '#D97706',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#34D399' : '#065F46' }}>
-                  {t('saleReceivedCashBand')}
-                </Text>
-                <Text style={{ fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {cashPileTarget.length} {cashPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
-                {sym} {cashPart.toLocaleString()}
+              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                {customerName.trim().charAt(0).toUpperCase()}
               </Text>
-              <View
-                onLayout={(e) => setCashRowPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
-                style={{ flexDirection: 'row', gap: NOTE_GAP, marginTop: 9, minHeight: NOTE_H }}>
-                {renderPile(dispNotes.cash, NOTE_GREEN)}
-              </View>
             </View>
-
-            {/* COUNTER card — white (user design 2026-12-06): no steppers;
-                a bold premium slider under the amount adjusts the pay.
-                Nothing outside this card was changed. The teaching
-                mission's step-5 spotlight refs THIS card, so the amount
-                input and the slider are both inside the hole — the user
-                can type the amount or drag, whichever they prefer. */}
-            <View ref={sliderRef} style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 7, borderWidth: 1.5, borderColor: '#E9E4D2', shadowColor: '#14201B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
-              <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '800', letterSpacing: 1.6, color: '#5C6B61' }}>
-                {t('saleHowMuchReceived')}
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={{ fontSize: 14.5, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                {customerName.trim()}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, borderBottomWidth: 3, borderBottomColor: '#059669', paddingHorizontal: 6, paddingBottom: 2, alignSelf: 'center' }}>
-                <Text style={{ color: '#14201B', fontSize: 20, fontWeight: '800' }}>{sym}</Text>
-                <TextInput
-                  style={{
-                    minWidth: 0,
-                    width: 148,
-                    fontSize: 34,
-                    fontWeight: '800',
-                    color: '#14201B',
-                    fontVariant: ['tabular-nums'],
-                    textAlign: 'center',
-                    padding: 0,
-                  }}
-                  keyboardType="numeric"
-                  value={payText !== null ? payText : pay.toLocaleString()}
-                  onFocus={() => {
-                    setAmountBusy(true);
-                    setPayText(pay === 0 ? '' : String(pay));
-                  }}
-                  onChangeText={(txt) => {
-                    const digits = txt.replace(/[^0-9]/g, '');
-                    setPayText(digits);
-                    setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
-                  }}
-                  onBlur={() => {
-                    setAmountBusy(false);
-                    setPayText(null);
-                  }}
-                  onSubmitEditing={() => {
-                    setAmountBusy(false);
-                    Keyboard.dismiss();
-                  }}
-                  selectTextOnFocus
-                  // @ts-ignore web-only: stop the focus outline overflowing the card
-                  outlineStyle="none"
-                />
-              </View>
-              {/* Bold premium slider — drag or tap to set the amount */}
-              <View
-                onLayout={(e) => setStripBarWidth(e.nativeEvent.layout.width)}
-                onStartShouldSetResponder={() => true}
-                onResponderGrant={(e) => {
-                  setChargeScrollEnabled(false);
-                  setAmountBusy(true);
-                  setPayFromStripX(e.nativeEvent.locationX);
-                }}
-                onResponderMove={(e) => setPayFromStripX(e.nativeEvent.locationX)}
-                onResponderRelease={(e) => {
-                  setPayFromStripX(e.nativeEvent.locationX);
-                  setChargeScrollEnabled(true);
-                  setAmountBusy(false);
-                }}
-                onResponderTerminate={() => {
-                  setChargeScrollEnabled(true);
-                  setAmountBusy(false);
-                }}
-                style={{ height: 44, justifyContent: 'center', position: 'relative' }}>
-                <View pointerEvents="none" style={{ height: 12, borderRadius: 6, backgroundColor: '#E9E4D2', marginHorizontal: 17 }} />
-                {total > 0 && (
-                  <LinearGradient
-                    pointerEvents="none"
-                    colors={['#059669', '#10B981']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={{ position: 'absolute', top: 16, left: 17, height: 12, borderRadius: 6, width: Math.max(12, sliderPct * Math.max(0, stripBarWidth - 34)) }}
-                  />
-                )}
-                {total > 0 && (
-                  <View
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      top: 5,
-                      left: sliderPct * Math.max(0, stripBarWidth - 34),
-                      width: 34,
-                      height: 34,
-                      borderRadius: 17,
-                      backgroundColor: '#FFFFFF',
-                      borderWidth: 3.5,
-                      borderColor: '#059669',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      shadowColor: '#000',
-                      shadowOpacity: 0.25,
-                      shadowRadius: 5,
-                      shadowOffset: { width: 0, height: 2 },
-                      elevation: 4,
-                    }}>
-                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#059669' }} />
-                  </View>
-                )}
-              </View>
-              {wapasi > 0 && (
-                <View
-                  style={{
-                    alignSelf: 'center',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 7,
-                    borderWidth: 1.5,
-                    borderColor: '#D97706',
-                    backgroundColor: 'rgba(217,119,6,0.10)',
-                    borderRadius: 999,
-                    paddingHorizontal: 14,
-                    paddingVertical: 6,
-                  }}>
-                  <Ionicons name="checkmark-circle" size={16} color="#B45309" />
-                  <Text style={{ color: '#92400E', fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
-                    {`${t('saleChangeDuePre')} ${sym} ${wapasi.toLocaleString()}`}
-                  </Text>
-                </View>
-              )}
-              {udhaarPart === 0 && total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#047857' }}>
-                  {t('saleFullCashNoUdhaar')}
+              {customerPhone.trim().length > 0 && (
+                <Text style={{ fontSize: 11.5, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
+                  {customerPhone.trim()}
                 </Text>
-              ) : cashPart === 0 && total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 13.5, fontWeight: '800', color: '#B45309' }}>
-                  {t('saleFullUdhaarNoneReceived')}
-                </Text>
-              ) : total > 0 ? (
-                <Text style={{ textAlign: 'center', fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {sym} {cashPart.toLocaleString()} {t('cash')} · {sym} {udhaarPart.toLocaleString()} {t('saleUdhaarWord')}
-                </Text>
-              ) : null}
-            </View>
-
-            {/* UDHAAR section — the customer picker lives inside this section */}
-            <View
-              ref={udhaarSectRef}
-              onLayout={(e) => setUdhaarSectPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
-              style={{
-                backgroundColor: settings.darkMode ? 'rgba(217,119,6,0.10)' : '#FFF7E0',
-                borderColor: settings.darkMode ? 'rgba(217,119,6,0.45)' : '#FDE68A',
-                borderWidth: 1.5,
-                borderRadius: 16,
-                padding: 12,
-              }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 1.4, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
-                  {t('saleUdhaarBand')}
-                </Text>
-                <Text style={{ fontSize: 12.5, fontWeight: '600', color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                  {udhaarPileTarget.length} {udhaarPileTarget.length === 1 ? t('saleNoteOne') : t('saleNoteMany')}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text, marginTop: 3, fontVariant: ['tabular-nums'] }}>
-                {sym} {udhaarPart.toLocaleString()}
-              </Text>
-              <View
-                onLayout={(e) => setUdhaarRowPos({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
-                style={{ flexDirection: 'row', gap: NOTE_GAP, marginTop: 9, minHeight: NOTE_H }}>
-                {renderPile(dispNotes.udhaar, NOTE_GOLD)}
-              </View>
-
-              {/* Customer — appears inside the udhaar section, only when there
-                  is an udhaar part. One-tap quick-pick for the last customer,
-                  search + chips otherwise; collapses to one row once chosen. */}
-              {udhaarPart > 0 && (
-                <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: settings.darkMode ? 'rgba(217,119,6,0.35)' : '#FDE68A', paddingTop: 11, gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="person-outline" size={14} color={settings.darkMode ? '#FBBF24' : '#92400E'} />
-                    <Text style={{ fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8, color: settings.darkMode ? '#FBBF24' : '#92400E' }}>
-                      {selectedKhataCustomer || customerName.trim()
-                        ? t('saleUdhaarOnName')
-                        : t('saleSelectCustomerUdhaarQ')}
-                    </Text>
-                  </View>
-
-                  {selectedKhataCustomer ? (
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 12,
-                        backgroundColor: settings.darkMode ? theme.surfaceSubtle : 'rgba(255,255,255,0.65)',
-                        borderColor: theme.border,
-                        borderWidth: 1,
-                        borderRadius: 12,
-                        padding: 10,
-                      }}>
-                      <View
-                        style={{
-                          width: 42,
-                          height: 42,
-                          borderRadius: 21,
-                          backgroundColor: '#D97706',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
-                          {selectedKhataCustomer.name
-                            .trim()
-                            .split(/\s+/)
-                            .slice(0, 2)
-                            .map((w) => w.charAt(0).toUpperCase())
-                            .join('')}
-                        </Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }} numberOfLines={1}>
-                          {selectedKhataCustomer.name}
-                        </Text>
-                        <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                          {`${t('salePrevBaqiPre')} ${sym} ${(selectedKhataCustomer.totalDebt || 0).toLocaleString()} ${t('saleNewBaqiMid')} ${sym} ${((selectedKhataCustomer.totalDebt || 0) + udhaarPart).toLocaleString()}`}
-                        </Text>
-                      </View>
-                      <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
-                          {t('saleChangeCustomer')}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : !isAddingNewCustomer && customerName.trim().length > 0 ? (
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 12,
-                        backgroundColor: settings.darkMode ? theme.surfaceSubtle : 'rgba(255,255,255,0.65)',
-                        borderColor: theme.border,
-                        borderWidth: 1,
-                        borderRadius: 12,
-                        padding: 10,
-                      }}>
-                      <View
-                        style={{
-                          width: 42,
-                          height: 42,
-                          borderRadius: 21,
-                          backgroundColor: '#D97706',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
-                          {customerName.trim().charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }} numberOfLines={1}>
-                          {customerName.trim()}
-                        </Text>
-                        {customerPhone.trim().length > 0 && (
-                          <Text style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>
-                            {customerPhone.trim()}
-                          </Text>
-                        )}
-                      </View>
-                      <Pressable onPress={handleClearSelectedCustomer} hitSlop={8}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669', textDecorationLine: 'underline' }}>
-                          {t('saleChangeCustomer')}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : isAddingNewCustomer ? (
-                    <View style={{ gap: 8 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: theme.primary }}>
-                          {t('saleNewCustomer')}
-                        </Text>
-                        <Pressable onPress={() => setIsAddingNewCustomer(false)} hitSlop={8}>
-                          <Text style={{ fontSize: 12, color: theme.textMuted }}>
-                            {t('saleSearchWord')}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      <TextInput
-                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={t('saleNameRequiredPh')}
-                        placeholderTextColor={theme.textMuted}
-                        value={customerName}
-                        onChangeText={setCustomerName}
-                        autoFocus
-                        returnKeyType="next"
-                        onFocus={() => setCustFieldFocus('name')}
-                        onBlur={() =>
-                          setCustFieldFocus((f) => (f === 'name' ? null : f))
-                        }
-                        onSubmitEditing={() => customerPhoneRef.current?.focus()}
-                      />
-                      <TextInput
-                        ref={customerPhoneRef}
-                        style={[styles.formInput, { backgroundColor: theme.card, color: theme.text, borderColor: theme.border }]}
-                        placeholder={t('salePhoneWhatsAppPh')}
-                        placeholderTextColor={theme.textMuted}
-                        keyboardType="phone-pad"
-                        value={customerPhone}
-                        onChangeText={setCustomerPhone}
-                        returnKeyType="done"
-                        onFocus={() => setCustFieldFocus('phone')}
-                        onBlur={() =>
-                          setCustFieldFocus((f) => (f === 'phone' ? null : f))
-                        }
-                        onSubmitEditing={() => Keyboard.dismiss()}
-                      />
-                    </View>
-                  ) : (
-                    <View style={{ gap: 8 }}>
-                      {recentKhataCustomers.length > 0 && customerSearchQuery.trim().length === 0 && (
-                        <Pressable
-                          onPress={() => handleSelectKhataCustomer(recentKhataCustomers[0])}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 10,
-                            backgroundColor: '#D97706',
-                            borderRadius: 12,
-                            paddingVertical: 9,
-                            paddingHorizontal: 12,
-                          }}>
-                          <Ionicons name="flash" size={15} color="#FFFFFF" />
-                          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' }} numberOfLines={1}>
-                            {recentKhataCustomers[0].name}
-                            {recentKhataCustomers[0].totalDebt > 0
-                              ? ` · ${t('saleBakiWord')} ${sym} ${recentKhataCustomers[0].totalDebt.toLocaleString()}`
-                              : ''}
-                          </Text>
-                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                            {t('saleSelectOneTap')}
-                          </Text>
-                        </Pressable>
-                      )}
-                      <View style={[styles.customerSearchWrap, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                        <Ionicons name="search-outline" size={16} color={theme.textMuted} />
-                        <TextInput
-                          style={[styles.customerSearchInput, { color: theme.text }]}
-                          placeholder={t('saleSearchNamePhonePh')}
-                          placeholderTextColor={theme.textMuted}
-                          value={customerSearchQuery}
-                          onChangeText={setCustomerSearchQuery}
-                        />
-                        {customerSearchQuery.length > 0 && (
-                          <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
-                            <Ionicons name="close-circle" size={16} color={theme.textMuted} />
-                          </Pressable>
-                        )}
-                      </View>
-                      {customerSearchQuery.trim().length > 0 ? (
-                        <View style={[styles.suggestionsList, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                          {matchingKhataCustomers.map((cust) => (
-                            <Pressable
-                              key={cust.id}
-                              onPress={() => handleSelectKhataCustomer(cust)}
-                              style={[styles.suggestionRow, { borderBottomColor: theme.border }]}>
-                              <View style={{ flex: 1 }}>
-                                <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
-                                <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
-                                  {cust.phone || t('saleNoPhone')}
-                                </Text>
-                              </View>
-                              {cust.totalDebt > 0 && (
-                                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.danger }}>
-                                  {sym}
-                                  {cust.totalDebt}
-                                </Text>
-                              )}
-                            </Pressable>
-                          ))}
-                          <Pressable
-                            onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
-                            style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
-                            <Ionicons name="person-add" size={15} color={theme.primary} />
-                            <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
-                              {`${t('saleAddCustomerPre')} "${customerSearchQuery.trim()}"`}
-                            </Text>
-                          </Pressable>
-                        </View>
-                      ) : (
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
-                          nestedScrollEnabled
-                          contentContainerStyle={styles.khataChipsContent}>
-                          <Pressable
-                            onPress={() => handleStartNewCustomer('')}
-                            style={[styles.khataChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-                            <Ionicons name="person-add" size={13} color="#FFFFFF" />
-                            <Text style={[styles.khataChipName, { color: '#FFFFFF', fontWeight: '700' }]}>
-                              {t('salePlusNew')}
-                            </Text>
-                          </Pressable>
-                          {recentKhataCustomers
-                            .filter((cust) => cust.id !== recentKhataCustomers[0]?.id)
-                            .map((cust) => (
-                              <Pressable
-                                key={cust.id}
-                                onPress={() => handleSelectKhataCustomer(cust)}
-                                style={[styles.khataChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                                <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
-                                {cust.totalDebt > 0 && (
-                                  <Text style={{ fontSize: 11.5, color: theme.danger, fontWeight: '700' }}>
-                                    {sym}
-                                    {cust.totalDebt}
-                                  </Text>
-                                )}
-                              </Pressable>
-                            ))}
-                        </ScrollView>
-                      )}
-                    </View>
-                  )}
-                </View>
               )}
             </View>
-
-            {/* Presets */}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[
-                { label: t('saleFullCashLabel'), value: total, active: pay === total && total > 0 },
-                { label: t('saleHalfHalfLabel'), value: Math.round(total / 2 / 10) * 10, active: total > 0 && pay === Math.round(total / 2 / 10) * 10 && pay !== total && pay !== 0 },
-                { label: t('saleFullUdhaarLabel'), value: 0, active: pay === 0 && total > 0 },
-              ].map((p) => (
-                <Pressable
-                  key={p.label}
-                  onPress={() => {
-                    setPayAmt(p.value);
-                    setPayText(null);
-                  }}
-                  style={{
-                    flex: 1,
-                    borderWidth: 1.5,
-                    borderColor: p.active ? '#059669' : theme.border,
-                    backgroundColor: p.active ? (settings.darkMode ? 'rgba(5,150,105,0.15)' : '#ECFDF5') : theme.card,
-                    borderRadius: 999,
-                    paddingVertical: 8,
-                    alignItems: 'center',
-                  }}>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: p.active ? '#059669' : theme.text }}>{p.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-
-            {/* The one flying note — only ever one in the air */}
-            {flight && flightGeom && (
-              <Animated.View
-                pointerEvents="none"
+            <Pressable
+              onPress={handleClearSelectedCustomer}
+              hitSlop={6}
+              style={({ pressed }) => ({
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: theme.card,
+                borderWidth: 1,
+                borderColor: subtleBorder,
+                opacity: pressed ? 0.78 : 1,
+              })}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>
+                {t('saleChangeCustomer')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : isAddingNewCustomer ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: isDark ? '#FCD34D' : '#B45309' }}>
+                {t('saleNewCustomer')}
+              </Text>
+              <Pressable
+                onPress={() => setIsAddingNewCustomer(false)}
+                hitSlop={8}
                 style={{
-                  position: 'absolute',
-                  left: flightGeom.startX,
-                  top: flightGeom.startY,
-                  width: NOTE_W,
-                  height: NOTE_H,
-                  zIndex: 50,
-                  transform: [{ translateX: flightTX }, { translateY: flightTY }],
+                  paddingHorizontal: 9,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: theme.background,
+                  borderWidth: 1,
+                  borderColor: subtleBorder,
                 }}>
-                <View
-                  style={{
-                    flex: 1,
-                    borderRadius: 7,
-                    backgroundColor: '#0A1912',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.3,
-                    shadowRadius: 6,
-                    shadowOffset: { width: 0, height: 3 },
-                    elevation: 6,
-                  }}>
-                  <View style={{ flex: 1, borderRadius: 7, overflow: 'hidden' }}>
-                    <Image
-                      source={flight.from === 'cash' ? NOTE_GREEN : NOTE_GOLD}
-                      style={{ width: '100%', height: '100%' }}
-                      resizeMode="cover"
-                    />
-                    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,25,18,0.82)', paddingVertical: 2 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-                        {sym} {flight.denom.toLocaleString()}
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: theme.textSecondary }}>
+                  {t('saleSearchWord')}
+                </Text>
+              </Pressable>
+            </View>
+            <TextInput
+              style={[styles.formInput, { backgroundColor: theme.background, color: theme.text, borderColor: subtleBorder }]}
+              placeholder={t('saleNameRequiredPh')}
+              placeholderTextColor={theme.textMuted}
+              value={customerName}
+              onChangeText={setCustomerName}
+              autoFocus
+              returnKeyType="next"
+              onFocus={() => setCustFieldFocus('name')}
+              onBlur={() => setCustFieldFocus((f) => (f === 'name' ? null : f))}
+              onSubmitEditing={() => customerPhoneRef.current?.focus()}
+            />
+            <TextInput
+              ref={customerPhoneRef}
+              style={[styles.formInput, { backgroundColor: theme.background, color: theme.text, borderColor: subtleBorder }]}
+              placeholder={t('salePhoneWhatsAppPh')}
+              placeholderTextColor={theme.textMuted}
+              keyboardType="phone-pad"
+              value={customerPhone}
+              onChangeText={setCustomerPhone}
+              returnKeyType="done"
+              onFocus={() => setCustFieldFocus('phone')}
+              onBlur={() => setCustFieldFocus((f) => (f === 'phone' ? null : f))}
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+          </View>
+        ) : (
+          <View style={{ gap: 9 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={[styles.customerSearchWrap, { flex: 1, backgroundColor: theme.background, borderColor: subtleBorder }]}>
+                <Ionicons name="search-outline" size={16} color={theme.textMuted} />
+                <TextInput
+                  style={[styles.customerSearchInput, { color: theme.text }]}
+                  placeholder={t('saleSearchNamePhonePh')}
+                  placeholderTextColor={theme.textMuted}
+                  value={customerSearchQuery}
+                  onChangeText={setCustomerSearchQuery}
+                />
+                {customerSearchQuery.length > 0 && (
+                  <Pressable onPress={() => setCustomerSearchQuery('')} style={{ padding: 4 }}>
+                    <Ionicons name="close-circle" size={16} color={theme.textMuted} />
+                  </Pressable>
+                )}
+              </View>
+              <Pressable
+                onPress={() => handleStartNewCustomer('')}
+                style={({ pressed }) => ({
+                  height: 42,
+                  paddingHorizontal: 12,
+                  borderRadius: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: isDark ? 'rgba(5,150,105,0.18)' : '#ECFDF5',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(52,211,153,0.4)' : '#A7F3D0',
+                  opacity: pressed ? 0.8 : 1,
+                })}>
+                <Ionicons name="person-add-outline" size={14} color={isDark ? '#34D399' : '#059669'} />
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: isDark ? '#6EE7B7' : '#047857' }}>
+                  {t('salePlusNew')}
+                </Text>
+              </Pressable>
+            </View>
+
+            {customerSearchQuery.trim().length > 0 ? (
+              <View style={[styles.suggestionsList, { backgroundColor: theme.background, borderColor: subtleBorder }]}>
+                {matchingKhataCustomers.map((cust) => (
+                  <Pressable
+                    key={cust.id}
+                    onPress={() => handleSelectKhataCustomer(cust)}
+                    style={[styles.suggestionRow, { borderBottomColor: subtleBorder }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.suggestionName, { color: theme.text }]}>{cust.name}</Text>
+                      <Text style={[styles.suggestionPhone, { color: theme.textMuted }]}>
+                        {cust.phone || t('saleNoPhone')}
                       </Text>
                     </View>
-                  </View>
-                </View>
-              </Animated.View>
-            )}
+                    {cust.totalDebt > 0 && (
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: theme.danger }}>
+                        {sym} {cust.totalDebt.toLocaleString()}
+                      </Text>
+                    )}
+                  </Pressable>
+                ))}
+                <Pressable
+                  onPress={() => handleStartNewCustomer(customerSearchQuery.trim())}
+                  style={[styles.createCustomerRow, { backgroundColor: theme.primaryLight }]}>
+                  <Ionicons name="person-add" size={15} color={theme.primary} />
+                  <Text style={[styles.createCustomerRowText, { color: theme.primary }]}>
+                    {`${t('saleAddCustomerPre')} "${customerSearchQuery.trim()}"`}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : recentKhataCustomers.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                nestedScrollEnabled
+                contentContainerStyle={styles.khataChipsContent}>
+                {recentKhataCustomers.map((cust) => (
+                  <Pressable
+                    key={cust.id}
+                    onPress={() => handleSelectKhataCustomer(cust)}
+                    style={({ pressed }) => [
+                      styles.khataChip,
+                      {
+                        backgroundColor: theme.background,
+                        borderColor: subtleBorder,
+                        opacity: pressed ? 0.78 : 1,
+                      },
+                    ]}>
+                    <View
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: 6,
+                        backgroundColor: isDark ? 'rgba(217,119,6,0.22)' : '#FEF3C7',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: isDark ? '#FCD34D' : '#B45309' }}>
+                        {cust.name.trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={[styles.khataChipName, { color: theme.text }]}>{cust.name}</Text>
+                    {cust.totalDebt > 0 && (
+                      <Text style={{ fontSize: 11, color: theme.textMuted, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                        {sym} {cust.totalDebt.toLocaleString()}
+                      </Text>
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
           </View>
-        </View>
+        )}
+      </View>
+    );
 
-        {/* Online — quiet line */}
-        <Pressable
-          onPress={() => completeCharge('online', total)}
-          disabled={cart.length === 0 || isProcessing}
-          style={{ alignItems: 'center', paddingVertical: 0 }}>
-          <Text style={{ fontSize: 12.5, color: theme.textMuted, textDecorationLine: 'underline' }}>
-            {t('saleOnlineReceivedQ')}
-          </Text>
-        </Pressable>
+    const renderRadioDot = (active: boolean, activeColor: string) => (
+      <View
+        style={{
+          width: 20,
+          height: 20,
+          borderRadius: 10,
+          borderWidth: 2,
+          borderColor: active ? activeColor : subtleBorder,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: active ? activeColor : 'transparent',
+        }}>
+        {active && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' }} />}
+      </View>
+    );
 
-        {/* Discount — compact, optional */}
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background }}>
+        {/* Top bar */}
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
-            backgroundColor: theme.surfaceSubtle,
-            borderColor: theme.border,
-            borderWidth: 1,
-            borderRadius: 12,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
+            justifyContent: 'space-between',
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            backgroundColor: theme.surface,
+            borderBottomWidth: 1,
+            borderBottomColor: subtleBorder,
           }}>
-          <Ionicons name="pricetag-outline" size={15} color={theme.textMuted} />
-          <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textMuted, flex: 1 }}>
-            {t('saleDiscountOptional')}
-          </Text>
-          <TextInput
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {!isWideScreen && (
+              <Pressable
+                onPress={() => setIsCheckoutDrawerOpen(false)}
+                hitSlop={8}
+                accessibilityLabel={t('custBack')}
+                accessibilityRole="button"
+                style={({ pressed }) => ({
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  backgroundColor: theme.surfaceSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.7 : 1,
+                })}>
+                <Ionicons
+                  name={language === 'ur' ? 'arrow-forward' : 'arrow-back'}
+                  size={19}
+                  color={theme.text}
+                />
+              </Pressable>
+            )}
+            <Text style={{ fontSize: 18, fontWeight: '800', color: theme.text }}>
+              {t('salePaymentWord')}
+            </Text>
+          </View>
+          <View
             style={{
-              width: 84,
-              backgroundColor: theme.card,
-              borderColor: theme.border,
+              backgroundColor: theme.surfaceSubtle,
+              borderRadius: 999,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
               borderWidth: 1,
-              borderRadius: 8,
-              paddingHorizontal: 8,
-              paddingVertical: 6,
-              fontSize: 14,
-              fontWeight: '700',
-              color: theme.text,
-              textAlign: 'center',
-            }}
-            placeholder="0"
-            placeholderTextColor={theme.textMuted}
-            keyboardType="numeric"
-            value={discount}
-            onChangeText={setDiscount}
-          />
+              borderColor: subtleBorder,
+            }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textSecondary }}>
+              {`${totalItemsCount} ${totalItemsCount === 1 ? t('saleItemOne') : t('saleItemsMany')}`}
+            </Text>
+          </View>
+        </View>
+
+        <ScrollView
+          ref={checkoutScrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 12 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          nestedScrollEnabled>
+          {/* 1. Open Hero Total Header (single price display, no nested box) */}
+          <View style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 10, gap: 6 }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textMuted }}>
+              {t('chargeAmountToPay')}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: theme.primary }}>
+                {sym}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 40,
+                  fontWeight: '900',
+                  color: theme.text,
+                  letterSpacing: -1,
+                  fontVariant: ['tabular-nums'],
+                }}>
+                {total.toLocaleString()}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setShowDiscountInput((v) => !v)}
+              hitSlop={6}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor:
+                  parsedDiscount > 0
+                    ? isDark
+                      ? 'rgba(217,119,6,0.22)'
+                      : '#FEF3C7'
+                    : theme.surfaceSubtle,
+                borderWidth: 1,
+                borderColor:
+                  parsedDiscount > 0
+                    ? isDark
+                      ? 'rgba(251,191,36,0.4)'
+                      : '#FCD34D'
+                    : subtleBorder,
+                opacity: pressed ? 0.78 : 1,
+              })}>
+              <Ionicons
+                name="pricetag-outline"
+                size={12}
+                color={parsedDiscount > 0 ? '#B45309' : theme.textSecondary}
+              />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: parsedDiscount > 0 ? '#B45309' : theme.textSecondary,
+                }}>
+                {parsedDiscount > 0
+                  ? `−${sym} ${parsedDiscount.toLocaleString()}`
+                  : `+ ${t('discount')}`}
+              </Text>
+            </Pressable>
+
+            {showDiscountInput && (
+              <View
+                style={{
+                  width: '100%',
+                  marginTop: 6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  backgroundColor: theme.card,
+                  borderColor: subtleBorder,
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                }}>
+                <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: theme.textSecondary }}>
+                  {t('saleDiscountOptional')}
+                </Text>
+                <TextInput
+                  style={{
+                    width: 82,
+                    backgroundColor: theme.background,
+                    borderColor: subtleBorder,
+                    borderWidth: 1,
+                    borderRadius: 10,
+                    paddingHorizontal: 8,
+                    paddingVertical: 6,
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: theme.text,
+                    textAlign: 'center',
+                  }}
+                  placeholder="0"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="numeric"
+                  value={discount}
+                  onChangeText={setDiscount}
+                />
+                <Pressable
+                  onPress={() => setDiscountType(discountType === 'percent' ? 'fixed' : 'percent')}
+                  style={{
+                    borderWidth: 1,
+                    borderColor: subtleBorder,
+                    borderRadius: 10,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    backgroundColor: theme.background,
+                  }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: theme.primary }}>
+                    {discountType === 'percent' ? '%' : sym}
+                  </Text>
+                </Pressable>
+                {parsedDiscount > 0 && (
+                  <Pressable
+                    onPress={() => {
+                      setDiscount('');
+                      setShowDiscountInput(false);
+                    }}
+                    hitSlop={6}>
+                    <Ionicons name="close-circle" size={18} color={theme.textMuted} />
+                  </Pressable>
+                )}
+              </View>
+            )}
+          </View>
+
+          {/* 2. Three Clear Radio-Style Method Cards (Only Active Expands) */}
+          {/* Card A: Cash */}
           <Pressable
-            onPress={() => setDiscountType(discountType === 'percent' ? 'fixed' : 'percent')}
-            style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: theme.card }}>
-            <Text style={{ fontSize: 13, fontWeight: '800', color: theme.primary }}>
-              {discountType === 'percent' ? '%' : sym}
+            ref={sliderRef}
+            onPress={() => {
+              if (chargeMode !== 'cash') selectMode('cash');
+            }}
+            style={{
+              backgroundColor: theme.card,
+              borderColor: chargeMode === 'cash' ? '#059669' : subtleBorder,
+              borderWidth: chargeMode === 'cash' ? 1.75 : 1,
+              borderRadius: 16,
+              padding: 14,
+              gap: 12,
+            }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {renderRadioDot(chargeMode === 'cash', '#059669')}
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  backgroundColor: isDark ? 'rgba(5,150,105,0.2)' : '#ECFDF5',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Ionicons name="cash-outline" size={19} color="#059669" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15.5, fontWeight: '800', color: theme.text }}>
+                  {t('cash')}
+                </Text>
+                <Text style={{ fontSize: 12.5, color: theme.textMuted }} numberOfLines={1}>
+                  {chargeMode === 'cash' && wapasi > 0
+                    ? `${t('chargeCustomerGave')} ${sym} ${pay.toLocaleString()} · ${t('chargeReturnChange')} ${sym} ${wapasi.toLocaleString()}`
+                    : t('chargeCashSubExact')}
+                </Text>
+              </View>
+            </View>
+
+            {chargeMode === 'cash' && (
+              <View style={{ gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: subtleBorder }}>
+                <View style={{ flexDirection: 'row', gap: 7, flexWrap: 'wrap' }}>
+                  <Pressable
+                    onPress={() => {
+                      setShowCashCustomInput(false);
+                      setPayAmt(null);
+                      setPayText(null);
+                    }}
+                    style={({ pressed }) => ({
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: isExactCash ? '#059669' : subtleBorder,
+                      backgroundColor: isExactCash
+                        ? isDark
+                          ? 'rgba(52,211,153,0.18)'
+                          : '#ECFDF5'
+                        : theme.background,
+                      opacity: pressed ? 0.78 : 1,
+                    })}>
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: '700',
+                        color: isExactCash ? (isDark ? '#6EE7B7' : '#047857') : theme.text,
+                      }}>
+                      {t('exactAmount')}
+                    </Text>
+                  </Pressable>
+
+                  {higherNoteChips.map((amt) => {
+                    const active = !showCashCustomInput && pay === amt;
+                    return (
+                      <Pressable
+                        key={amt}
+                        onPress={() => {
+                          setShowCashCustomInput(false);
+                          setPayAmt(amt);
+                          setPayText(null);
+                        }}
+                        style={({ pressed }) => ({
+                          paddingVertical: 8,
+                          paddingHorizontal: 11,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: active ? '#059669' : subtleBorder,
+                          backgroundColor: active
+                            ? isDark
+                              ? 'rgba(52,211,153,0.18)'
+                              : '#ECFDF5'
+                            : theme.background,
+                          opacity: pressed ? 0.78 : 1,
+                        })}>
+                        <Text
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                            color: active ? (isDark ? '#6EE7B7' : '#047857') : theme.text,
+                            fontVariant: ['tabular-nums'],
+                          }}>
+                          {`${sym} ${amt.toLocaleString()}`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+
+                  <Pressable
+                    onPress={() => {
+                      setShowCashCustomInput(true);
+                      setPayText(pay !== total ? String(pay) : '');
+                    }}
+                    style={({ pressed }) => ({
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: showCashCustomInput ? '#059669' : subtleBorder,
+                      backgroundColor: showCashCustomInput
+                        ? isDark
+                          ? 'rgba(52,211,153,0.18)'
+                          : '#ECFDF5'
+                        : theme.background,
+                      opacity: pressed ? 0.78 : 1,
+                    })}>
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: '700',
+                        color: showCashCustomInput ? (isDark ? '#6EE7B7' : '#047857') : theme.textSecondary,
+                      }}>
+                      {t('chargeCustomCash')}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {showCashCustomInput && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      backgroundColor: theme.background,
+                      borderWidth: 1.5,
+                      borderColor: amountBusy ? '#059669' : subtleBorder,
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                    }}>
+                    <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '600', color: theme.textSecondary }}>
+                      {t('chargeCustomerGave')}
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textMuted }}>{sym}</Text>
+                    <TextInput
+                      style={{
+                        minWidth: 80,
+                        fontSize: 18,
+                        fontWeight: '800',
+                        color: theme.text,
+                        fontVariant: ['tabular-nums'],
+                        textAlign: 'right',
+                        padding: 0,
+                      }}
+                      placeholder={String(total)}
+                      placeholderTextColor={theme.textMuted}
+                      keyboardType="numeric"
+                      autoFocus
+                      value={payText !== null ? payText : payAmt !== null ? String(payAmt) : ''}
+                      onFocus={() => {
+                        setAmountBusy(true);
+                      }}
+                      onChangeText={(txt) => {
+                        const digits = txt.replace(/[^0-9]/g, '');
+                        setPayText(digits);
+                        setPayAmt(digits === '' ? null : parseInt(digits, 10));
+                      }}
+                      onBlur={() => {
+                        setAmountBusy(false);
+                      }}
+                      onSubmitEditing={() => {
+                        setAmountBusy(false);
+                        Keyboard.dismiss();
+                      }}
+                      // @ts-ignore web-only focus ring cleanup
+                      outlineStyle="none"
+                    />
+                  </View>
+                )}
+
+                {wapasi > 0 && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: isDark ? 'rgba(52,211,153,0.14)' : '#ECFDF5',
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                    }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: isDark ? '#6EE7B7' : '#047857' }}>
+                      {t('chargeReturnChange')}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: '900',
+                        color: isDark ? '#6EE7B7' : '#047857',
+                        fontVariant: ['tabular-nums'],
+                      }}>
+                      {`${sym} ${wapasi.toLocaleString()}`}
+                    </Text>
+                  </View>
+                )}
+
+                {udhaarPart > 0 && (
+                  <View style={{ gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: subtleBorder }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: isDark ? 'rgba(217,119,6,0.16)' : '#FFFBEB',
+                        borderRadius: 10,
+                        paddingVertical: 8,
+                        paddingHorizontal: 12,
+                      }}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: isDark ? '#FCD34D' : '#92400E' }}>
+                        {t('chargeAddedToKhata')}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 15,
+                          fontWeight: '900',
+                          color: isDark ? '#FCD34D' : '#B45309',
+                          fontVariant: ['tabular-nums'],
+                        }}>
+                        {`${sym} ${udhaarPart.toLocaleString()}`}
+                      </Text>
+                    </View>
+                    {renderCustomerPicker()}
+                  </View>
+                )}
+              </View>
+            )}
+          </Pressable>
+
+          {/* Card B: Udhaar / Khata */}
+          <Pressable
+            onPress={() => {
+              if (chargeMode !== 'udhaar') selectMode('udhaar');
+            }}
+            style={{
+              backgroundColor: theme.card,
+              borderColor: chargeMode === 'udhaar' ? '#D97706' : subtleBorder,
+              borderWidth: chargeMode === 'udhaar' ? 1.75 : 1,
+              borderRadius: 16,
+              padding: 14,
+              gap: 12,
+            }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {renderRadioDot(chargeMode === 'udhaar', '#D97706')}
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  backgroundColor: isDark ? 'rgba(217,119,6,0.2)' : '#FFFBEB',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Ionicons name="book-outline" size={19} color="#D97706" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15.5, fontWeight: '800', color: theme.text }}>
+                  {t('saleUdhaarWord')}
+                </Text>
+                <Text style={{ fontSize: 12.5, color: theme.textMuted }} numberOfLines={1}>
+                  {t('chargeUdhaarSub')}
+                </Text>
+              </View>
+            </View>
+
+            {chargeMode === 'udhaar' && (
+              <View style={{ gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: subtleBorder }}>
+                {renderCustomerPicker()}
+
+                {!udhaarPartial ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      backgroundColor: isDark ? 'rgba(217,119,6,0.12)' : '#FFFBEB',
+                      borderColor: isDark ? 'rgba(251,191,36,0.25)' : '#FDE68A',
+                      borderWidth: 1,
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                    }}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '600', color: isDark ? '#FDE68A' : '#92400E' }}>
+                        {t('chargeAddedToKhata')}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 16,
+                          fontWeight: '900',
+                          color: isDark ? '#FCD34D' : '#B45309',
+                          fontVariant: ['tabular-nums'],
+                        }}>
+                        {`${sym} ${total.toLocaleString()}`}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => {
+                        setUdhaarPartial(true);
+                        setPayAmt(0);
+                        setPayText('');
+                      }}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 999,
+                        backgroundColor: theme.card,
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(251,191,36,0.35)' : '#FCD34D',
+                        opacity: pressed ? 0.78 : 1,
+                      })}>
+                      <Ionicons name="cash-outline" size={13} color={isDark ? '#FCD34D' : '#B45309'} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#FCD34D' : '#B45309' }}>
+                        {t('chargePartialCash')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      gap: 8,
+                      backgroundColor: isDark ? 'rgba(217,119,6,0.12)' : '#FFFBEB',
+                      borderColor: isDark ? 'rgba(251,191,36,0.25)' : '#FDE68A',
+                      borderWidth: 1,
+                      borderRadius: 12,
+                      padding: 10,
+                    }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        backgroundColor: theme.card,
+                        borderWidth: 1.5,
+                        borderColor: amountBusy ? '#D97706' : subtleBorder,
+                        borderRadius: 10,
+                        paddingHorizontal: 11,
+                        paddingVertical: 7,
+                      }}>
+                      <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: theme.textSecondary }}>
+                        {t('chargeCashToday')}
+                      </Text>
+                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: theme.textMuted }}>{sym}</Text>
+                      <TextInput
+                        style={{
+                          minWidth: 72,
+                          fontSize: 17,
+                          fontWeight: '800',
+                          color: theme.text,
+                          fontVariant: ['tabular-nums'],
+                          textAlign: 'right',
+                          padding: 0,
+                        }}
+                        placeholder="0"
+                        placeholderTextColor={theme.textMuted}
+                        keyboardType="numeric"
+                        autoFocus
+                        value={payText !== null ? payText : pay === 0 ? '' : String(pay)}
+                        onFocus={() => {
+                          setAmountBusy(true);
+                          setPayText(pay === 0 ? '' : String(pay));
+                        }}
+                        onChangeText={(txt) => {
+                          const digits = txt.replace(/[^0-9]/g, '');
+                          setPayText(digits);
+                          setPayAmt(digits === '' ? 0 : parseInt(digits, 10));
+                        }}
+                        onBlur={() => {
+                          setAmountBusy(false);
+                        }}
+                        onSubmitEditing={() => {
+                          setAmountBusy(false);
+                          Keyboard.dismiss();
+                        }}
+                        // @ts-ignore web-only focus ring cleanup
+                        outlineStyle="none"
+                      />
+                      <Pressable
+                        onPress={() => {
+                          setUdhaarPartial(false);
+                          setPayAmt(0);
+                          setPayText(null);
+                        }}
+                        hitSlop={8}>
+                        <Ionicons name="close-circle" size={18} color={theme.textMuted} />
+                      </Pressable>
+                    </View>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 4,
+                      }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#34D399' : '#059669' }}>
+                        {`${t('cash')}: ${sym} ${cashPart.toLocaleString()}`}
+                      </Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: isDark ? '#FCD34D' : '#B45309' }}>
+                        {`${t('chargeAddedToKhata')}: ${sym} ${udhaarPart.toLocaleString()}`}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+          </Pressable>
+
+          {/* Card C: Online / Digital */}
+          <Pressable
+            onPress={() => {
+              if (chargeMode !== 'online') selectMode('online');
+            }}
+            style={{
+              backgroundColor: theme.card,
+              borderColor: chargeMode === 'online' ? '#0284C7' : subtleBorder,
+              borderWidth: chargeMode === 'online' ? 1.75 : 1,
+              borderRadius: 16,
+              padding: 14,
+            }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {renderRadioDot(chargeMode === 'online', '#0284C7')}
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  backgroundColor: isDark ? 'rgba(2,132,199,0.2)' : '#E0F2FE',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Ionicons name="phone-portrait-outline" size={19} color="#0284C7" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15.5, fontWeight: '800', color: theme.text }}>
+                  {t('modeOnline')}
+                </Text>
+                <Text style={{ fontSize: 12.5, color: theme.textMuted }} numberOfLines={1}>
+                  {t('saleOnlineReceivedQ')}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+        </ScrollView>
+
+        {/* Pinned Bottom Footer CTA */}
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingTop: 10,
+            paddingBottom: Math.max(insets.bottom, 14),
+            backgroundColor: theme.surface,
+            borderTopWidth: 1,
+            borderTopColor: subtleBorder,
+            gap: 6,
+          }}>
+          {chargeMode !== 'online' && udhaarPart > 0 && !hasCustomer && (
+            <Text style={{ textAlign: 'center', fontSize: 12, color: '#DC2626', fontWeight: '600' }}>
+              {t('saleSelectCustomerFirstUdhaar')}
+            </Text>
+          )}
+          <Pressable
+            ref={confirmBtnRef}
+            onPress={() =>
+              completeCharge(
+                chargeMode === 'online' ? 'online' : udhaarPart > 0 ? 'udhaar' : 'cash',
+                chargeMode === 'online' ? total : pay
+              )
+            }
+            disabled={!canConfirm}
+            style={({ pressed }) => ({
+              backgroundColor: confirmBg,
+              borderRadius: 16,
+              paddingVertical: 15,
+              paddingHorizontal: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed && canConfirm ? 0.88 : 1,
+            })}>
+            <Text
+              style={{
+                color: '#FFFFFF',
+                fontSize: 16,
+                fontWeight: '800',
+                fontVariant: ['tabular-nums'],
+                textAlign: 'center',
+              }}
+              numberOfLines={1}>
+              {ctaTitle}
             </Text>
           </Pressable>
         </View>
 
-        {/* Confirm — the button spells the outcome */}
-        <Pressable
-          ref={confirmBtnRef}
-          onPress={() => completeCharge(udhaarPart > 0 ? 'udhaar' : 'cash', pay)}
-          disabled={!canConfirm}
-          style={{
-            backgroundColor: canConfirm ? '#065F46' : theme.border,
-            borderRadius: 16,
-            paddingVertical: 14,
-            alignItems: 'center',
-            gap: 2,
-          }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', letterSpacing: 0.5 }}>
-            {isProcessing ? t('saleSaving') : t('saleCompleteCaps')}
-          </Text>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontVariant: ['tabular-nums'] }}>
-            {wapasi > 0
-              ? `${t('saleFullCashLabel')} · ${t('saleChangeWord')} ${sym} ${wapasi.toLocaleString()}`
-              : udhaarPart === 0
-              ? `${sym} ${total.toLocaleString()} ${t('cash')}`
-              : `${sym} ${cashPart.toLocaleString()} ${t('cash')} + ${sym} ${udhaarPart.toLocaleString()} ${t('saleUdhaarWord')}${custName ? ` · ${custName}` : ''}`}
-          </Text>
-        </Pressable>
-        {udhaarPart > 0 && !hasCustomer && (
-          <Text style={{ textAlign: 'center', fontSize: 12, color: '#DC2626', fontWeight: '600' }}>
-            {t('saleSelectCustomerFirstUdhaar')}
-          </Text>
+        {missionVisible && missionStep >= 5 && (
+          <CoachMark
+            targetRef={missionStep === 5 ? sliderRef : missionStep === 6 ? udhaarSectRef : confirmBtnRef}
+            stepTag={`${t('teachBillTag')} · ${missionStep - 1}/6`}
+            title={
+              missionStep === 5
+                ? t('teachBillSliderT')
+                : missionStep === 6
+                  ? t('teachBillCustT')
+                  : t('teachBillConfirmT')
+            }
+            body={
+              missionStep === 5
+                ? t('teachBillSliderB')
+                : missionStep === 6
+                  ? t('teachBillCustB')
+                  : t('teachBillConfirmB')
+            }
+            kind="action"
+            tapLine={t('teachTapGlowing')}
+            nextLabel={t('teachNext')}
+            skipLabel={t('teachSkip')}
+            stepIndex={missionStep - 1}
+            totalSteps={6}
+            onSkip={skipMission}
+          />
         )}
-      </ScrollView>
-      {/* First-bill mission, steps 5-7 (payment side) — rendered here so
-          the overlay lives in the same tree as the checkout modal on
-          phones and the side panel on wide screens. */}
-      {missionVisible && missionStep >= 5 && (
-        <CoachMark
-          targetRef={missionStep === 5 ? sliderRef : missionStep === 6 ? udhaarSectRef : confirmBtnRef}
-          stepTag={`${t('teachBillTag')} · ${missionStep - 1}/6`}
-          title={
-            missionStep === 5
-              ? t('teachBillSliderT')
-              : missionStep === 6
-                ? t('teachBillCustT')
-                : t('teachBillConfirmT')
-          }
-          body={
-            missionStep === 5
-              ? t('teachBillSliderB')
-              : missionStep === 6
-                ? t('teachBillCustB')
-                : t('teachBillConfirmB')
-          }
-          kind="action"
-          tapLine={t('teachTapGlowing')}
-          nextLabel={t('teachNext')}
-          skipLabel={t('teachSkip')}
-          stepIndex={missionStep - 1}
-          totalSteps={6}
-          onSkip={skipMission}
-        />
-      )}
       </View>
     );
   };

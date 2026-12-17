@@ -52,7 +52,9 @@ export function generateReceiptCanvasBlob(options: ReceiptCanvasOptions): Promis
       }
 
       const dynamicShopName =
-        settings.shopName || (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
+        (language === 'ur' && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName) ||
+        (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
+      const dynamicSubline = [settings.businessType, settings.ownerName].filter(Boolean).join(' • ');
       const dynamicAddress = settings.address || '';
       const dynamicPhone = settings.phone || '';
       const customerDisplayName =
@@ -161,7 +163,7 @@ export function generateReceiptCanvasBlob(options: ReceiptCanvasOptions): Promis
 
       ctx.fillStyle = '#374151';
       ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('Fresh Products • Better Prices • Your Trusted Shop', 320, 82);
+      ctx.fillText(dynamicSubline || 'Fresh Products • Better Prices • Your Trusted Shop', 320, 82);
 
       ctx.font = 'bold 11px "Noto Nastaliq Urdu", "Segoe UI", Arial, sans-serif';
       ctx.fillText('تازہ اشیاء • مناسب قیمت • آپ کا بھروسہ', 320, 99);
@@ -430,7 +432,8 @@ export async function shareReceiptAsWhatsAppImage(options: {
     onErrorFallback,
   } = options;
   const shopName =
-    settings.shopName || (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
+    (language === 'ur' && settings.shopNameUrdu ? settings.shopNameUrdu : settings.shopName) ||
+    (userDisplayName ? `${userDisplayName}'s Store` : 'My Store');
 
   try {
     if (Platform.OS === 'web') {

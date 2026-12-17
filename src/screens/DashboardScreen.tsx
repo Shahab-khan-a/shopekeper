@@ -170,6 +170,11 @@ export const DashboardScreen: React.FC = () => {
     t,
     teaching,
     markHintSeen,
+    isDemoMode,
+    isDemoBannerDismissed,
+    dismissDemoBanner,
+    switchToRealShop,
+    showAlert,
   } = useShop();
 
   const theme = settings.darkMode ? Colors.dark : Colors.light;
@@ -307,9 +312,80 @@ export const DashboardScreen: React.FC = () => {
   const RING_R = (RING_SIZE - RING_STROKE) / 2;
   const RING_C = 2 * Math.PI * RING_R;
 
+  const handleDemoStartFresh = () => {
+    showAlert({
+      type: 'info',
+      title: t('setStartFreshConfirmTitle'),
+      message: t('setStartFreshConfirmMsg'),
+      buttons: [
+        {
+          text: t('setStartFreshConfirmBtn'),
+          icon: 'storefront-outline',
+          onPress: async () => {
+            await switchToRealShop();
+            showAlert({
+              type: 'success',
+              title: t('success'),
+              message: t('setStartFreshDoneMsg'),
+            });
+          },
+        },
+        { text: t('cancel'), style: 'cancel' },
+      ],
+    });
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: paper }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {isDemoMode && !isDemoBannerDismissed && (
+          <View
+            style={[
+              styles.demoBanner,
+              isUrdu && { flexDirection: 'row-reverse' },
+              {
+                backgroundColor: dark ? 'rgba(109, 40, 217, 0.16)' : '#F5F3FF',
+                borderColor: dark ? 'rgba(167, 139, 250, 0.32)' : '#DDD6FE',
+              },
+            ]}>
+            <View style={[styles.demoBannerLeft, isUrdu && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.demoBannerIcon,
+                  { backgroundColor: dark ? 'rgba(167, 139, 250, 0.22)' : '#EDE9FE' },
+                ]}>
+                <Ionicons name="flask-outline" size={16} color={dark ? '#C4B5FD' : '#6D28D9'} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.demoBannerTitle, { color: ink }, isUrdu && styles.rtl]} numberOfLines={1}>
+                  {t('demoBannerTitle')}
+                </Text>
+                <Text style={[styles.demoBannerSub, { color: muted }, isUrdu && styles.rtl]} numberOfLines={1}>
+                  {t('demoBannerSub')}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={handleDemoStartFresh}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.demoBannerBtn,
+                { opacity: pressed ? 0.85 : 1 },
+              ]}>
+              <Text style={styles.demoBannerBtnText} numberOfLines={1}>
+                {t('demoBannerCta')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={dismissDemoBanner}
+              hitSlop={8}
+              accessibilityLabel={t('close')}
+              style={({ pressed }) => [{ padding: 2, opacity: pressed ? 0.6 : 1 }]}>
+              <Ionicons name="close" size={16} color={muted} />
+            </Pressable>
+          </View>
+        )}
+
         {/* Hero: number + goal ring */}
         <View ref={heroRef} style={styles.heroRow}>
           <View style={styles.heroLeft}>
@@ -501,6 +577,48 @@ const styles = StyleSheet.create({
 
   root: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 30 },
+  demoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  demoBannerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  demoBannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  demoBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  demoBannerSub: {
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
+  demoBannerBtn: {
+    backgroundColor: '#059669',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  demoBannerBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
   rtl: { textAlign: 'right' },
   // Nastaliq needs ~1.8x line height or its ascenders clip at the top edge
   urduLine: { lineHeight: 22 },

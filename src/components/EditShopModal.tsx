@@ -21,18 +21,18 @@ interface EditShopModalProps {
 }
 
 const BUSINESS_CATEGORIES = [
+  'Kiryana',
   'General Store',
-  'Kiryana Store',
-  'Pharmacy / Medical',
-  'Bakery & Sweets',
+  'Super Market',
+  'Bakery',
+  'Pharmacy',
   'Mobile & Electronics',
   'Garments & Clothes',
   'Fruits & Vegetables',
   'Meat & Poultry',
   'Restaurant / Cafe',
   'Hardware & Paint',
-  'Super Store',
-  'Other Business',
+  'Other',
 ];
 
 export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }) => {
@@ -53,7 +53,13 @@ export const EditShopModal: React.FC<EditShopModalProps> = ({ visible, onClose }
   useEffect(() => {
     if (visible) {
       setShopName(settings.shopName || (user?.displayName ? `${user.displayName}'s Store` : 'My Store'));
-      setShopNameUrdu(settings.shopNameUrdu || (user?.displayName ? `${user.displayName} اسٹور` : 'میری دکان'));
+      setShopNameUrdu(
+        settings.shopNameUrdu !== undefined
+          ? settings.shopNameUrdu
+          : user?.displayName
+            ? `${user.displayName} اسٹور`
+            : 'میری دکان'
+      );
       setOwnerName(settings.ownerName || user?.displayName || '');
       setBusinessType(settings.businessType || 'General Store');
       setPhone(settings.phone || '');
