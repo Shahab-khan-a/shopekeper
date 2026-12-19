@@ -95,7 +95,6 @@ export const ProductTile: React.FC<Props> = ({
   const isUrdu = language === 'ur';
 
   const photoRef = useRef<View>(null);
-  const popAnim = useRef(new Animated.Value(1)).current;
   const letterAnim = useRef(new Animated.Value(active ? 1 : 0)).current;
   const stepperAnim = useRef(new Animated.Value(active ? 1 : 0)).current;
   const qtyPopAnim = useRef(new Animated.Value(1)).current;
@@ -174,21 +173,6 @@ export const ProductTile: React.FC<Props> = ({
     }
     onTap(product);
     if (!reducedMotion) {
-      popAnim.setValue(1);
-      Animated.sequence([
-        Animated.timing(popAnim, {
-          toValue: 1.07,
-          duration: 88,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(popAnim, {
-          toValue: 1,
-          duration: 132,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]).start();
       // Fly-to-bill starts from the photo rect (window coordinates).
       photoRef.current?.measureInWindow((x, y, w, h) => {
         if (w > 0 && h > 0) onFly(product, { x, y, width: w, height: h });
@@ -394,7 +378,7 @@ export const ProductTile: React.FC<Props> = ({
   );
 
   return (
-    <Animated.View style={{ width, transform: [{ scale: popAnim }] }}>
+    <View style={{ width }}>
       <Pressable
         ref={tileRef}
         onPress={handlePress}
@@ -433,7 +417,7 @@ export const ProductTile: React.FC<Props> = ({
           />
         )}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 };
 
@@ -496,7 +480,7 @@ const styles = StyleSheet.create({
     minHeight: 74,
     overflow: 'hidden',
   },
-  tilePressed: { transform: [{ scale: 0.95 }] },
+  tilePressed: { transform: [{ scale: 0.94 }], opacity: 0.92 },
   selectedRing: {
     position: 'absolute',
     top: 0,

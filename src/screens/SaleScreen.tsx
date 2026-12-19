@@ -13,7 +13,7 @@ import { CartItem, CustomerKhata, PaymentMethod, Product, ProductCategory } from
 import { formatCompactPrice } from '@/utils/formatters';
 import { openWhatsAppReceipt, openWhatsAppWithMessage, buildBohaniShareText } from '@/utils/whatsapp';
 import { BillSavedSheet } from '@/components/BillSavedSheet';
-import { DashedTile, FlyClone, ProductTile, type NbFlyData, type TileRect } from '@/components/newbill/ProductTile';
+import { FlyClone, ProductTile, type NbFlyData, type TileRect } from '@/components/newbill/ProductTile';
 import { BillSheet, CustomSheet, CustomerPickerSheet, QtySheet } from '@/components/newbill/Sheets';
 import { NB, categoryTint, fmtMoney, isLoose, nbPalette, realImageUri, stepOf } from '@/components/newbill/palette';
 import { CoachMark } from '@/components/CoachMark';
@@ -1675,7 +1675,6 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
     return products;
   }, [products, nbQuery]);
 
-  const nbShowDashedTiles = !nbQuery;
   const nbCartQtyById = useMemo(() => {
     const map = new Map<string, number>();
     cart.forEach((item) => map.set(item.product.id, item.quantity));
@@ -2092,6 +2091,61 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
           </View>
         </View>
 
+        {/* ---- pinned compact quick-action buttons (stay visible while scrolling) ---- */}
+        {products.length > 0 && (
+          <View style={nbStyles.quickActionBar}>
+            <Pressable
+              onPress={() => setNbCustomOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('nbCustomAmountTitle')}
+              style={({ pressed }) => [
+                nbStyles.quickActionBtn,
+                {
+                  backgroundColor: pal.chipBg,
+                  borderColor: pal.tileBorder,
+                  borderStyle: 'dashed',
+                },
+                pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+              ]}>
+              <Ionicons name="flash-outline" size={14} color={NB.emerald} />
+              <Text
+                style={[nbStyles.quickActionText, { color: pal.title }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}>
+                {t('nbCustomAmountTitle')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setEditingProduct(null);
+                setIsAddProductOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('saleAddNewItemA11y')}
+              style={({ pressed }) => [
+                nbStyles.quickActionBtn,
+                {
+                  backgroundColor: settings.darkMode ? 'rgba(5,150,105,0.16)' : '#ECFDF5',
+                  borderColor: settings.darkMode ? 'rgba(52,211,153,0.35)' : '#A7F3D0',
+                },
+                pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+              ]}>
+              <Ionicons name="add-circle-outline" size={15} color={NB.emerald} />
+              <Text
+                style={[
+                  nbStyles.quickActionText,
+                  { color: settings.darkMode ? '#6EE7B7' : '#047857' },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}>
+                {t('saleNewItem')}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* ---- items grid ---- */}
         <ScrollView
           style={nbStyles.gridScroll}
@@ -2158,37 +2212,12 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
                 </View>
               </View>
             </View>
-          ) : nbVisibleProducts.length === 0 && !nbShowDashedTiles ? (
+          ) : nbVisibleProducts.length === 0 ? (
             <Text style={[nbStyles.emptyText, { color: pal.emptyText }]}>
               {t('nbNoItemFound')}
             </Text>
           ) : (
             <View key={`${nbRect ? 'rect' : 'grid'}-${nbCols}`} style={[nbStyles.grid, nbRect && nbStyles.gridRect]}>
-              {nbShowDashedTiles && (
-                <>
-                  <DashedTile
-                    rect={nbRect}
-                    width={tileW}
-                    palette={pal}
-                    title={t('nbCustom')}
-                    sub={t('nbCustomSub')}
-                    onPress={() => setNbCustomOpen(true)}
-                    accessibilityLabel={t('nbCustomAmountTitle')}
-                  />
-                  <DashedTile
-                    rect={nbRect}
-                    width={tileW}
-                    palette={pal}
-                    title={t('saleNewItem')}
-                    sub={t('nbNewItemSub')}
-                    onPress={() => {
-                      setEditingProduct(null);
-                      setIsAddProductOpen(true);
-                    }}
-                    accessibilityLabel={t('saleAddNewItemA11y')}
-                  />
-                </>
-              )}
               {nbVisibleProducts.map((p, idx) => {
                 const qty = nbCartQtyById.get(p.id) || 0;
                 return (
@@ -6112,6 +6141,29 @@ const nbStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingRight: 20,
+  },
+  quickActionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 6,
+    paddingBottom: 6,
+  },
+  quickActionBtn: {
+    flex: 1,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  quickActionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   searchWrap: { flex: 1, paddingLeft: 20, paddingTop: 8, paddingBottom: 4, position: 'relative' },
   searchIcon: { position: 'absolute', left: 38, top: 23, zIndex: 1 },

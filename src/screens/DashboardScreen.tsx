@@ -205,6 +205,7 @@ export const DashboardScreen: React.FC = () => {
 
   // Goal ring sweep (500ms, on open / when the % changes)
   const ringAnim = useRef(new Animated.Value(0)).current;
+  const checkAnim = useRef(new Animated.Value(pct >= 100 ? 1 : 0)).current;
   const [ringPct, setRingPct] = useState(0);
   const [dayEndOpen, setDayEndOpen] = useState(false);
   const heroRef = useRef<View>(null);
@@ -289,6 +290,20 @@ export const DashboardScreen: React.FC = () => {
   useEffect(() => {
     Animated.timing(ringAnim, { toValue: pct, duration: 500, useNativeDriver: false }).start();
   }, [pct, ringAnim]);
+  useEffect(() => {
+    if (pct >= 100) {
+      checkAnim.setValue(0);
+      Animated.spring(checkAnim, {
+        toValue: 1,
+        friction: 5,
+        tension: 95,
+        delay: 220,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      checkAnim.setValue(0);
+    }
+  }, [pct, checkAnim]);
 
   const todayInfo = useMemo(() => {
     const start = new Date();
@@ -426,7 +441,7 @@ export const DashboardScreen: React.FC = () => {
                   cx={RING_SIZE / 2}
                   cy={RING_SIZE / 2}
                   r={RING_R}
-                  stroke={GOLD}
+                  stroke={pct >= 100 ? '#059669' : GOLD}
                   strokeWidth={RING_STROKE}
                   fill="none"
                   strokeLinecap="round"
@@ -436,8 +451,42 @@ export const DashboardScreen: React.FC = () => {
                 />
               </Svg>
               <View style={styles.ringCenter}>
-                <Text style={[styles.ringPct, { color: ink }]}>{Math.round(ringPct)}%</Text>
-                <Text style={[styles.ringGoalLbl, { color: muted }]}>{t('dashGoal')}</Text>
+                {pct >= 100 ? (
+                  <Animated.View
+                    style={[
+                      styles.ringCheckFull,
+                      {
+                        width: RING_SIZE,
+                        height: RING_SIZE,
+                        borderRadius: RING_SIZE / 2,
+                        opacity: checkAnim,
+                        transform: [
+                          {
+                            scale: checkAnim.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0.65, 1],
+                            }),
+                          },
+                        ],
+                      },
+                    ]}>
+                    <Ionicons name="checkmark" size={38} color="#FFFFFF" />
+                    <Text
+                      style={[styles.ringGoalLbl, { color: 'rgba(255,255,255,0.92)', marginTop: -2 }]}
+                      numberOfLines={1}>
+                      100%
+                    </Text>
+                  </Animated.View>
+                ) : (
+                  <>
+                    <Text style={[styles.ringPct, { color: ink }]} numberOfLines={1}>
+                      {Math.round(ringPct)}%
+                    </Text>
+                    <Text style={[styles.ringGoalLbl, { color: muted }]} numberOfLines={1}>
+                      {t('dashGoal')}
+                    </Text>
+                  </>
+                )}
               </View>
             </View>
             <Text style={[styles.ringCap, { color: muted }]}>
@@ -636,11 +685,36 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringPct: { fontSize: 17.5, fontWeight: '800', lineHeight: 20, fontVariant: ['tabular-nums'] },
-  ringGoalLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 1.1 },
+  ringPct: {
+    fontSize: 17.5,
+    fontWeight: '800',
+    lineHeight: 20,
+    textAlign: 'center',
+    includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
+  },
+  ringGoalLbl: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+    textAlign: 'center',
+    paddingHorizontal: 4,
+    includeFontPadding: false,
+  },
+  ringCheckFull: {
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   ringCap: { fontSize: 12, fontWeight: '600', marginTop: 6, textAlign: 'center' },
   card: { borderRadius: 16, padding: 15, marginTop: 16 },
   listCard: { paddingVertical: 2, paddingHorizontal: 15 },
