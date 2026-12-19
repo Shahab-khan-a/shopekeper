@@ -1891,20 +1891,20 @@ export const SaleScreen: React.FC<SaleScreenProps> = ({ isModal, onClose }) => {
   const renderBillShell = () => {
     const pal = nbPal;
     const containerW = nbGridWidth > 0 ? nbGridWidth : catalogWidth;
-    // Responsive columns: both Grid (rounded) and Rect (sharp-edged) show
-    // 3 cards per row on phones and scale cleanly on tablets/desktop.
+    // Responsive columns: Grid (rounded) shows 3 cards per row on phones;
+    // Rect (sharp-edged horizontal) shows 2 cards per row on phones.
     const nbCols = nbRect
       ? width > 1024
-        ? 5
+        ? 4
         : width >= 600
-          ? 4
-          : 3
+          ? 3
+          : 2
       : width > 1024
         ? 6
         : width >= 600
           ? 4
           : 3;
-    const nbGap = nbRect ? 8 : 10;
+    const nbGap = 10;
     const tileW = (containerW - 40 - nbGap * (nbCols - 1)) / nbCols;
     const customerLabel = selectedKhataCustomer
       ? selectedKhataCustomer.name

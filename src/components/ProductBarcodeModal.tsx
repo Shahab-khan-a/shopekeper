@@ -225,7 +225,8 @@ export const ProductBarcodeModal: React.FC<ProductBarcodeModalProps> = ({
               ) : (
                 <>
                   <CameraView
-                    style={StyleSheet.absoluteFillObject}
+                    style={{ width: '100%', height: '100%' }}
+                    active={cameraReady}
                     facing="back"
                     enableTorch={torchOn}
                     barcodeScannerSettings={{ barcodeTypes: RETAIL_BARCODE_TYPES }}

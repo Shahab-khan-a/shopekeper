@@ -237,9 +237,10 @@ export const ProductTile: React.FC<Props> = ({
         accessibilityLabel={`${decreaseLabel} ${product.name}`}
         style={({ pressed }) => [
           styles.stepBtn,
+          rect && styles.stepBtnRect,
           pressed && styles.stepBtnPressed,
         ]}>
-        <Text style={styles.stepBtnText}>−</Text>
+        <Text style={[styles.stepBtnText, rect && styles.stepBtnTextRect]}>−</Text>
       </Pressable>
       <Pressable
         onPress={() => onQtyPress(product)}
@@ -272,9 +273,10 @@ export const ProductTile: React.FC<Props> = ({
         accessibilityLabel={`${increaseLabel} ${product.name}`}
         style={({ pressed }) => [
           styles.stepBtn,
+          rect && styles.stepBtnRect,
           pressed && styles.stepBtnPressed,
         ]}>
-        <Text style={styles.stepBtnText}>+</Text>
+        <Text style={[styles.stepBtnText, rect && styles.stepBtnTextRect]}>+</Text>
       </Pressable>
     </Animated.View>
   ) : null;
@@ -349,10 +351,10 @@ export const ProductTile: React.FC<Props> = ({
           {initial}
         </Animated.Text>
       )}
-      <View style={[styles.photoInnerBorder, { borderRadius: rect ? 2 : 14 }]} pointerEvents="none" />
+      <View style={[styles.photoInnerBorder, { borderRadius: rect ? 4 : 14 }]} pointerEvents="none" />
       {kgChip}
       {qtyChip}
-      {stepper}
+      {!rect && stepper}
     </View>
   );
 
@@ -362,25 +364,32 @@ export const ProductTile: React.FC<Props> = ({
       <Text
         style={[
           styles.name,
+          rect && styles.nameRect,
           { color: pal.tileName },
-          isUrdu && styles.nameUrdu,
+          isUrdu && (rect ? styles.nameUrduRect : styles.nameUrdu),
         ]}
         numberOfLines={2}>
         {displayName}
       </Text>
-      <View
-        style={[
-          styles.pricePill,
-          rect && styles.pricePillRect,
-          { backgroundColor: pal.pricePillBg, borderColor: pal.pricePillBorder },
-        ]}>
-        <Text style={[styles.priceText, rect && styles.priceTextRect, { color: pal.pricePillText }]}>
-          {currencySymbol} {product.price.toLocaleString('en-PK')}
-          <Text style={[styles.priceUnit, { color: pal.priceUnitText }]}>
-            /{unitShort(product.unit, language)}
+      {rect && active ? (
+        stepper
+      ) : (
+        <View
+          style={[
+            styles.pricePill,
+            rect && styles.pricePillRect,
+            { backgroundColor: pal.pricePillBg, borderColor: pal.pricePillBorder },
+          ]}>
+          <Text
+            style={[styles.priceText, rect && styles.priceTextRect, { color: pal.pricePillText }]}
+            numberOfLines={1}>
+            {currencySymbol} {product.price.toLocaleString('en-PK')}
+            <Text style={[styles.priceUnit, rect && styles.priceUnitRect, { color: pal.priceUnitText }]}>
+              /{unitShort(product.unit, language)}
+            </Text>
           </Text>
-        </Text>
-      </View>
+        </View>
+      )}
     </Animated.View>
   );
 
@@ -410,7 +419,7 @@ export const ProductTile: React.FC<Props> = ({
           colors={selected ? pal.tileSelectedGradient : pal.tileGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: rect ? 2 : 20 }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: rect ? 6 : 20 }]}
         />
         {photo}
         {tinfo}
@@ -419,7 +428,7 @@ export const ProductTile: React.FC<Props> = ({
             pointerEvents="none"
             style={[
               styles.selectedRing,
-              { borderRadius: rect ? 2 : 20 },
+              { borderRadius: rect ? 6 : 20 },
             ]}
           />
         )}
@@ -450,10 +459,14 @@ export const DashedTile: React.FC<{
       ]}>
       <Text style={styles.dashedPlus}>+</Text>
       <View style={rect ? styles.dashedTextRect : styles.dashedTextGrid}>
-        <Text style={[styles.dashedName, { color: pal.customName }]} numberOfLines={2}>
+        <Text
+          style={[styles.dashedName, rect && { textAlign: 'left' }, { color: pal.customName }]}
+          numberOfLines={2}>
           {title}
         </Text>
-        <Text style={[styles.dashedSub, { color: pal.customSub }]} numberOfLines={1}>
+        <Text
+          style={[styles.dashedSub, rect && { textAlign: 'left' }, { color: pal.customSub }]}
+          numberOfLines={1}>
           {sub}
         </Text>
       </View>
@@ -474,13 +487,13 @@ const styles = StyleSheet.create({
   },
   tileRect: {
     flex: 1,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    paddingTop: 6,
-    paddingHorizontal: 5,
-    paddingBottom: 8,
+    flexDirection: 'row',
+    borderRadius: 6,
+    borderWidth: 1,
+    padding: 6,
     alignItems: 'center',
-    gap: 3,
+    gap: 8,
+    minHeight: 74,
     overflow: 'hidden',
   },
   tilePressed: { transform: [{ scale: 0.95 }] },
@@ -503,12 +516,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   photoRect: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: 2,
+    width: 58,
+    height: 58,
+    borderRadius: 4,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   photoImg: {
     width: '100%',
@@ -525,9 +539,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   initialGrid: { fontSize: 42, fontWeight: '800', lineHeight: 46, letterSpacing: -1 },
-  initialRect: { fontSize: 40, fontWeight: '800', lineHeight: 44, letterSpacing: -1 },
+  initialRect: { fontSize: 24, fontWeight: '800', lineHeight: 28, letterSpacing: -0.5 },
   tinfoGrid: { alignItems: 'center', gap: 3, width: '100%' },
-  tinfoRect: { alignItems: 'center', gap: 3, width: '100%' },
+  tinfoRect: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center', gap: 4 },
   name: {
     fontSize: 13.5,
     fontWeight: '700',
@@ -535,7 +549,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     alignSelf: 'stretch',
   },
+  nameRect: {
+    fontSize: 12.5,
+    lineHeight: 15.5,
+    textAlign: 'left',
+  },
   nameUrdu: { lineHeight: 22 },
+  nameUrduRect: { lineHeight: 19, textAlign: 'right' },
   pricePill: {
     marginTop: 3,
     borderRadius: 999,
@@ -543,10 +563,11 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 8,
   },
-  pricePillRect: { borderRadius: 3, paddingHorizontal: 7 },
+  pricePillRect: { marginTop: 0, borderRadius: 4, paddingVertical: 2, paddingHorizontal: 6, maxWidth: '100%' },
   priceText: { fontSize: 12.5, fontWeight: '800', lineHeight: 16 },
-  priceTextRect: { fontSize: 12 },
+  priceTextRect: { fontSize: 11.5, lineHeight: 14 },
   priceUnit: { fontSize: 11.5, fontWeight: '700' },
+  priceUnitRect: { fontSize: 10.5 },
   stepper: {
     backgroundColor: 'rgba(5,150,105,0.94)',
     position: 'absolute',
@@ -566,11 +587,25 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   stepperGrid: { bottom: 4, height: 34 },
-  stepperRect: { bottom: 4, height: 34, borderRadius: 4 },
+  stepperRect: {
+    position: 'relative',
+    left: 0,
+    right: 0,
+    height: 26,
+    alignSelf: 'stretch',
+    borderRadius: 5,
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
   stepBtn: {
     width: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  stepBtnRect: {
+    width: 24,
   },
   stepBtnPressed: {
     backgroundColor: 'rgba(255,255,255,0.22)',
@@ -582,6 +617,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     lineHeight: 20,
     includeFontPadding: false,
+  },
+  stepBtnTextRect: {
+    fontSize: 15,
+    lineHeight: 17,
   },
   stepQtyWrap: {
     flex: 1,
@@ -650,24 +689,25 @@ const styles = StyleSheet.create({
   },
   dashedRect: {
     flex: 1,
-    borderRadius: 2,
-    borderWidth: 2,
+    flexDirection: 'row',
+    borderRadius: 6,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    paddingTop: 6,
-    paddingHorizontal: 5,
-    paddingBottom: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    minHeight: 74,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 8,
     shadowColor: '#78643C',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   dashedPlus: { fontSize: 32, fontWeight: '800', color: NB.emerald, lineHeight: 36 },
   dashedTextGrid: { alignItems: 'center', gap: 3, width: '100%' },
-  dashedTextRect: { alignItems: 'center', gap: 3, width: '100%' },
+  dashedTextRect: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 1 },
   dashedName: { fontSize: 13, fontWeight: '700', lineHeight: 16, textAlign: 'center' },
   dashedSub: { fontSize: 11.5, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
 });

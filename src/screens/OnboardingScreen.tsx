@@ -48,9 +48,9 @@ const C = {
  */
 const STR = {
   en: {
-    heroPill: 'OFFLINE POS • RECEIPT • KHATA',
+    heroPill: 'OFFLINE POS • RECEIPT • CREDIT',
     greeting: 'Welcome!',
-    tag: 'Your smart shop companion — billing,\nkhata book & stock, all in one place.',
+    tag: 'Your smart shop companion — billing,\ncredit book & stock, all in one place.',
     langLabel: 'Choose language',
     cta1: 'Get Started', fine1: 'Set up your shop first, add an account later.',
     trustOffline: '100% Offline', trustOfflineSub: 'Works smoothly without internet',

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   Platform,
   Vibration,
   ActivityIndicator,
+  AppState,
+  BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -84,7 +86,40 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [lastFeedback, setLastFeedback] = useState<ScanFeedback | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
   const deniedLoggedRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cleanly tear down CameraX SurfaceView before leaving the scanner so Android
+  // release builds never leave a stale black compositor surface over Home.
+  const handleClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTorchOn(false);
+    closeTimerRef.current = setTimeout(() => {
+      onClose();
+    }, 32);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    const appSub = AppState.addEventListener('change', (nextState) => {
+      setIsAppActive(nextState === 'active');
+    });
+    return () => {
+      appSub.remove();
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleClose();
+      return true;
+    });
+    return () => backSub.remove();
+  }, [handleClose]);
 
   const handleRequestCamera = useCallback(async () => {
     try {
@@ -214,7 +249,7 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
         ]}>
         {/* Back to Catalog */}
         <Pressable
-          onPress={onClose}
+          onPress={handleClose}
           hitSlop={8}
           style={({ pressed }) => [
             styles.backBtn,
@@ -362,13 +397,16 @@ export const SaleBarcodeScannerSection: React.FC<SaleBarcodeScannerSectionProps>
           </View>
         ) : (
           <>
-            <CameraView
-              style={StyleSheet.absoluteFillObject}
-              facing="back"
-              enableTorch={torchOn}
-              barcodeScannerSettings={{ barcodeTypes: RETAIL_BARCODE_TYPES }}
-              onBarcodeScanned={cameraReady && !isAddProductOpen ? handleBarcodeScanned : undefined}
-            />
+            {!isClosing && isAppActive && (
+              <CameraView
+                style={styles.cameraFill}
+                active={!isClosing && isAppActive && !isAddProductOpen}
+                facing="back"
+                enableTorch={torchOn}
+                barcodeScannerSettings={{ barcodeTypes: RETAIL_BARCODE_TYPES }}
+                onBarcodeScanned={cameraReady && !isAddProductOpen ? handleBarcodeScanned : undefined}
+              />
+            )}
 
             {/* Targeting Frame with Green Corners */}
             <View style={styles.viewfinderFrame} pointerEvents="none">
@@ -712,6 +750,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  cameraFill: {
+    width: '100%',
+    height: '100%',
   },
   permissionWrap: {
     alignItems: 'center',
